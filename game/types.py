@@ -1,10 +1,18 @@
 from dataclasses import dataclass, field
+from enum import Enum
 from typing import Dict, List, Optional, Tuple
 
+class TopicType(Enum):
+    SMALL_TALK = 0
+    PERSON = 1
+    ITEM = 2
+    EVENT = 3
 
 @dataclass
 class Topic:
     title: str
+    icon: Optional[str]
+    type: TopicType
 
 @dataclass
 class Phrase:

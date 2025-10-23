@@ -1,0 +1,82 @@
+{
+    "topics":{
+        "greeting": {
+            "title": "Greeting",
+            "icon": "speech_bubble",
+            "type": "small_talk"
+        },
+        "stephen_ferrero": {
+            "title": "Stephen Ferrero",
+            "icon": "stephen_ferrero",
+            "type": "person"
+        },
+        "steve_drake": {
+            "title": "Steve Drake",
+            "icon": "steve_drake",
+            "type": "person"
+        },
+        "andrea_jung": {
+            "title": "Andrea Jung",
+            "icon": "andrea_jung",
+            "type": "person"
+        },
+        "june_landry": {
+            "title": "June Landry",
+            "icon": "june_landry",
+            "type": "person"
+        },
+        "dave_hart": {
+            "title": "Dave Hart",
+            "icon": "dave_hart",
+            "type": "person"
+        },
+        "dillan_fry": {
+            "title": "Dillan Fry",
+            "icon": "dillan_fry",
+            "type": "person"
+        },
+        "claire_smith": {
+            "title": "Claire Smith",
+            "icon": "claire_smith",
+            "type": "person"
+        },
+        "sarah_slomitzky": {
+            "title": "Sarah Slomitzky",
+            "icon": "sarah_slomitzky",
+            "type": "person"
+        },
+        "jeff_stock": {
+            "title": "Jeff Stock",
+            "icon": "jeff_stock",
+            "type": "person"
+        },
+        "michelle_careway": {
+            "title": "Michelle Careway",
+            "icon": "michelle_careway",
+            "type": "person"
+        },
+        "sergei_stoli": {
+            "title": "Sergei Stoli",
+            "icon": "sergei_stoli",
+            "type": "person"
+        },
+        "shaun_miles": {
+            "title": "Shaun Miles",
+            "icon": "shaun_miles",
+            "type": "person"
+        }
+    },
+    "characters": {
+        "Steve Drake": {"topic": "steve_drake"},
+        "Andrea Jung": {"topic": "andrea_jung"},
+        "June Landry": {"topic": "june_landry"},
+        "Dave Hart": {"topic": "dave_hart"},
+        "Dillan Fry": {"topic": "dillan_fry"},
+        "Claire Smith": {"topic": "claire_smith"},
+        "Sarah Slomitzky": {"topic": "sarah_slomitzky"},
+        "Jeff Stock": {"topic": "jeff_stock"},
+        "Michelle Careway": {"topic": "michelle_careway"},
+        "Sergei Stoli": {"topic": "sergei_stoli"},
+        "Shaun Miles": {"topic": "shaun_miles"}
+    }
+}
