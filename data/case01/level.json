@@ -1,5 +1,5 @@
 {
-    "topics":{
+    "topics": {
         "greeting": {
             "title": "Greeting",
             "icon": "speech_bubble",
@@ -67,16 +67,50 @@
         }
     },
     "characters": {
-        "Steve Drake": {"topic": "steve_drake"},
-        "Andrea Jung": {"topic": "andrea_jung"},
-        "June Landry": {"topic": "june_landry"},
-        "Dave Hart": {"topic": "dave_hart"},
-        "Dillan Fry": {"topic": "dillan_fry"},
-        "Claire Smith": {"topic": "claire_smith"},
-        "Sarah Slomitzky": {"topic": "sarah_slomitzky"},
-        "Jeff Stock": {"topic": "jeff_stock"},
-        "Michelle Careway": {"topic": "michelle_careway"},
-        "Sergei Stoli": {"topic": "sergei_stoli"},
-        "Shaun Miles": {"topic": "shaun_miles"}
-    }
+        "steve_drake": {
+            "name": "Steve Drake",
+            "topic": "steve_drake"
+        },
+        "andrea_jung": {
+            "name": "Andrea Jung",
+            "topic": "andrea_jung"
+        },
+        "june_landry": {
+            "name": "June Landry",
+            "topic": "june_landry"
+        },
+        "dave_hart": {
+            "name": "Dave Hart",
+            "topic": "dave_hart"
+        },
+        "dillan_fry": {
+            "name": "Dillan Fry",
+            "topic": "dillan_fry"
+        },
+        "claire_smith": {
+            "name": "Claire Smith",
+            "topic": "claire_smith"
+        },
+        "sarah_slomitzky": {
+            "name": "Sarah Slomitzky",
+            "topic": "sarah_slomitzky"
+        },
+        "jeff_stock": {
+            "name": "Jeff Stock",
+            "topic": "jeff_stock"
+        },
+        "michelle_careway": {
+            "name": "Michelle Careway",
+            "topic": "michelle_careway"
+        },
+        "sergei_stoli": {
+            "name": "Sergei Stoli",
+            "topic": "sergei_stoli"
+        },
+        "shaun_miles": {
+            "name": "Shaun Miles",
+            "topic": "shaun_miles"
+        }
+    },
+    "level": {}
 }
