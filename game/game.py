@@ -52,7 +52,7 @@ class Game:
             move.x -= 1
         elif pr.is_key_down(pr.KeyboardKey.KEY_D):
             move.x += 1
-        self.state.player.move(move, dt)
+        self.state.player.move(pr.vector2_normalize(move), dt)
 
     def render(self, dt: float):
         self.state.player.draw()
