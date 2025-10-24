@@ -29,15 +29,16 @@ class ConditionalResponse:
 @dataclass
 class Person:
     name : str
+    topic: Topic
     logic: Dict[Topic,ConditionalResponse]
 
 @dataclass
 class Scratchpad:
     topics : List[Topic] = field(default_factory=list)
 
+
 @dataclass
-class GameState:
-    people : List[Person] = field(default_factory=list)
-    topics : List[Topic] = field(default_factory=list)
-    dialogs : Dict[Tuple[Person,Person],Statement] = field(default_factory=dict)
-    scratchpad : Scratchpad = field(default_factory=Scratchpad)
+class Character:
+    x : int
+    y : int
+    person: Person
