@@ -124,9 +124,19 @@
         }
     },
     "level": {
-        "player_start": [
-            500,
-            300
-        ]
+        "player": {
+            "starting_location": [
+                500,
+                300
+            ]
+        },
+        "actors": {
+            "steve_drake": {
+                "starting_location": [
+                    1000,
+                    600
+                ]
+            }
+        }
     }
 }
