@@ -1,8 +1,12 @@
 from dataclasses import field
 from typing import Dict, List, Tuple
-from game.types import Person, Scratchpad, Statement, Topic
+from game.types import TOPIC_TYPE_MAP, Person, Scratchpad, Statement, Topic
 
 import pyray as pr
+import logging
+import json
+
+logger = logging.getLogger()
 
 
 class Player:
@@ -28,8 +32,8 @@ class Player:
 
 
 class GameState:
-    people: List[Person] = field(default_factory=list)
-    topics: List[Topic] = field(default_factory=list)
+    people: Dict[str, Person] = field(default_factory=dict)
+    topics: Dict[str, Topic] = field(default_factory=dict)
     dialogs: Dict[Tuple[Person, Person], Statement] = field(default_factory=dict)
     scratchpad: Scratchpad = field(default_factory=Scratchpad)
     player: Player = Player()
@@ -39,8 +43,32 @@ class Game:
     def __init__(self):
         self.state = GameState()
 
-    def load_level(level_id: str):
-        pass
+    def load_level(self, level_id: str) -> bool:
+        try:
+            with open(f"data/{level_id}/level.json") as f:
+                level_data = json.load(f)
+
+                self.state.player.position.x = level_data["level"]["player_start"][0]
+                self.state.player.position.y = level_data["level"]["player_start"][1]
+
+                self.state.topics = {}
+                for k, o in level_data["topics"].items():
+                    self.state.topics[k] = Topic(
+                        o["title"], o["icon"], TOPIC_TYPE_MAP[o["type"]]
+                    )
+
+                self.state.people = {}
+                for k, o in level_data["characters"].items():
+                    if o["topic"] not in self.state.topics:
+                        logger.error(
+                            f"Unrecognized topic: '{o['topic']}' for Person: '{k}'"
+                        )
+                        return False
+                    self.state.people[k] = Person(o["name"], o["topic"])
+            return True
+        except Exception as e:
+            logger.error(str(e))
+            return False
 
     def update_logic(self, dt: float):
         move = pr.Vector2()

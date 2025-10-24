@@ -10,6 +10,14 @@ class TopicType(Enum):
     EVENT = 3
 
 
+TOPIC_TYPE_MAP = {
+    "small_talk": TopicType.SMALL_TALK,
+    "person": TopicType.PERSON,
+    "item": TopicType.ITEM,
+    "event": TopicType.EVENT,
+}
+
+
 @dataclass
 class Topic:
     title: str
@@ -35,8 +43,8 @@ class ConditionalResponse:
 @dataclass
 class Person:
     name: str
-    topic: Topic
-    logic: Dict[Topic, ConditionalResponse]
+    topic: str
+    logic: Dict[Topic, ConditionalResponse] = field(default_factory=dict)
 
 
 @dataclass
