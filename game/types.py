@@ -41,19 +41,13 @@ class ConditionalResponse:
 
 
 @dataclass
-class Person:
+class Character:
     name: str
     topic: str
+    asset: str
     logic: Dict[Topic, ConditionalResponse] = field(default_factory=dict)
 
 
 @dataclass
 class Scratchpad:
     topics: List[Topic] = field(default_factory=list)
-
-
-@dataclass
-class Character:
-    x: int
-    y: int
-    person: Person

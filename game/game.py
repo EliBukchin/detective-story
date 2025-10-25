@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
-from typing import Dict, List, Tuple
-from game.types import TOPIC_TYPE_MAP, Person, Scratchpad, Statement, Topic
+from typing import Dict, Optional, Tuple
+from game.LPC import AnimatedSprite
+from game.types import TOPIC_TYPE_MAP, Character, Scratchpad, Statement, Topic
 
 import pyray as pr
 import logging
@@ -11,41 +12,45 @@ logger = logging.getLogger()
 
 class Actor:
     def __init__(
-        self, size: pr.Vector2 = pr.Vector2(32, 32), pos: pr.Vector2 = pr.Vector2(0, 0)
+        self,
+        sprite_fname: str,
+        size: pr.Vector2 = pr.Vector2(32, 32),
+        pos: pr.Vector2 = pr.Vector2(0, 0),
     ):
         self.position: pr.Vector2 = pos
         self.size: pr.Vector2 = size
         self.speed: float = 200
+        self.sprite = AnimatedSprite(sprite_fname)
 
     def move(self, input_v: pr.Vector2, dt: float):
         self.position.x += input_v.x * self.speed * dt
         self.position.y += input_v.y * self.speed * dt
 
     def draw(self):
-        pr.draw_rectangle(
-            int(self.position.x),
-            int(self.position.y - self.size.y),
-            int(self.size.x),
-            int(self.size.y),
-            pr.RED,
-        )
+        self.sprite.draw(self.position)
+
+    def update(self, dt: float):
+        self.sprite.upadte(dt)
 
 
 @dataclass
 class GameState:
-    people: Dict[str, Person] = field(default_factory=dict)
+    people: Dict[str, Character] = field(default_factory=dict)
     topics: Dict[str, Topic] = field(default_factory=dict)
-    dialogs: Dict[Tuple[Person, Person], Statement] = field(default_factory=dict)
+    dialogs: Dict[Tuple[Character, Character], Statement] = field(default_factory=dict)
     scratchpad: Scratchpad = field(default_factory=Scratchpad)
-    player: Actor = Actor()
+    player: Optional[Actor] = None
     actors: Dict[str, Actor] = field(default_factory=dict)
 
 
 class Game:
     def __init__(self):
         self.state = GameState()
+        self.debug_anim = 0
 
     def load_level(self, level_id: str) -> bool:
+        if self.state.player is None:
+            self.state.player = Actor("data/images/player.png")
         with open(f"data/{level_id}/level.json") as f:
             level_data = json.load(f)
 
@@ -59,10 +64,10 @@ class Game:
             for k, o in level_data["characters"].items():
                 if o["topic"] not in self.state.topics:
                     logger.error(
-                        f"Unrecognized topic: '{o['topic']}' for Person: '{k}'"
+                        f"Unrecognized topic: '{o['topic']}' for Character: '{k}'"
                     )
                     return False
-                self.state.people[k] = Person(o["name"], o["topic"])
+                self.state.people[k] = Character(o["name"], o["topic"], o["asset"])
 
             self.state.player.position.x = level_data["level"]["player"][
                 "starting_location"
@@ -73,10 +78,11 @@ class Game:
 
             for a in level_data["level"]["actors"]:
                 self.state.actors[a] = Actor(
+                    sprite_fname=f"data/images/{self.state.people[a].asset}.png",
                     pos=pr.Vector2(
                         level_data["level"]["actors"][a]["starting_location"][0],
                         level_data["level"]["actors"][a]["starting_location"][1],
-                    )
+                    ),
                 )
         return True
 
@@ -90,7 +96,11 @@ class Game:
             move.x -= 1
         elif pr.is_key_down(pr.KeyboardKey.KEY_D):
             move.x += 1
+
         self.state.player.move(pr.vector2_normalize(move), dt)
+        self.state.player.update(dt)
+        for a in self.state.actors.values():
+            a.update(dt)
 
     def render(self, dt: float):
         self.state.player.draw()
