@@ -91,7 +91,8 @@ class Game:
 
     def load_level(self, level_id: str) -> bool:
         if self.state.player is None:
-            self.state.player = Actor("data/images/player.png")
+            self.state.actors["player"] = Actor("data/images/player.png")
+            self.state.player = self.state.actors["player"]
         with open(f"data/{level_id}/level.json") as f:
             level_data = json.load(f)
 
@@ -139,7 +140,7 @@ class Game:
             move.x += 1
 
         self.state.player.set_speed(
-            100 if pr.is_key_down(pr.KeyboardKey.KEY_LEFT_SHIFT) else 50
+            150 if pr.is_key_down(pr.KeyboardKey.KEY_LEFT_SHIFT) else 50
         )
         self.state.player.move(pr.vector2_normalize(move), dt)
         self.state.player.update(dt)
@@ -147,6 +148,5 @@ class Game:
             a.update(dt)
 
     def render(self, dt: float):
-        self.state.player.draw()
-        for a in self.state.actors.values():
+        for a in sorted(self.state.actors.values(), key=lambda x: x.position.y):
             a.draw()
