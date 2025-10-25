@@ -1,7 +1,15 @@
 from dataclasses import dataclass, field
 from typing import Dict, Optional, Tuple
 from game.LPC import AnimatedSprite
-from game.types import TOPIC_TYPE_MAP, Character, Scratchpad, Statement, Topic
+from game.types import (
+    TOPIC_TYPE_MAP,
+    Character,
+    CharacterDirection,
+    CharacterLocomotion,
+    Scratchpad,
+    Statement,
+    Topic,
+)
 
 import pyray as pr
 import logging
@@ -19,12 +27,45 @@ class Actor:
     ):
         self.position: pr.Vector2 = pos
         self.size: pr.Vector2 = size
-        self.speed: float = 200
+        self.speed: float = 50
         self.sprite = AnimatedSprite(sprite_fname)
+        self.direction = CharacterDirection.DOWN
+        self.locomotion = CharacterLocomotion.IDLE
 
     def move(self, input_v: pr.Vector2, dt: float):
         self.position.x += input_v.x * self.speed * dt
         self.position.y += input_v.y * self.speed * dt
+        new_dir = self.direction
+        moving = False
+        if input_v.x < 0:
+            new_dir = CharacterDirection.LEFT
+            moving = True
+        elif input_v.x > 0:
+            moving = True
+            new_dir = CharacterDirection.RIGHT
+        elif input_v.y < 0:
+            new_dir = CharacterDirection.UP
+            moving = True
+        elif input_v.y > 0:
+            new_dir = CharacterDirection.DOWN
+            moving = True
+        new_locomotion = CharacterLocomotion.IDLE
+        anim = "idle"
+        if moving:
+            if self.speed > 75:
+                new_locomotion = CharacterLocomotion.RUNNING
+                anim = "run"
+            else:
+                new_locomotion = CharacterLocomotion.WALKNIG
+                anim = "walk"
+
+        if self.locomotion != new_locomotion or self.direction != new_dir:
+            self.locomotion = new_locomotion
+            self.direction = new_dir
+            self.sprite.set_animation(anim, new_dir)
+
+    def set_speed(self, speed: float):
+        self.speed = speed
 
     def draw(self):
         self.sprite.draw(self.position)
@@ -97,6 +138,9 @@ class Game:
         elif pr.is_key_down(pr.KeyboardKey.KEY_D):
             move.x += 1
 
+        self.state.player.set_speed(
+            100 if pr.is_key_down(pr.KeyboardKey.KEY_LEFT_SHIFT) else 50
+        )
         self.state.player.move(pr.vector2_normalize(move), dt)
         self.state.player.update(dt)
         for a in self.state.actors.values():

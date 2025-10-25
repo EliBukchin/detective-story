@@ -51,3 +51,16 @@ class Character:
 @dataclass
 class Scratchpad:
     topics: List[Topic] = field(default_factory=list)
+
+
+class CharacterDirection(Enum):
+    UP = 0
+    LEFT = 1
+    DOWN = 2
+    RIGHT = 3
+
+
+class CharacterLocomotion(Enum):
+    IDLE = 0
+    WALKNIG = 1
+    RUNNING = 2
