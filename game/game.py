@@ -9,11 +9,12 @@ from game.types import (
     Scratchpad,
     Statement,
     Topic,
+    TopicType,
 )
 
 import pyray as pr
 import logging
-import json
+import yaml
 
 logger = logging.getLogger()
 
@@ -90,42 +91,42 @@ class Game:
         self.debug_anim = 0
 
     def load_level(self, level_id: str) -> bool:
-        if self.state.player is None:
-            self.state.actors["player"] = Actor("data/images/player.png")
-            self.state.player = self.state.actors["player"]
-        with open(f"data/{level_id}/level.json") as f:
-            level_data = json.load(f)
+        with open(f"data/{level_id}/level.yaml") as f:
+            level_data = yaml.safe_load(f)
 
-            self.state.topics = {}
-            for k, o in level_data["topics"].items():
-                self.state.topics[k] = Topic(
-                    o["title"], o["icon"], TOPIC_TYPE_MAP[o["type"]]
-                )
+        self.state.topics = {}
+        self.state.people = {}
+        for key, ch in level_data["characters"].items():
+            self.state.topics[key] = Topic(ch["name"], None, TopicType.PERSON)
+            self.state.people[key] = Character(
+                ch["name"], self.state.topics[key], key, {}
+            )
 
-            self.state.people = {}
-            for k, o in level_data["characters"].items():
-                if o["topic"] not in self.state.topics:
-                    logger.error(
-                        f"Unrecognized topic: '{o['topic']}' for Character: '{k}'"
-                    )
-                    return False
-                self.state.people[k] = Character(o["name"], o["topic"], o["asset"])
+        for key, item in level_data["items"].items():
+            self.state.topics[key] = Topic(item, None, TopicType.ITEM)
 
-            self.state.player.position.x = level_data["level"]["player"][
-                "starting_location"
-            ][0]
-            self.state.player.position.y = level_data["level"]["player"][
-                "starting_location"
-            ][1]
+        for key, event in level_data["events"].items():
+            self.state.topics[key] = Topic(event, None, TopicType.EVENT)
 
-            for a in level_data["level"]["actors"]:
-                self.state.actors[a] = Actor(
-                    sprite_fname=f"data/images/{self.state.people[a].asset}.png",
-                    pos=pr.Vector2(
-                        level_data["level"]["actors"][a]["starting_location"][0],
-                        level_data["level"]["actors"][a]["starting_location"][1],
-                    ),
-                )
+        for key, o in level_data["other"].items():
+            self.state.topics[key] = Topic(o, None, TopicType.OTHER)
+
+        if "player" not in self.state.actors:
+            self.state.actors["player"] = Actor(
+                f"data/images/{self.state.people['player'].asset}.png")
+
+        self.state.player = self.state.actors["player"]
+        self.state.player.position.x = level_data["level"]["player_start"][0]
+        self.state.player.position.y = level_data["level"]["player_start"][1]
+
+        for a in level_data["level"]["character_locations"]:
+            self.state.actors[a] = Actor(
+                sprite_fname=f"data/images/{self.state.people[a].asset}.png",
+                pos=pr.Vector2(
+                    level_data["level"]["character_locations"][a][0],
+                    level_data["level"]["character_locations"][a][1],
+                ),
+            )
         return True
 
     def update_logic(self, dt: float):

@@ -4,14 +4,14 @@ from typing import Dict, List, Optional, Tuple
 
 
 class TopicType(Enum):
-    SMALL_TALK = 0
+    OTHER = 0
     PERSON = 1
     ITEM = 2
     EVENT = 3
 
 
 TOPIC_TYPE_MAP = {
-    "small_talk": TopicType.SMALL_TALK,
+    "other": TopicType.OTHER,
     "person": TopicType.PERSON,
     "item": TopicType.ITEM,
     "event": TopicType.EVENT,
