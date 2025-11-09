@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Dict, List, Optional, Tuple
+from typing import List, Optional
 
 
 class TopicType(Enum):
@@ -10,15 +10,7 @@ class TopicType(Enum):
     EVENT = 3
 
 
-TOPIC_TYPE_MAP = {
-    "other": TopicType.OTHER,
-    "person": TopicType.PERSON,
-    "item": TopicType.ITEM,
-    "event": TopicType.EVENT,
-}
-
-
-@dataclass
+@dataclass(frozen=True)
 class Topic:
     title: str
     icon: Optional[str]
@@ -26,26 +18,9 @@ class Topic:
 
 
 @dataclass
-class Phrase:
-    text: str
-    topic: Optional[Topic] = None
-
-
-type Statement = List[Phrase]
-
-
-@dataclass
 class ConditionalResponse:
     discussed_topics: List[Topic]
-    responses: List[Statement]
-
-
-@dataclass
-class Character:
-    name: str
-    topic: str
-    asset: str
-    logic: Dict[Topic, ConditionalResponse] = field(default_factory=dict)
+    response: str
 
 
 @dataclass

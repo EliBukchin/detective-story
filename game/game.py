@@ -1,13 +1,11 @@
 from dataclasses import dataclass, field
 from typing import Dict, Optional, Tuple
 from game.LPC import AnimatedSprite
+from game.dialogue import Dialogue
 from game.types import (
-    TOPIC_TYPE_MAP,
-    Character,
     CharacterDirection,
     CharacterLocomotion,
     Scratchpad,
-    Statement,
     Topic,
     TopicType,
 )
@@ -18,6 +16,12 @@ import yaml
 
 logger = logging.getLogger()
 
+@dataclass
+class Character:
+    name: str
+    topic: str
+    asset: str
+    dialogue: Dialogue
 
 class Actor:
     def __init__(
@@ -79,7 +83,7 @@ class Actor:
 class GameState:
     people: Dict[str, Character] = field(default_factory=dict)
     topics: Dict[str, Topic] = field(default_factory=dict)
-    dialogs: Dict[Tuple[Character, Character], Statement] = field(default_factory=dict)
+    dialogs: Dict[Tuple[Character, Character], str] = field(default_factory=dict)
     scratchpad: Scratchpad = field(default_factory=Scratchpad)
     player: Optional[Actor] = None
     actors: Dict[str, Actor] = field(default_factory=dict)
@@ -99,7 +103,7 @@ class Game:
         for key, ch in level_data["characters"].items():
             self.state.topics[key] = Topic(ch["name"], None, TopicType.PERSON)
             self.state.people[key] = Character(
-                ch["name"], self.state.topics[key], key, {}
+                ch["name"], self.state.topics[key], key, Dialogue()
             )
 
         for key, item in level_data["items"].items():
@@ -113,20 +117,30 @@ class Game:
 
         if "player" not in self.state.actors:
             self.state.actors["player"] = Actor(
-                f"data/images/{self.state.people['player'].asset}.png")
+                f"data/images/{self.state.people['player'].asset}.png"
+            )
 
         self.state.player = self.state.actors["player"]
         self.state.player.position.x = level_data["level"]["player_start"][0]
         self.state.player.position.y = level_data["level"]["player_start"][1]
 
         for a in level_data["level"]["character_locations"]:
-            self.state.actors[a] = Actor(
-                sprite_fname=f"data/images/{self.state.people[a].asset}.png",
-                pos=pr.Vector2(
-                    level_data["level"]["character_locations"][a][0],
-                    level_data["level"]["character_locations"][a][1],
-                ),
-            )
+            try:
+                fname = f"data/{level_id}/{a}.yaml"
+
+                with open(fname) as f:
+                    data = yaml.safe_load(f)
+                self.state.people[a].dialogue.init(data["responses"],self.state.topics)                
+                self.state.actors[a] = Actor(
+                    sprite_fname=f"data/images/{self.state.people[a].asset}.png",
+                    pos=pr.Vector2(
+                        level_data["level"]["character_locations"][a][0],
+                        level_data["level"]["character_locations"][a][1],
+                    ),
+                )
+            except:
+                logger.exception(f"Failed to Load character: {a}")
+
         return True
 
     def update_logic(self, dt: float):
@@ -147,6 +161,19 @@ class Game:
         self.state.player.update(dt)
         for a in self.state.actors.values():
             a.update(dt)
+
+        for p in self.state.actors:
+            if p != "player":
+                dist_sq = (
+                    (self.state.actors[p].position.x - self.state.player.position.x)
+                    * (self.state.actors[p].position.x - self.state.player.position.x)
+                    * (self.state.actors[p].position.y - self.state.player.position.y)
+                    * (self.state.actors[p].position.y - self.state.player.position.y)
+                )
+                if dist_sq < 10000:
+                    if pr.is_key_pressed(pr.KeyboardKey.KEY_E):
+                        print(self.state.people[p].dialogue.ask(['START']))
+                    break
 
     def render(self, dt: float):
         for a in sorted(self.state.actors.values(), key=lambda x: x.position.y):
