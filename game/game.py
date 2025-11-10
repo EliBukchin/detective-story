@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import Dict, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 from game.LPC import AnimatedSprite
 from game.dialogue import Dialogue
 from game.types import (
@@ -13,8 +13,10 @@ from game.types import (
 import pyray as pr
 import logging
 import yaml
+import math
 
 logger = logging.getLogger()
+
 
 @dataclass
 class Character:
@@ -22,6 +24,7 @@ class Character:
     topic: str
     asset: str
     dialogue: Dialogue
+
 
 class Actor:
     def __init__(
@@ -89,10 +92,98 @@ class GameState:
     actors: Dict[str, Actor] = field(default_factory=dict)
 
 
+class DialogueItem:
+    text: str
+    pos: pr.Vector2
+    time: float
+
+    def __init__(
+        self,
+        text: str,
+        characters_per_second: float,
+        text_pos: pr.Vector2,
+        topics: Dict[str, Topic],
+        font: pr.Font,
+        font_size: float,
+    ):
+
+        self.topics = {}
+        self.full_text = ""
+        self.font = font
+        self.font_size = font_size
+        pos = text.find("[")
+        end_pos = 0
+        while pos != -1:
+            self.full_text += text[end_pos:pos]
+            end_pos = text.find("]", pos)
+            name, key = text[pos + 1 : end_pos].split("|")
+            end_pos += 1
+            if "\n" in name or "\n" in key or "\r" in name or "\r" in key:
+                raise Exception("Line-breaks are not allowed in topic text/key")
+            if key not in topics:
+                raise Exception(f"Missing topic '{key}'")
+
+            start_ch = len(self.full_text)
+            line_positions = [0, self.full_text.find("\n")]
+            while line_positions[-1] != -1:
+                line_positions.append(self.full_text.find("\n", line_positions[-1] + 1))
+            line_positions.pop()
+            entire_text_size = pr.measure_text_ex(font, self.full_text, font_size, 0)
+            pre_line_size = pr.measure_text_ex(
+                font, self.full_text[line_positions[-1] :], font_size, 0
+            )
+            post_line_size = pr.measure_text_ex(
+                font, self.full_text[line_positions[-1] :] + name, font_size, 0
+            )
+
+            self.full_text += name
+
+            self.topics[start_ch] = {
+                "key": key,
+                "rect": [
+                    pre_line_size.x + text_pos.x,
+                    entire_text_size.y + text_pos.y - pre_line_size.y,
+                    post_line_size.x - pre_line_size.x,
+                    post_line_size.y,
+                ],
+                "active": False,
+            }
+
+            pos = text.find("[", pos + 1)
+        self.full_text += text[end_pos:]
+        self.text_pos = text_pos
+        self.cps = characters_per_second
+        self.progress: float = 0
+        self.char = 0
+
+    def update(self, dt) -> True:
+        if self.char >= len(self.full_text):
+            return True
+        if self.char in self.topics:
+            self.topics[self.char]["active"] = True
+        self.progress += dt
+        self.char = int(math.ceil(self.progress * self.cps))
+        return True
+
+    def render(self):
+        pr.draw_text_ex(
+            self.font,
+            self.full_text[: self.char],
+            self.text_pos,
+            self.font_size,
+            0,
+            pr.GRAY,
+        )
+        for t in self.topics.values():
+            if t["active"]:
+                pr.draw_rectangle_lines(int(t["rect"][0]),int(t["rect"][1]),int(t["rect"][2]),int(t["rect"][3]),pr.RED)
+
+
 class Game:
     def __init__(self):
         self.state = GameState()
-        self.debug_anim = 0
+        self.dialogs: List[DialogueItem] = []
+        self.font = pr.load_font("data/unitblock.ttf")
 
     def load_level(self, level_id: str) -> bool:
         with open(f"data/{level_id}/level.yaml") as f:
@@ -130,7 +221,7 @@ class Game:
 
                 with open(fname) as f:
                     data = yaml.safe_load(f)
-                self.state.people[a].dialogue.init(data["responses"],self.state.topics)                
+                self.state.people[a].dialogue.init(data["responses"], self.state.topics)
                 self.state.actors[a] = Actor(
                     sprite_fname=f"data/images/{self.state.people[a].asset}.png",
                     pos=pr.Vector2(
@@ -172,9 +263,26 @@ class Game:
                 )
                 if dist_sq < 10000:
                     if pr.is_key_pressed(pr.KeyboardKey.KEY_E):
-                        print(self.state.people[p].dialogue.ask(['START']))
+                        response = self.state.people[p].dialogue.ask(["START"])
+                        self.dialogs.append(
+                            DialogueItem(
+                                response,
+                                10,
+                                pr.Vector2(48, 48),
+                                self.state.topics,
+                                self.font,
+                                18,
+                            )
+                        )
+
                     break
+        if len(self.dialogs) > 0:
+            d = self.dialogs[0]
+            if not d.update(dt):
+                self.dialogs.pop()
 
     def render(self, dt: float):
         for a in sorted(self.state.actors.values(), key=lambda x: x.position.y):
             a.draw()
+        if len(self.dialogs) > 0:
+            self.dialogs[0].render()

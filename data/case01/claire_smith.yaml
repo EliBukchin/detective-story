@@ -4,7 +4,7 @@ responses:
   - trigger: [steve_drake]
     text: That is the name of the policeman that came to the scene, yes.
   - trigger: [stephen_ferrero]
-    text: He is the PM, Project Manager, that worked on a project related to the [visit|meeting]
+    text: He was the CEO...
   - trigger: [meeting]
     text: |
       The meeting during which [Steve|stephen_ferrero] collapsed?
