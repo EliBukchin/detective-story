@@ -1,9 +1,12 @@
 responses:
   - trigger: [START] 
     text: |
-      Hello detective, A [CEO|stephen_ferrero] of a company [died|death] from a combination of eating [spoiled food|spoiled_food] and [Lithium|pills] he was taking to treat his Bi-Polar disorder
-      We have gathered all people who were present at the office today. and you have access to the office space.
-      We did an initial sweep of the ceo's office and kitchen, the data is in the file. you are welcome to visit the offices if you need.
+      Hello detective, A [CEO|stephen_ferrero] of a company [died|death].
+      Cause of death was the combination of eating [spoiled food|spoiled_food] and [Lithium|pills] he was taking to treat his Bi-Polar disorder.
+      We have gathered all people who were present at the office today...
+      You could have access to the office space.
+      We did an initial sweep of the ceo's office and kitchen,
+      the data is in the file... you are welcome to visit the offices if you wish.
   - text: What?
 
 

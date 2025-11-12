@@ -93,90 +93,78 @@ class GameState:
 
 
 class DialogueItem:
-    text: str
-    pos: pr.Vector2
-    time: float
-
     def __init__(
         self,
         text: str,
-        characters_per_second: float,
-        text_pos: pr.Vector2,
-        topics: Dict[str, Topic],
+        base_char_per_second: float,
+        pos: pr.Vector2,
         font: pr.Font,
         font_size: float,
     ):
-
-        self.topics = {}
-        self.full_text = ""
         self.font = font
         self.font_size = font_size
-        pos = text.find("[")
-        end_pos = 0
-        while pos != -1:
-            self.full_text += text[end_pos:pos]
-            end_pos = text.find("]", pos)
-            name, key = text[pos + 1 : end_pos].split("|")
-            end_pos += 1
-            if "\n" in name or "\n" in key or "\r" in name or "\r" in key:
-                raise Exception("Line-breaks are not allowed in topic text/key")
-            if key not in topics:
-                raise Exception(f"Missing topic '{key}'")
+        raw = text.replace("\r\n", "\n")
+        left = pos.x
+        top = pos.y
+        prev_x = left
+        prev_y = top
+        self.parts = [{"text": "", "x": top, "y": left, "color": pr.GRAY}]
 
-            start_ch = len(self.full_text)
-            line_positions = [0, self.full_text.find("\n")]
-            while line_positions[-1] != -1:
-                line_positions.append(self.full_text.find("\n", line_positions[-1] + 1))
-            line_positions.pop()
-            entire_text_size = pr.measure_text_ex(font, self.full_text, font_size, 0)
-            pre_line_size = pr.measure_text_ex(
-                font, self.full_text[line_positions[-1] :], font_size, 0
-            )
-            post_line_size = pr.measure_text_ex(
-                font, self.full_text[line_positions[-1] :] + name, font_size, 0
-            )
+        # extract topics
+        i = 0
+        while i < len(raw):
+            if raw[i] == "." and (i + 1 == len(raw) or raw[i + 1] != "."):
+                self.parts[-1]["text"] += "."
+                size = pr.measure_text_ex(
+                    self.font, self.parts[-1]["text"], self.font_size, 0
+                )
+                prev_x += size.x
+                self.parts.append({"text": "", "x": prev_x, "y": prev_y, "color": pr.GRAY})
+            elif raw[i] == "\n":
+                if len(self.parts[-1]["text"]) > 0:
+                    self.parts.append({"text": "", "x": 0, "y": 0, "color": pr.GRAY})
+                prev_x = left
+                prev_y += self.font_size
+                self.parts[-1]["x"] = prev_x
+                self.parts[-1]["y"] = prev_y
+            elif raw[i] == "[":
+                # topic
+                i += 1
+                name = ""
+                key = ""
+                while raw[i] != "|":
+                    name += raw[i]
+                    i += 1
+                i += 1
+                while raw[i] != "]":
+                    key += raw[i]
+                    i += 1
 
-            self.full_text += name
+                if len(self.parts[-1]["text"]) > 0:
+                    prev_size = pr.measure_text_ex(
+                        self.font, self.parts[-1]["text"], self.font_size, 0
+                    )
+                    prev_x += prev_size.x
+                    self.parts.append(
+                        {"text": "", "topic": "", "x": prev_x, "y": prev_y, "color": pr.RED}
+                    )
+                self.parts[-1]["text"] = name
+                self.parts[-1]["topic"] = key
+                name_size = pr.measure_text_ex(self.font, name, self.font_size, 0)
+                prev_x += name_size.x
+                self.parts.append({"text": "", "x": prev_x, "y": prev_y, "color": pr.GRAY})
+            else:
+                self.parts[-1]["text"] += raw[i]
+            i += 1
+        if len(self.parts[-1]["text"]) == 0:
+            self.parts.pop()
 
-            self.topics[start_ch] = {
-                "key": key,
-                "rect": [
-                    pre_line_size.x + text_pos.x,
-                    entire_text_size.y + text_pos.y - pre_line_size.y,
-                    post_line_size.x - pre_line_size.x,
-                    post_line_size.y,
-                ],
-                "active": False,
-            }
-
-            pos = text.find("[", pos + 1)
-        self.full_text += text[end_pos:]
-        self.text_pos = text_pos
-        self.cps = characters_per_second
-        self.progress: float = 0
-        self.char = 0
-
-    def update(self, dt) -> True:
-        if self.char >= len(self.full_text):
-            return True
-        if self.char in self.topics:
-            self.topics[self.char]["active"] = True
-        self.progress += dt
-        self.char = int(math.ceil(self.progress * self.cps))
+    def update(self, dt: float) -> bool:
         return True
 
     def render(self):
-        pr.draw_text_ex(
-            self.font,
-            self.full_text[: self.char],
-            self.text_pos,
-            self.font_size,
-            0,
-            pr.GRAY,
-        )
-        for t in self.topics.values():
-            if t["active"]:
-                pr.draw_rectangle_lines(int(t["rect"][0]),int(t["rect"][1]),int(t["rect"][2]),int(t["rect"][3]),pr.RED)
+        for p in self.parts:
+            pr.draw_text_ex(self.font, p["text"], [p["x"],p["y"]],self.font_size,0,p["color"])
 
 
 class Game:
@@ -267,9 +255,8 @@ class Game:
                         self.dialogs.append(
                             DialogueItem(
                                 response,
-                                10,
+                                30,
                                 pr.Vector2(48, 48),
-                                self.state.topics,
                                 self.font,
                                 18,
                             )
