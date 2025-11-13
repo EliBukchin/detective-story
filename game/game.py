@@ -335,16 +335,16 @@ class Game:
                 )
                 if dist_sq < 10000:
                     if pr.is_key_pressed(pr.KeyboardKey.KEY_E):
-                        response = self.state.people[p].dialogue.ask(["START"])
-                        self.dialogs.append(
-                            DialogueItem(
-                                response,
-                                20,
-                                pr.Vector2(48, 48),
-                                self.font_18,
-                                18,
+                        for r in self.state.people[p].dialogue.ask(["START"]):
+                            self.dialogs.append(
+                                DialogueItem(
+                                    r,
+                                    20,
+                                    pr.Vector2(48, 48),
+                                    self.font_18,
+                                    18,
+                                )
                             )
-                        )
 
                     break
         if len(self.dialogs) > 0:

@@ -23,7 +23,7 @@ class Dialogue:
                         logger.error(f"Missing topic '{t}'")
                         raise Exception(f"Missing Topic '{t}'")
                     topics.append(t)
-            self.tree[tuple(sorted(topics))] = text
+            self.tree[tuple(sorted(topics))] = text if isinstance(text,list) else [text]
         if () not in self.tree:
             self.tree[()] = "Come again?"
 
