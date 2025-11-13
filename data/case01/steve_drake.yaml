@@ -6,17 +6,15 @@ responses:
       A [CEO|stephen_ferrero] of a company [died|death].
     - |
       Cause of death was the combination
-      of eating [spoiled food|spoiled_food] 
-      and [Lithium|pills]
-    - |
+      of eating [spoiled food|spoiled_food] and [Lithium|pills]
       he was taking to treat his Bi-Polar disorder.
     - |
       We have gathered all people
       who were present at the office today...
     - |
       We did an initial sweepat the office,
-      But you might want to inspect the ofices by youeself.
-      All the data is in the file..
+      You are welcome to inspect it by youeself.
+      All related data is in the file.
   - text: What?
 
 

@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 from game.LPC import AnimatedSprite
-from game.dialogue import Dialogue
+from game.dialogue import Dialogue, DialogueItem
 from game.types import (
     CharacterDirection,
     CharacterLocomotion,
@@ -13,7 +13,6 @@ from game.types import (
 import pyray as pr
 import logging
 import yaml
-import math
 
 logger = logging.getLogger()
 
@@ -90,165 +89,6 @@ class GameState:
     scratchpad: Scratchpad = field(default_factory=Scratchpad)
     player: Optional[Actor] = None
     actors: Dict[str, Actor] = field(default_factory=dict)
-
-
-class DialogueItem:
-    def __init__(
-        self,
-        text: str,
-        base_char_per_second: float,
-        pos: pr.Vector2,
-        font: pr.Font,
-        font_size: float,
-    ):
-        self.font = font
-        self.font_size = font_size
-        self.border = 5
-        raw = text.replace("\r\n", "\n")
-        x = pos.x + self.border
-        y = pos.y + self.border
-        self.parts = [
-            {
-                "text": "",
-                "x": pos.y + self.border,
-                "y": pos.x + self.border,
-                "color": pr.BLACK,
-                "progress": 0,
-                "timeout": 0,
-            }
-        ]
-        self.at_step = 0
-        self.cps = base_char_per_second
-        self.timeout = 0
-
-        all_text = ""
-        # extract topics
-        i = 0
-        while i < len(raw):
-            if raw[i] == "." and (i + 1 == len(raw) or raw[i + 1] != "."):
-                all_text += "."
-                self.parts[-1]["text"] += "."
-                self.parts[-1]["timeout"] = 1
-                size = pr.measure_text_ex(
-                    self.font, self.parts[-1]["text"], self.font_size, 1
-                )
-                x += size.x
-                self.parts.append(
-                    {
-                        "text": "",
-                        "x": x,
-                        "y": y,
-                        "color": pr.BLACK,
-                        "progress": 0,
-                        "timeout": 0,
-                    }
-                )
-            elif raw[i] == "\n":
-                all_text += "\n"
-                if len(self.parts[-1]["text"]) > 0:
-                    self.parts[-1]["timeout"] = 0.5
-                    self.parts.append(
-                        {
-                            "text": "",
-                            "x": 0,
-                            "y": 0,
-                            "color": pr.BLACK,
-                            "progress": 0,
-                            "timeout": 0,
-                        }
-                    )
-                x = pos.x + self.border
-                y += self.font_size
-                self.parts[-1]["x"] = x
-                self.parts[-1]["y"] = y
-            elif raw[i] == "[":
-                # topic
-                i += 1
-                name = ""
-                key = ""
-                while raw[i] != "|":
-                    name += raw[i]
-                    i += 1
-                i += 1
-                while raw[i] != "]":
-                    key += raw[i]
-                    i += 1
-
-                if len(self.parts[-1]["text"]) > 0:
-                    prev_size = pr.measure_text_ex(
-                        self.font, self.parts[-1]["text"], self.font_size, 1
-                    )
-                    x += prev_size.x
-                    self.parts.append(
-                        {
-                            "text": "",
-                            "topic": "",
-                            "x": x,
-                            "y": y,
-                            "color": pr.RED,
-                            "progress": 0,
-                            "timeout": 0,
-                        }
-                    )
-                self.parts[-1]["text"] = name
-                self.parts[-1]["topic"] = key
-                name_size = pr.measure_text_ex(self.font, name, self.font_size, 1)
-                x += name_size.x
-                self.parts.append(
-                    {
-                        "text": "",
-                        "x": x,
-                        "y": y,
-                        "color": pr.BLACK,
-                        "progress": 0,
-                        "timeout": 0,
-                    }
-                )
-                all_text += name
-            else:
-                self.parts[-1]["text"] += raw[i]
-                all_text += raw[i]
-            i += 1
-        if len(self.parts[-1]["text"]) == 0:
-            self.parts.pop()
-
-        totla_size = pr.measure_text_ex(self.font, all_text.strip(), self.font_size, 1)
-        self.rect = pr.Rectangle(
-            pos.x,
-            pos.y,
-            totla_size.x + 2 * self.border,
-            totla_size.y + 2 * self.border,
-        )
-
-    def update(self, dt: float) -> bool:
-        if self.at_step < len(self.parts):
-            self.parts[self.at_step]["progress"] += self.cps * dt
-            if (
-                self.parts[self.at_step]["progress"]
-                > len(self.parts[self.at_step]["text"])
-                + self.parts[self.at_step]["timeout"] * self.cps
-            ):
-                self.at_step += 1
-            return True
-        return True
-
-    def render(self):
-        pr.draw_rectangle_rounded(self.rect, 0.1, 8, [204, 171, 155, 255])
-        for p in self.parts[: self.at_step]:
-            pr.draw_text_ex(
-                self.font, p["text"], [p["x"], p["y"]], self.font_size, 1, p["color"]
-            )
-        if self.at_step < len(self.parts):
-            p = self.parts[self.at_step]
-            frame = min(int(math.ceil(p["progress"])), len(p["text"]))
-            pr.draw_text_ex(
-                self.font,
-                p["text"][:frame],
-                [p["x"], p["y"]],
-                self.font_size,
-                1,
-                p["color"],
-            )
 
 
 class Game:
@@ -349,8 +189,8 @@ class Game:
                     break
         if len(self.dialogs) > 0:
             d = self.dialogs[0]
-            if not d.update(dt):
-                self.dialogs.pop()
+            if d.update(dt):
+                self.dialogs.pop(0)
 
     def render(self, dt: float):
         for a in sorted(self.state.actors.values(), key=lambda x: x.position.y):
