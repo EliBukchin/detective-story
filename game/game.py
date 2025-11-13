@@ -103,48 +103,64 @@ class DialogueItem:
     ):
         self.font = font
         self.font_size = font_size
+        self.border = 5
         raw = text.replace("\r\n", "\n")
-        left = pos.x
-        top = pos.y
-        prev_x = left
-        prev_y = top
+        x = pos.x + self.border
+        y = pos.y + self.border
         self.parts = [
-            {"text": "", "x": top, "y": left, "color": pr.GRAY, "progress": 0, "timeout": 0}
+            {
+                "text": "",
+                "x": pos.y + self.border,
+                "y": pos.x + self.border,
+                "color": pr.BLACK,
+                "progress": 0,
+                "timeout": 0,
+            }
         ]
         self.at_step = 0
         self.cps = base_char_per_second
         self.timeout = 0
 
+        all_text = ""
         # extract topics
         i = 0
         while i < len(raw):
             if raw[i] == "." and (i + 1 == len(raw) or raw[i + 1] != "."):
+                all_text += "."
                 self.parts[-1]["text"] += "."
                 self.parts[-1]["timeout"] = 1
                 size = pr.measure_text_ex(
-                    self.font, self.parts[-1]["text"], self.font_size, 0
+                    self.font, self.parts[-1]["text"], self.font_size, 1
                 )
-                prev_x += size.x
+                x += size.x
                 self.parts.append(
                     {
                         "text": "",
-                        "x": prev_x,
-                        "y": prev_y,
-                        "color": pr.GRAY,
+                        "x": x,
+                        "y": y,
+                        "color": pr.BLACK,
                         "progress": 0,
                         "timeout": 0,
                     }
                 )
             elif raw[i] == "\n":
+                all_text += "\n"
                 if len(self.parts[-1]["text"]) > 0:
                     self.parts[-1]["timeout"] = 0.5
                     self.parts.append(
-                        {"text": "", "x": 0, "y": 0, "color": pr.GRAY, "progress": 0, "timeout": 0}
+                        {
+                            "text": "",
+                            "x": 0,
+                            "y": 0,
+                            "color": pr.BLACK,
+                            "progress": 0,
+                            "timeout": 0,
+                        }
                     )
-                prev_x = left
-                prev_y += self.font_size
-                self.parts[-1]["x"] = prev_x
-                self.parts[-1]["y"] = prev_y
+                x = pos.x + self.border
+                y += self.font_size
+                self.parts[-1]["x"] = x
+                self.parts[-1]["y"] = y
             elif raw[i] == "[":
                 # topic
                 i += 1
@@ -160,15 +176,15 @@ class DialogueItem:
 
                 if len(self.parts[-1]["text"]) > 0:
                     prev_size = pr.measure_text_ex(
-                        self.font, self.parts[-1]["text"], self.font_size, 0
+                        self.font, self.parts[-1]["text"], self.font_size, 1
                     )
-                    prev_x += prev_size.x
+                    x += prev_size.x
                     self.parts.append(
                         {
                             "text": "",
                             "topic": "",
-                            "x": prev_x,
-                            "y": prev_y,
+                            "x": x,
+                            "y": y,
                             "color": pr.RED,
                             "progress": 0,
                             "timeout": 0,
@@ -176,39 +192,51 @@ class DialogueItem:
                     )
                 self.parts[-1]["text"] = name
                 self.parts[-1]["topic"] = key
-                name_size = pr.measure_text_ex(self.font, name, self.font_size, 0)
-                prev_x += name_size.x
+                name_size = pr.measure_text_ex(self.font, name, self.font_size, 1)
+                x += name_size.x
                 self.parts.append(
                     {
                         "text": "",
-                        "x": prev_x,
-                        "y": prev_y,
-                        "color": pr.GRAY,
+                        "x": x,
+                        "y": y,
+                        "color": pr.BLACK,
                         "progress": 0,
                         "timeout": 0,
                     }
                 )
+                all_text += name
             else:
                 self.parts[-1]["text"] += raw[i]
+                all_text += raw[i]
             i += 1
         if len(self.parts[-1]["text"]) == 0:
             self.parts.pop()
+
+        totla_size = pr.measure_text_ex(self.font, all_text.strip(), self.font_size, 1)
+        self.rect = pr.Rectangle(
+            pos.x,
+            pos.y,
+            totla_size.x + 2 * self.border,
+            totla_size.y + 2 * self.border,
+        )
 
     def update(self, dt: float) -> bool:
         if self.at_step < len(self.parts):
             self.parts[self.at_step]["progress"] += self.cps * dt
             if (
                 self.parts[self.at_step]["progress"]
-                > len(self.parts[self.at_step]["text"]) + self.parts[self.at_step]["timeout"]*self.cps
+                > len(self.parts[self.at_step]["text"])
+                + self.parts[self.at_step]["timeout"] * self.cps
             ):
                 self.at_step += 1
             return True
         return True
 
     def render(self):
+        pr.draw_rectangle_rounded(self.rect, 0.1, 8, [204, 171, 155, 255])
         for p in self.parts[: self.at_step]:
             pr.draw_text_ex(
-                self.font, p["text"], [p["x"], p["y"]], self.font_size, 0, p["color"]
+                self.font, p["text"], [p["x"], p["y"]], self.font_size, 1, p["color"]
             )
         if self.at_step < len(self.parts):
             p = self.parts[self.at_step]
@@ -218,7 +246,7 @@ class DialogueItem:
                 p["text"][:frame],
                 [p["x"], p["y"]],
                 self.font_size,
-                0,
+                1,
                 p["color"],
             )
 
@@ -227,7 +255,7 @@ class Game:
     def __init__(self):
         self.state = GameState()
         self.dialogs: List[DialogueItem] = []
-        self.font = pr.load_font("data/unitblock.ttf")
+        self.font_18 = pr.load_font_ex("data/unitblock.ttf", 18, None, 0)
 
     def load_level(self, level_id: str) -> bool:
         with open(f"data/{level_id}/level.yaml") as f:
@@ -313,7 +341,7 @@ class Game:
                                 response,
                                 20,
                                 pr.Vector2(48, 48),
-                                self.font,
+                                self.font_18,
                                 18,
                             )
                         )

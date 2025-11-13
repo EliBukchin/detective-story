@@ -37,12 +37,7 @@ events:
 other:
   arrowbell: Arrowbell
 level:
-  player_start: [ 30,30 ]
+  player_start: [200, 200]
   character_locations:
-    steve_drake: [300,300]
-    claire_smith: [700,300]
-
-
-
-    
-    
+    steve_drake: [200, 200]
+    claire_smith: [100, 50]
