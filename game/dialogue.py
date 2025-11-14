@@ -1,5 +1,5 @@
-from typing import Dict, List
-
+from typing import Dict, List, Tuple
+from collections import OrderedDict
 from game.types import Topic
 import pyray as pr
 import math
@@ -10,13 +10,13 @@ logger = logging.getLogger()
 
 class Dialogue:
     def __init__(self):
-        self.tree = {}
+        self.tree: Dict[Tuple[str, ...], Dict[Tuple[str, ...], List[str]]] = {}
         self.history = set()
 
     def init(self, responses: List[object], all_topics: Dict[str, Topic]):
         for r in responses:
             triggers = r.get("trigger")
-            text = r["text"]
+            pre = r.get("pre")
             topics = []
             if triggers:
                 for t in triggers:
@@ -24,18 +24,38 @@ class Dialogue:
                         logger.error(f"Missing topic '{t}'")
                         raise Exception(f"Missing Topic '{t}'")
                     topics.append(t)
-            self.tree[tuple(sorted(topics))] = (
-                text if isinstance(text, list) else [text]
-            )
+            key = tuple(sorted(topics))
+            self.tree[key] = OrderedDict()
+            if pre:
+                for p in pre:
+                    k = tuple([tuple(i) for i in p["knowledge"]])
+                    text = p["text"]
+                    self.tree[key][k] = text if isinstance(text, list) else [text]
+            text = r["text"]
+            self.tree[key][()] = text if isinstance(text, list) else [text]
+            self.history = set()
+
         if () not in self.tree:
             self.tree[()] = "Come again?"
 
     def ask(self, topics: List[str]) -> str:
         key = tuple(sorted(topics))
+        state = self.tree[()]
         if key in self.tree:
-            self.history.union(topics)
-            return self.tree[key]
-        return self.tree[()]
+            state = self.tree[key]
+
+        result = state[()]
+        for pre in state:
+            hit = False
+            for i in pre:
+                s = set(i)
+                if len(s) > 0 and s.issubset(self.history):
+                    hit = True
+                    break
+            if hit:
+                result = state[pre]
+        self.history.update(topics)
+        return result
 
 
 class DialogueItem:
@@ -176,16 +196,19 @@ class DialogueItem:
                 + self.parts[self.at_step]["timeout"] * self.cps
             ):
                 self.at_step += 1
-        else:
-            if pr.is_mouse_button_pressed(pr.MouseButton.MOUSE_BUTTON_LEFT):
-                x = pr.get_mouse_x() / 2
-                y = pr.get_mouse_y() / 2
-                if (
-                    x >= self.rect.x
-                    and x <= self.rect.x + self.rect.width
-                    and y >= self.rect.y
-                    and y <= self.rect.y + self.rect.height
-                ):
+
+        if pr.is_mouse_button_pressed(pr.MouseButton.MOUSE_BUTTON_LEFT):
+            x = pr.get_mouse_x() / 2
+            y = pr.get_mouse_y() / 2
+            if (
+                x >= self.rect.x
+                and x <= self.rect.x + self.rect.width
+                and y >= self.rect.y
+                and y <= self.rect.y + self.rect.height
+            ):
+                if self.at_step < len(self.parts):
+                    self.at_step = len(self.parts)
+                else:
                     self.done = True
 
         return self.done

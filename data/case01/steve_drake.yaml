@@ -1,5 +1,10 @@
 responses:
   - trigger: [START] 
+    pre:
+      - knowledge: [[START]]
+        text: 
+          - Any progress, Sir?
+          - Let me know if you need help with something.
     text:
     - |
       Hello detective,
@@ -12,7 +17,7 @@ responses:
       We have gathered all people
       who were present at the office today...
     - |
-      We did an initial sweepat the office,
+      We did an initial sweep at the office,
       You are welcome to inspect it by youeself.
       All related data is in the file.
   - text: What?
