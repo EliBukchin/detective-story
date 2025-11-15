@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import List, Optional
+from typing import List, Optional, Set
 
 
 class TopicType(Enum):
@@ -21,12 +21,6 @@ class Topic:
 class ConditionalResponse:
     discussed_topics: List[Topic]
     response: str
-
-
-@dataclass
-class Scratchpad:
-    topics: List[Topic] = field(default_factory=list)
-
 
 class CharacterDirection(Enum):
     UP = 0

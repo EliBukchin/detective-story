@@ -1,4 +1,4 @@
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 from collections import OrderedDict
 from game.types import Topic
 import pyray as pr
@@ -187,7 +187,8 @@ class DialogueItem:
             totla_size.y + 2 * self.border,
         )
 
-    def update(self, dt: float) -> bool:
+    def update(self, dt: float) -> Tuple[bool, Optional[Tuple[str, int, int]]]:
+        res: Optional[str] = None
         if self.at_step < len(self.parts):
             self.parts[self.at_step]["progress"] += self.cps * dt
             if (
@@ -195,6 +196,12 @@ class DialogueItem:
                 > len(self.parts[self.at_step]["text"])
                 + self.parts[self.at_step]["timeout"] * self.cps
             ):
+                if "topic" in self.parts[self.at_step]:
+                    res = (
+                        self.parts[self.at_step]["topic"],
+                        self.parts[self.at_step]["x"],
+                        self.parts[self.at_step]["y"],
+                    )
                 self.at_step += 1
 
         if pr.is_mouse_button_pressed(pr.MouseButton.MOUSE_BUTTON_LEFT):
@@ -211,7 +218,7 @@ class DialogueItem:
                 else:
                     self.done = True
 
-        return self.done
+        return [self.done, res]
 
     def render(self):
         pr.draw_rectangle_rounded(self.rect, 0.1, 8, [204, 171, 155, 255])
@@ -230,3 +237,9 @@ class DialogueItem:
                 1,
                 p["color"],
             )
+
+    def get_topics(self) -> Set[str]:
+        result = set()
+        for p in self.parts:
+            if "topic" in p:
+                result.add(p["topic"])

@@ -2,10 +2,10 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 from game.LPC import AnimatedSprite
 from game.dialogue import Dialogue, DialogueItem
+from game.topics import KnownTopics
 from game.types import (
     CharacterDirection,
     CharacterLocomotion,
-    Scratchpad,
     Topic,
     TopicType,
 )
@@ -86,7 +86,7 @@ class GameState:
     people: Dict[str, Character] = field(default_factory=dict)
     topics: Dict[str, Topic] = field(default_factory=dict)
     dialogs: Dict[Tuple[Character, Character], str] = field(default_factory=dict)
-    scratchpad: Scratchpad = field(default_factory=Scratchpad)
+    known_topics: KnownTopics = field(default_factory=KnownTopics)
     player: Optional[Actor] = None
     actors: Dict[str, Actor] = field(default_factory=dict)
 
@@ -185,15 +185,21 @@ class Game:
                                     18,
                                 )
                             )
-
                     break
         if len(self.dialogs) > 0:
             d = self.dialogs[0]
-            if d.update(dt):
+            done, topic = d.update(dt)
+            if topic:
+                self.state.known_topics.add_topic(
+                    self.state.topics[topic[0]], topic[1:]
+                )
+            if done:
                 self.dialogs.pop(0)
+        self.state.known_topics.update(dt)
 
     def render(self, dt: float):
         for a in sorted(self.state.actors.values(), key=lambda x: x.position.y):
             a.draw()
         if len(self.dialogs) > 0:
             self.dialogs[0].render()
+        self.state.known_topics.render(self.font_18, 18)
