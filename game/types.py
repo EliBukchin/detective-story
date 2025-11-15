@@ -13,6 +13,7 @@ class TopicType(Enum):
 @dataclass(frozen=True)
 class Topic:
     title: str
+    tooltip: str
     icon: Optional[str]
     type: TopicType
 
@@ -21,6 +22,7 @@ class Topic:
 class ConditionalResponse:
     discussed_topics: List[Topic]
     response: str
+
 
 class CharacterDirection(Enum):
     UP = 0

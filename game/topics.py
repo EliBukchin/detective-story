@@ -1,4 +1,4 @@
-from typing import List, Set, Tuple
+from typing import Dict, List, Set, Tuple
 from queue import Queue
 
 from game.types import Topic
@@ -36,7 +36,7 @@ class KnownTopics:
                 }
             )
 
-    def render(self, font: pr.Font, font_size: float):
+    def render(self, fonts: Dict[int, pr.Font]):
         for c in self.current:
             t = c["time"] / c["duration"]
             s = c["origin"]
@@ -44,10 +44,10 @@ class KnownTopics:
             x = s[0] + t * (e[0] - s[0])
             y = s[1] + t * (e[1] - s[1])
             pr.draw_text_ex(
-                font,
+                fonts[18],
                 c["topic"].title,
                 [x, y],
-                font_size,
+                18,
                 1,
                 (230, 41, 55, int(255 * (1 - t))),
             )
@@ -55,13 +55,15 @@ class KnownTopics:
         pr.draw_rectangle(0, 0, 720, 22, [140, 105, 52, 240])
 
         mouse = pr.get_mouse_position()
-        mouse.x /= 2
-        mouse.y /= 2
+        mouse.x = int(mouse.x / 2)
+        mouse.y = int(mouse.y / 2)
 
         x = 2
+        tooltip = None
         for t in self.topics:
-            size = pr.measure_text_ex(font, t.title, font_size, 1)
+            size = pr.measure_text_ex(fonts[18], t.title, 18, 1)
             color = pr.BLACK
+            hover = False
             if (
                 mouse.x >= x - 2
                 and mouse.x <= x + size.x + 2
@@ -69,6 +71,13 @@ class KnownTopics:
                 and mouse.y <= size.y + 1
             ):
                 color = (115, 20, 27, 255)
+                tooltip = t.tooltip.strip()
             pr.draw_rectangle_lines_ex([x - 2, 1, size.x + 4, size.y + 2], 1, color)
-            pr.draw_text_ex(font, t.title, [x, 2], font_size, 1, color)
+            pr.draw_text_ex(fonts[18], t.title, [x, 2], 18, 1, color)
             x += size.x + 6
+        if tooltip:
+            size = pr.measure_text_ex(fonts[14], tooltip, 14, 1)
+            pr.draw_rectangle_v(
+                [mouse.x, mouse.y], [size.x, size.y], [140, 105, 52, 240]
+            )
+            pr.draw_text_ex(fonts[14], tooltip, mouse, 14, 1, pr.BLACK)

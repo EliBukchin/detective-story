@@ -96,7 +96,14 @@ class Game:
     def __init__(self):
         self.state = GameState()
         self.dialogs: List[DialogueItem] = []
-        self.font_18 = pr.load_font_ex("data/unitblock.ttf", 18, None, 0)
+        self.fonts = {
+            18: pr.load_font_ex("data/unitblock.ttf", 18, None, 0),
+            14: pr.load_font_ex("data/unitblock.ttf", 14, None, 0),
+        }
+        for f in self.fonts:
+            pr.set_texture_filter(
+                self.fonts[f].texture, pr.TextureFilter.TEXTURE_FILTER_BILINEAR
+            )
 
     def load_level(self, level_id: str) -> bool:
         with open(f"data/{level_id}/level.yaml") as f:
@@ -105,19 +112,21 @@ class Game:
         self.state.topics = {}
         self.state.people = {}
         for key, ch in level_data["characters"].items():
-            self.state.topics[key] = Topic(ch["title"], None, TopicType.PERSON)
+            self.state.topics[key] = Topic(
+                ch["title"], ch["description"], None, TopicType.PERSON
+            )
             self.state.people[key] = Character(
                 ch["title"], ch["description"], self.state.topics[key], key, Dialogue()
             )
 
         for key, item in level_data["items"].items():
-            self.state.topics[key] = Topic(item, None, TopicType.ITEM)
+            self.state.topics[key] = Topic(item, item, None, TopicType.ITEM)
 
         for key, event in level_data["events"].items():
-            self.state.topics[key] = Topic(event, None, TopicType.EVENT)
+            self.state.topics[key] = Topic(event, event, None, TopicType.EVENT)
 
         for key, o in level_data["other"].items():
-            self.state.topics[key] = Topic(o, None, TopicType.OTHER)
+            self.state.topics[key] = Topic(o, o, None, TopicType.OTHER)
 
         if "player" not in self.state.actors:
             self.state.actors["player"] = Actor(
@@ -182,7 +191,7 @@ class Game:
                                     r,
                                     20,
                                     pr.Vector2(48, 48),
-                                    self.font_18,
+                                    self.fonts[18],
                                     18,
                                 )
                             )
@@ -201,4 +210,4 @@ class Game:
             a.draw()
         if len(self.dialogs) > 0:
             self.dialogs[0].render()
-        self.state.known_topics.render(self.font_18, 18)
+        self.state.known_topics.render(self.fonts)
