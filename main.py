@@ -16,7 +16,7 @@ if not game.load_level("case01"):
     exit(-1)
 
 while not pr.window_should_close():
-    game.update_logic(pr.get_frame_time())
+    game.update(pr.get_frame_time())
     pr.begin_texture_mode(render_texture)
     pr.clear_background(pr.BLACK)
     game.render(pr.get_frame_time())
@@ -24,7 +24,12 @@ while not pr.window_should_close():
 
     pr.begin_drawing()
     pr.draw_texture_pro(
-        render_texture.texture, [0, 0, 640, -360], [0, 0, 1280, 720], [0, 0], 0, pr.WHITE
+        render_texture.texture,
+        [0, 0, 640, -360],
+        [0, 0, 1280, 720],
+        [0, 0],
+        0,
+        pr.WHITE,
     )
     pr.end_drawing()
 

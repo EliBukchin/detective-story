@@ -187,8 +187,8 @@ class DialogueItem:
             totla_size.y + 2 * self.border,
         )
 
-    def update(self, dt: float) -> Tuple[bool, Optional[Tuple[str, int, int]]]:
-        res: Optional[str] = None
+    def update(self, dt: float) -> Tuple[bool, List[Tuple[str, int, int]]]:
+        res: List[Tuple[str, int, int]] = []
         if self.at_step < len(self.parts):
             self.parts[self.at_step]["progress"] += self.cps * dt
             if (
@@ -197,10 +197,12 @@ class DialogueItem:
                 + self.parts[self.at_step]["timeout"] * self.cps
             ):
                 if "topic" in self.parts[self.at_step]:
-                    res = (
-                        self.parts[self.at_step]["topic"],
-                        self.parts[self.at_step]["x"],
-                        self.parts[self.at_step]["y"],
+                    res.append(
+                        (
+                            self.parts[self.at_step]["topic"],
+                            self.parts[self.at_step]["x"],
+                            self.parts[self.at_step]["y"],
+                        )
                     )
                 self.at_step += 1
 
@@ -214,11 +216,20 @@ class DialogueItem:
                 and y <= self.rect.y + self.rect.height
             ):
                 if self.at_step < len(self.parts):
+                    for i in range(self.at_step, len(self.parts)):
+                        if "topic" in self.parts[i]:
+                            res.append(
+                                (
+                                    self.parts[i]["topic"],
+                                    self.parts[i]["x"],
+                                    self.parts[i]["y"],
+                                )
+                            )
                     self.at_step = len(self.parts)
                 else:
                     self.done = True
 
-        return [self.done, res]
+        return (self.done, res)
 
     def render(self):
         pr.draw_rectangle_rounded(self.rect, 0.1, 8, [204, 171, 155, 255])

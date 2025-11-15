@@ -31,7 +31,7 @@ class KnownTopics:
                     "origin": n[1],
                     "topic": n[0],
                     "time": 0,
-                    "duration": 2,
+                    "duration": 1,
                     "target": [n[1][0], 0],
                 }
             )
@@ -51,3 +51,24 @@ class KnownTopics:
                 1,
                 (230, 41, 55, int(255 * (1 - t))),
             )
+
+        pr.draw_rectangle(0, 0, 720, 22, [140, 105, 52, 240])
+
+        mouse = pr.get_mouse_position()
+        mouse.x /= 2
+        mouse.y /= 2
+
+        x = 2
+        for t in self.topics:
+            size = pr.measure_text_ex(font, t.title, font_size, 1)
+            color = pr.BLACK
+            if (
+                mouse.x >= x - 2
+                and mouse.x <= x + size.x + 2
+                and mouse.y >= 1
+                and mouse.y <= size.y + 1
+            ):
+                color = (115, 20, 27, 255)
+            pr.draw_rectangle_lines_ex([x - 2, 1, size.x + 4, size.y + 2], 1, color)
+            pr.draw_text_ex(font, t.title, [x, 2], font_size, 1, color)
+            x += size.x + 6

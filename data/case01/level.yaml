@@ -1,25 +1,50 @@
 characters:
   player:
-    name: You
+    title: You
+    description: Detective Shling
     LPC: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#?body=Body_color_light&head=Human_male_small_light&prosthesis_hand=none_Hook_hand&eye_color=Eye_Color_brown&nose=Straight_nose_light&beard=Trimmed_Beard_dark_brown&mustache=Mustache_dark_brown&hair=Plain_dark_brown&clothes=Longsleeve_2_Buttoned_leather&belt=Leather_Belt_charcoal&legs=Long_Pants_black&shoes=Basic_Shoes_gray
   steve_drake:
-    name: Lt. Steve Drake
+    title: Lt. Steve Drake
+    description: |
+      Lt. Steve Drake,
+      Officer on case.
     LPC: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#?body=Body_color_brown&head=Human_male_brown&beard=Basic_Beard_white&hair=Cowlick_white&hat=none_Bonnie_Alt_Tilt&clothes=Longsleeve_2_Buttoned_blue&belt=Leather_Belt_leather&legs=Long_Pants_blue&shoes=Basic_Shoes_gray&expression=Neutral_brown
   stephen_ferrero:
-    name: Stephen Ferrero, CEO, MKO
+    title: CEO
+    description: |
+      Stephen Ferrero,
+      CEO, MKO
   claire_smith:
-    name: Claire Smith, Office Manager, MKO
+    title: Office Mngr.
+    description: |
+      Claire Smith,
+      Office Manager, MKO
     LPC: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#?body=Body_color_light&head=Human_female_small_light&sex=female&expression=Sad_light&eye_color=Eye_Color_brown&hair=Wavy_dark_brown&facial_eyes=Secretary_Glasses_gold&dress=none_Sash_dress&clothes=Scoop_sky&legs=Pants_black&shoes=Basic_Boots_black
   andrea_jung:
-    name: Andrea Jung, CTO, Arrowbell
+    title: Guest CTO
+    description: |
+      Andrea Jung,
+      CTO, Arrowbell
   june_landry:
-    name: June Landry, Tech Lead, Arrowbell
+    title: Guest R&D
+    description: |
+      June Landry,
+      Tech Lead, Arrowbell
   dave_hart:
-    name: Dave Hart, VP RnD, MKO
+    title: VP R&D
+    description: |
+      Dave Hart,
+      VP R&D, MKO
   dillan_fry:
-    name: Dillan Fry, PM, MKO
+    title: PM
+    description: |
+      Dillan Fry,
+      Project Manager, MKO
   sarah_slomitzky:
-    name: Sarah Slomitzky, Cleaning, MKO
+    title: Cleaner
+    description: |
+      Sarah Slomitzky,
+      Cleaning staff, MKO
 items:
   sandwich: Sandwitch
   pills: Lithium pills

@@ -19,7 +19,8 @@ logger = logging.getLogger()
 
 @dataclass
 class Character:
-    name: str
+    title: str
+    description: str
     topic: str
     asset: str
     dialogue: Dialogue
@@ -104,9 +105,9 @@ class Game:
         self.state.topics = {}
         self.state.people = {}
         for key, ch in level_data["characters"].items():
-            self.state.topics[key] = Topic(ch["name"], None, TopicType.PERSON)
+            self.state.topics[key] = Topic(ch["title"], None, TopicType.PERSON)
             self.state.people[key] = Character(
-                ch["name"], self.state.topics[key], key, Dialogue()
+                ch["title"], ch["description"], self.state.topics[key], key, Dialogue()
             )
 
         for key, item in level_data["items"].items():
@@ -146,7 +147,7 @@ class Game:
 
         return True
 
-    def update_logic(self, dt: float):
+    def update(self, dt: float):
         move = pr.Vector2()
         if pr.is_key_down(pr.KeyboardKey.KEY_W):
             move.y -= 1
@@ -173,7 +174,7 @@ class Game:
                     * (self.state.actors[p].position.y - self.state.player.position.y)
                     * (self.state.actors[p].position.y - self.state.player.position.y)
                 )
-                if dist_sq < 10000:
+                if dist_sq < 100000:
                     if pr.is_key_pressed(pr.KeyboardKey.KEY_E):
                         for r in self.state.people[p].dialogue.ask(["START"]):
                             self.dialogs.append(
@@ -188,11 +189,9 @@ class Game:
                     break
         if len(self.dialogs) > 0:
             d = self.dialogs[0]
-            done, topic = d.update(dt)
-            if topic:
-                self.state.known_topics.add_topic(
-                    self.state.topics[topic[0]], topic[1:]
-                )
+            done, topics = d.update(dt)
+            for t in topics:
+                self.state.known_topics.add_topic(self.state.topics[t[0]], t[1:])
             if done:
                 self.dialogs.pop(0)
         self.state.known_topics.update(dt)
