@@ -184,7 +184,7 @@ class Game:
                     * (self.state.actors[p].position.y - self.state.player.position.y)
                 )
                 if dist_sq < 100000:
-                    if pr.is_key_pressed(pr.KeyboardKey.KEY_E):
+                    if len(self.dialogs) == 0 and pr.is_key_pressed(pr.KeyboardKey.KEY_E):
                         for r in self.state.people[p].dialogue.ask(["START"]):
                             self.dialogs.append(
                                 DialogueItem(
@@ -202,7 +202,8 @@ class Game:
             for t in topics:
                 self.state.known_topics.add_topic(self.state.topics[t[0]], t[1:])
             if done:
-                self.dialogs.pop(0)
+                if len(self.dialogs) > 1 or pr.is_key_pressed(pr.KeyboardKey.KEY_E):
+                    self.dialogs.pop(0)
         self.state.known_topics.update(dt)
 
     def render(self, dt: float):

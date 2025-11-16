@@ -206,6 +206,9 @@ class DialogueItem:
                     )
                 self.at_step += 1
 
+        skip = False
+        if pr.is_key_pressed(pr.KeyboardKey.KEY_SPACE):
+            skip = True
         if pr.is_mouse_button_pressed(pr.MouseButton.MOUSE_BUTTON_LEFT):
             x = pr.get_mouse_x() / 2
             y = pr.get_mouse_y() / 2
@@ -215,19 +218,21 @@ class DialogueItem:
                 and y >= self.rect.y
                 and y <= self.rect.y + self.rect.height
             ):
-                if self.at_step < len(self.parts):
-                    for i in range(self.at_step, len(self.parts)):
-                        if "topic" in self.parts[i]:
-                            res.append(
-                                (
-                                    self.parts[i]["topic"],
-                                    self.parts[i]["x"],
-                                    self.parts[i]["y"],
-                                )
+                skip = True
+        if skip:
+            if self.at_step < len(self.parts):
+                for i in range(self.at_step, len(self.parts)):
+                    if "topic" in self.parts[i]:
+                        res.append(
+                            (
+                                self.parts[i]["topic"],
+                                self.parts[i]["x"],
+                                self.parts[i]["y"],
                             )
-                    self.at_step = len(self.parts)
-                else:
-                    self.done = True
+                        )
+                self.at_step = len(self.parts)
+            else:
+                self.done = True
 
         return (self.done, res)
 
