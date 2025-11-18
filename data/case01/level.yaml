@@ -50,6 +50,7 @@ items:
   pills: Lithium pills
   pepto: Pepto-Bismol
   food_order: Food order
+  trash: Trash Can
 events:
   arrival: Arrival at office
   argument: CEO PM argument

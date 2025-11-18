@@ -12,6 +12,7 @@ class TopicType(Enum):
 
 @dataclass(frozen=True)
 class Topic:
+    key: str
     title: str
     tooltip: str
     icon: Optional[str]

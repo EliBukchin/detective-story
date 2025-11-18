@@ -1,4 +1,4 @@
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Set, Tuple
 from collections import OrderedDict
 from game.types import Topic
 import pyray as pr
@@ -61,15 +61,15 @@ class Dialogue:
 class DialogueItem:
     def __init__(
         self,
+        title: str,
         text: str,
         base_char_per_second: float,
         pos: pr.Vector2,
-        font: pr.Font,
-        font_size: float,
+        fonts: Dict[int, pr.Font],
     ):
-        self.font = font
-        self.font_size = font_size
+        self.fonts = fonts
         self.border = 5
+        self.title = title
         raw = text.replace("\r\n", "\n")
         x = pos.x + self.border
         y = pos.y + self.border
@@ -96,9 +96,7 @@ class DialogueItem:
                 all_text += "."
                 self.parts[-1]["text"] += "."
                 self.parts[-1]["timeout"] = 1
-                size = pr.measure_text_ex(
-                    self.font, self.parts[-1]["text"], self.font_size, 1
-                )
+                size = pr.measure_text_ex(self.fonts[18], self.parts[-1]["text"], 18, 1)
                 x += size.x
                 self.parts.append(
                     {
@@ -125,7 +123,7 @@ class DialogueItem:
                         }
                     )
                 x = pos.x + self.border
-                y += self.font_size
+                y += 18
                 self.parts[-1]["x"] = x
                 self.parts[-1]["y"] = y
             elif raw[i] == "[":
@@ -143,7 +141,7 @@ class DialogueItem:
 
                 if len(self.parts[-1]["text"]) > 0:
                     prev_size = pr.measure_text_ex(
-                        self.font, self.parts[-1]["text"], self.font_size, 1
+                        self.fonts[18], self.parts[-1]["text"], 18, 1
                     )
                     x += prev_size.x
                     self.parts.append(
@@ -159,7 +157,7 @@ class DialogueItem:
                     )
                 self.parts[-1]["text"] = name
                 self.parts[-1]["topic"] = key
-                name_size = pr.measure_text_ex(self.font, name, self.font_size, 1)
+                name_size = pr.measure_text_ex(self.fonts[18], name, 18, 1)
                 x += name_size.x
                 self.parts.append(
                     {
@@ -179,7 +177,7 @@ class DialogueItem:
         if len(self.parts[-1]["text"]) == 0:
             self.parts.pop()
 
-        totla_size = pr.measure_text_ex(self.font, all_text.strip(), self.font_size, 1)
+        totla_size = pr.measure_text_ex(self.fonts[18], all_text.strip(), 18, 1)
         self.rect = pr.Rectangle(
             pos.x,
             pos.y,
@@ -237,19 +235,25 @@ class DialogueItem:
         return (self.done, res)
 
     def render(self):
+        x = self.rect.x
+        y = self.rect.y - 18
+        w = int(pr.measure_text_ex(self.fonts[14], self.title, 14, 1).x) + 4
+        h = self.rect.height
+        pr.draw_rectangle_rounded([x, y, w, h], 0.1, 8, [102, 86, 78, 255])
+        pr.draw_text_ex(self.fonts[14], self.title, [x + 2, y + 2], 14, 1, pr.WHITE)
         pr.draw_rectangle_rounded(self.rect, 0.1, 8, [204, 171, 155, 255])
         for p in self.parts[: self.at_step]:
             pr.draw_text_ex(
-                self.font, p["text"], [p["x"], p["y"]], self.font_size, 1, p["color"]
+                self.fonts[18], p["text"], [p["x"], p["y"]], 18, 1, p["color"]
             )
         if self.at_step < len(self.parts):
             p = self.parts[self.at_step]
             frame = min(int(math.ceil(p["progress"])), len(p["text"]))
             pr.draw_text_ex(
-                self.font,
+                self.fonts[18],
                 p["text"][:frame],
                 [p["x"], p["y"]],
-                self.font_size,
+                18,
                 1,
                 p["color"],
             )

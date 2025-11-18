@@ -1,25 +1,31 @@
 responses:
-  - trigger: [START] 
+  - trigger: [START]
     pre:
       - knowledge: [[START]]
-        text: 
+        text:
           - Any progress, Sir?
           - Let me know if you need help with something.
     text:
-    - |
-      Hello detective,
-      A [CEO|stephen_ferrero] of a company [died|death].
-    - |
-      Cause of death was the combination
-      of eating [spoiled food|spoiled_food] and [Lithium|pills]
-      he was taking to treat his Bi-Polar disorder.
-    - |
-      We have gathered all people
-      who were present at the office today...
-    - |
-      We did an initial sweep at the office,
-      You are welcome to inspect it by youeself.
-      All related data is in the file.
+      - |
+        Hello detective,
+        A [CEO|stephen_ferrero] of a company [died|death].
+      - |
+        We have gathered all people
+        who were present at the office today...
+      - |
+        We did an initial sweep at the office,
+        You are welcome to inspect it by youeself.
+        All related data is in the file.
+  - trigger: [death]
+    text:
+      - |
+        Cause of death was the combination
+        of eating [spoiled food|spoiled_food] and [Lithium|pills]
+        he was taking to treat his Bi-Polar disorder.
+  - trigger: [spoiled_food]
+    text:
+      - Yes, we found a wrapper of an expired Salami in the [trash can|trash].
+  - trigger: [pills]
+    text:
+      - "Lithium pills [Mr. Ferrero|stephen_ferrero] took them to control his Bi-Polar disorder"
   - text: What?
-
-

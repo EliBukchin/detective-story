@@ -95,7 +95,8 @@ class GameState:
 class Game:
     def __init__(self):
         self.state = GameState()
-        self.dialogs: List[DialogueItem] = []
+        self.dialogs: List[DialogueItem] = []  # make object
+        self.talking_to: Optional[Character]
         self.fonts = {
             18: pr.load_font_ex("data/unitblock.ttf", 18, None, 0),
             14: pr.load_font_ex("data/unitblock.ttf", 14, None, 0),
@@ -104,6 +105,7 @@ class Game:
             pr.set_texture_filter(
                 self.fonts[f].texture, pr.TextureFilter.TEXTURE_FILTER_BILINEAR
             )
+        self.state.known_topics.init(self.fonts, self.next_topic_selected)
 
     def load_level(self, level_id: str) -> bool:
         with open(f"data/{level_id}/level.yaml") as f:
@@ -113,20 +115,20 @@ class Game:
         self.state.people = {}
         for key, ch in level_data["characters"].items():
             self.state.topics[key] = Topic(
-                ch["title"], ch["description"], None, TopicType.PERSON
+                key, ch["title"], ch["description"], None, TopicType.PERSON
             )
             self.state.people[key] = Character(
                 ch["title"], ch["description"], self.state.topics[key], key, Dialogue()
             )
 
         for key, item in level_data["items"].items():
-            self.state.topics[key] = Topic(item, item, None, TopicType.ITEM)
+            self.state.topics[key] = Topic(key, item, item, None, TopicType.ITEM)
 
         for key, event in level_data["events"].items():
-            self.state.topics[key] = Topic(event, event, None, TopicType.EVENT)
+            self.state.topics[key] = Topic(key, event, event, None, TopicType.EVENT)
 
         for key, o in level_data["other"].items():
-            self.state.topics[key] = Topic(o, o, None, TopicType.OTHER)
+            self.state.topics[key] = Topic(key, o, o, None, TopicType.OTHER)
 
         if "player" not in self.state.actors:
             self.state.actors["player"] = Actor(
@@ -184,15 +186,14 @@ class Game:
                     * (self.state.actors[p].position.y - self.state.player.position.y)
                 )
                 if dist_sq < 100000:
-                    if len(self.dialogs) == 0 and pr.is_key_pressed(pr.KeyboardKey.KEY_E):
-                        for r in self.state.people[p].dialogue.ask(["START"]):
+                    if len(self.dialogs) == 0 and pr.is_key_pressed(
+                        pr.KeyboardKey.KEY_E
+                    ):
+                        self.talking_to = self.state.people[p]
+                        for r in self.talking_to.dialogue.ask(["START"]):
                             self.dialogs.append(
                                 DialogueItem(
-                                    r,
-                                    20,
-                                    pr.Vector2(48, 48),
-                                    self.fonts[18],
-                                    18,
+                                    "Hello", r, 20, pr.Vector2(48, 48), self.fonts
                                 )
                             )
                     break
@@ -204,6 +205,8 @@ class Game:
             if done:
                 if len(self.dialogs) > 1 or pr.is_key_pressed(pr.KeyboardKey.KEY_E):
                     self.dialogs.pop(0)
+        else:
+            self.talking_to = None
         self.state.known_topics.update(dt)
 
     def render(self, dt: float):
@@ -211,4 +214,12 @@ class Game:
             a.draw()
         if len(self.dialogs) > 0:
             self.dialogs[0].render()
-        self.state.known_topics.render(self.fonts)
+        self.state.known_topics.render()
+
+    def next_topic_selected(self, topic: Topic):
+        if self.talking_to:
+            self.dialogs.clear()
+            for r in self.talking_to.dialogue.ask([topic.key]):
+                self.dialogs.append(
+                    DialogueItem(topic.title, r, 20, pr.Vector2(48, 48), self.fonts)
+                )
