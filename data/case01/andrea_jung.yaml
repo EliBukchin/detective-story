@@ -1,0 +1,6 @@
+responses:
+  - trigger: [START]
+    text:
+      - Hello detective, My name is [Dr. Andrea Jung|andrea_jung]
+      - I am the CTO of Arrowbell Technologies
+

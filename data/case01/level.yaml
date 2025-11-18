@@ -25,26 +25,31 @@ characters:
     description: |
       Andrea Jung,
       CTO, Arrowbell
+    LPC: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#?body=Body_color_amber&head=Human_female_elderly_amber&sex=female&expression=Sad_amber&eye_color=Eye_Color_brown&hair=Pixie_black&facial_eyes=none_Glasses&dress=none_Sash_dress&clothes=Shortsleeve_sky&legs=Pants_blue&shoes=Basic_Shoes_black&nose=Button_nose_amber&eyebrows=Thin_Eyebrows_black&wrinkes=none_Wrinkles&earring_left=Simple_Earring_Left_blue&earring_right=Simple_Earring_Right_blue&neck=none_Scarf&necklace=Necklace_brass&jacket=none_Tabard&apron=none_Overskirt
   june_landry:
     title: Guest R&D
     description: |
       June Landry,
       Tech Lead, Arrowbell
+    LPC: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#?body=Body_color_taupe&head=Human_female_small_taupe&sex=teen&expression=Sad_taupe&eye_color=Eye_Color_brown&hair=Curly_short_black&facial_eyes=none_Glasses&dress=none_Sash_dress&clothes=Longsleeve_2_VNeck_green&legs=Pants_blue&shoes=Basic_Shoes_white&nose=Button_nose_taupe&eyebrows=Thin_Eyebrows_black&wrinkes=none_Wrinkles&earring_left=Simple_Earring_Left_forest&earring_right=Simple_Earring_Right_forest&neck=none_Scarf&necklace=Necklace_brass&jacket=none_Tabard&apron=none_Overskirt
   dave_hart:
     title: VP R&D
     description: |
       Dave Hart,
       VP R&D, MKO
+    LCP: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#?body=Body_color_light&head=Human_male_light&sex=male&expression=Sad_light&eye_color=Eye_Color_green&hair=Buzzcut_chestnut&facial_eyes=none_Glasses&dress=none_Sash_dress&clothes=Longsleeve_black&legs=Pants_black&shoes=Basic_Shoes_white&nose=Straight_nose_light&eyebrows=Thin_Eyebrows_black&wrinkes=none_Wrinkles&earring_left=none_Simple_Earring_Left&earring_right=none_Simple_Earring_Right&neck=none_Scarf&necklace=none_Simple_Necklace&jacket=none_Tabard&apron=none_Overskirt&beard=5_O%27clock_Shadow_chestnut&belt=none_Other_belts
   dillan_fry:
     title: PM
     description: |
       Dillan Fry,
       Project Manager, MKO
+    LPC: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#?body=Body_color_light&head=Human_male_light&sex=male&expression=Sad_light&eye_color=Eye_Color_blue&hair=Plain_blonde&facial_eyes=none_Glasses&dress=none_Sash_dress&clothes=Longsleeve_sky&legs=Pants_black&shoes=Basic_Shoes_black&nose=Straight_nose_light&eyebrows=Thick_Eyebrows_blonde&wrinkes=none_Wrinkles&earring_left=none_Simple_Earring_Left&earring_right=none_Simple_Earring_Right&neck=Necktie_black&necklace=none_Simple_Necklace&jacket=none_Tabard&apron=none_Overskirt&beard=Trimmed_Beard_blonde&belt=none_Other_belts
   sarah_slomitzky:
     title: Cleaner
     description: |
       Sarah Slomitzky,
       Cleaning staff, MKO
+    LPC: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#?body=Body_color_light&head=Human_elderly_small_light&sex=female&expression=Sad_light&eye_color=Eye_Color_brown&hair=Short_Topknot_2_dark_brown&facial_eyes=none_Glasses&dress=none_Sash_dress&clothes=Longsleeve_sky&legs=Pants_black&shoes=Basic_Shoes_white&nose=Straight_nose_light&eyebrows=Thick_Eyebrows_blonde&wrinkes=none_Wrinkles&earring_left=none_Simple_Earring_Left&earring_right=none_Simple_Earring_Right&neck=none_Necktie&necklace=none_Simple_Necklace&jacket=none_Tabard&apron=none_Apron&beard=none_Trimmed_Beard&belt=none_Other_belts&overalls=Overalls_sky
 items:
   sandwich: Sandwitch
   pills: Lithium pills
@@ -67,3 +72,8 @@ level:
   character_locations:
     steve_drake: [200, 200]
     claire_smith: [100, 50]
+    andrea_jung: [300, 20]
+    june_landry: [340, 20]
+    dave_hart: [30, 150]
+    dillan_fry: [70, 150]
+    sarah_slomitzky: [400, 100]

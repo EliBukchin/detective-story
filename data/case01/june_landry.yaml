@@ -1,0 +1,6 @@
+responses:
+  - trigger: [START]
+    text:
+      - Yes, Hello, My name is [June|june_landry], June Landry
+      - I am the head of R&D at Arrowbell
+

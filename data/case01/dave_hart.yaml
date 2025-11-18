@@ -1,0 +1,7 @@
+responses:
+  - trigger: [START]
+    text:
+      - Hi, I am [Dave Hart|dave_hart]
+      - I am the Tech guy for this Project
+      - Umm... can you tell me what happened?
+
