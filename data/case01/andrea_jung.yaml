@@ -2,5 +2,15 @@ responses:
   - trigger: [START]
     text:
       - Hello detective, My name is [Dr. Andrea Jung|andrea_jung]
-      - I am the CTO of Arrowbell Technologies
+      - I am the CTO of [arrowbell|Arrowbell] Technologies
+  - trigger: [arrowbell]
+    text: I am the CTO, we make drones.
+  - trigger: [mko]
+    text: We were working on a collaboration project.
+  - trigger: [stephen_ferrero]
+    text: |
+      He collapsed during outr meeting,
+      He [didn't look well|sick] the entire time,
+      I remeber he said it was [food poisoning|spoiled_food]
+  - text: I don't understand.
 

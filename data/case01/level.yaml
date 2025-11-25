@@ -67,6 +67,7 @@ events:
   death: CEO collapse
 other:
   arrowbell: Arrowbell
+  mko: MKO
 level:
   player_start: [200, 200]
   character_locations:

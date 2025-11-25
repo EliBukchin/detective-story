@@ -1,6 +1,11 @@
 responses:
   - trigger: [START]
     text: Hello detective
+  - trigger: [mko]
+    text: I am the Site Manager.
+  - trigger: [arrowbell]
+    text: |
+      [Steve|stephen_ferrero] collapsed during a [meeting|meeting] with them
   - trigger: [steve_drake]
     text: That is the name of the policeman that came to the scene, yes.
   - trigger: [stephen_ferrero]
@@ -13,7 +18,7 @@ responses:
       You will need to asked someone else to get the technical details.
   - trigger: [spoiled_food]
     text: |
-      He was feeling unwell before the meeting, I got him something to help calm his stomach,
+      He was feeling unwell before the [meeting|meeting], I got him something to help calm his stomach,
       [Pepto-Bismol|pepto]
   - trigger: [spoiled_food, sandwich]
     text: |

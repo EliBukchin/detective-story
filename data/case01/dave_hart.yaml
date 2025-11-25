@@ -4,4 +4,15 @@ responses:
       - Hi, I am [Dave Hart|dave_hart]
       - I am the Tech guy for this Project
       - Umm... can you tell me what happened?
-
+  - trigger: [mko]
+    text: Yay
+  - trigger: [arrowbell]
+    text: Yay
+  - trigger: [stephen_ferrero]
+    text: Yay
+  - trigger: [claire_smith]
+    text: Yay
+  - trigger: []
+    text: Yay
+  - trigger: []
+    text: Yay
