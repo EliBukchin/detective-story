@@ -1,6 +1,0 @@
-responses:
-  - trigger: [START]
-    text:
-      - Nice to meet you, I am [Sarah|sarah_slomitzky]
-      - I am responsible for cleaning the offices
-

@@ -1,8 +1,0 @@
-responses:
-  - trigger: [START]
-    text:
-      - I am [Dillan Fry|dillan_fry]
-      - The PM... Project Manager for this Project
-      - "..."
-      - On the MKO side
-

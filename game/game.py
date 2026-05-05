@@ -1,14 +1,7 @@
-from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
-from game.LPC import AnimatedSprite
-from game.dialogue import Dialogue, DialogueItem
-from game.topics import KnownTopics
-from game.types import (
-    CharacterDirection,
-    CharacterLocomotion,
-    Topic,
-    TopicType,
-)
+from dataclasses import dataclass
+from typing import Dict, List, Optional
+from game.LPC import AnimatedSprite, CharacterDirection, CharacterLocomotion
+from game.dialogue import Context, DialogueItem
 
 import pyray as pr
 import logging
@@ -16,14 +9,16 @@ import yaml
 
 logger = logging.getLogger()
 
+CHAR_PROMPT = "You are a character in a Detective game, you are to answer the detective questions according to your character."
+
 
 @dataclass
 class Character:
-    title: str
+    name: str
     description: str
-    topic: str
+    pov: str
     asset: str
-    dialogue: Dialogue
+    context: Context
 
 
 class Actor:
@@ -84,17 +79,14 @@ class Actor:
 
 @dataclass
 class GameState:
-    people: Dict[str, Character] = field(default_factory=dict)
-    topics: Dict[str, Topic] = field(default_factory=dict)
-    dialogs: Dict[Tuple[Character, Character], str] = field(default_factory=dict)
-    known_topics: KnownTopics = field(default_factory=KnownTopics)
-    player: Optional[Actor] = None
-    actors: Dict[str, Actor] = field(default_factory=dict)
+    people: Dict[str, Character]
+    player: Optional[Actor]
+    actors: Dict[str, Actor]
 
 
 class Game:
     def __init__(self):
-        self.state = GameState()
+        self.state = GameState({}, None, {})
         self.dialogs: List[DialogueItem] = []  # make object
         self.talking_to: Optional[Character]
         self.fonts = {
@@ -102,33 +94,19 @@ class Game:
             14: pr.load_font_ex("data/unitblock.ttf", 14, None, 0),
         }
         for f in self.fonts:
-            pr.set_texture_filter(
+            pr.set_texture_filter(  # type: ignore
                 self.fonts[f].texture, pr.TextureFilter.TEXTURE_FILTER_BILINEAR
             )
-        self.state.known_topics.init(self.fonts, self.next_topic_selected)
 
     def load_level(self, level_id: str) -> bool:
-        with open(f"data/{level_id}/level.yaml") as f:
+        with open(f"data/{level_id}.yaml") as f:
             level_data = yaml.safe_load(f)
 
-        self.state.topics = {}
         self.state.people = {}
         for key, ch in level_data["characters"].items():
-            self.state.topics[key] = Topic(
-                key, ch["title"], ch["description"], None, TopicType.PERSON
-            )
             self.state.people[key] = Character(
-                ch["title"], ch["description"], self.state.topics[key], key, Dialogue()
+                ch["name"], ch["description"], ch["pov"], key, Context(CHAR_PROMPT)
             )
-
-        for key, item in level_data["items"].items():
-            self.state.topics[key] = Topic(key, item, item, None, TopicType.ITEM)
-
-        for key, event in level_data["events"].items():
-            self.state.topics[key] = Topic(key, event, event, None, TopicType.EVENT)
-
-        for key, o in level_data["other"].items():
-            self.state.topics[key] = Topic(key, o, o, None, TopicType.OTHER)
 
         if "player" not in self.state.actors:
             self.state.actors["player"] = Actor(
@@ -141,11 +119,6 @@ class Game:
 
         for a in level_data["level"]["character_locations"]:
             try:
-                fname = f"data/{level_id}/{a}.yaml"
-
-                with open(fname) as f:
-                    data = yaml.safe_load(f)
-                self.state.people[a].dialogue.init(data["responses"], self.state.topics)
                 self.state.actors[a] = Actor(
                     sprite_fname=f"data/images/{self.state.people[a].asset}.png",
                     pos=pr.Vector2(
@@ -169,57 +142,50 @@ class Game:
         elif pr.is_key_down(pr.KeyboardKey.KEY_D):
             move.x += 1
 
-        self.state.player.set_speed(
-            150 if pr.is_key_down(pr.KeyboardKey.KEY_LEFT_SHIFT) else 50
-        )
-        self.state.player.move(pr.vector2_normalize(move), dt)
-        self.state.player.update(dt)
-        for a in self.state.actors.values():
-            a.update(dt)
+        if self.state.player is not None:
+            self.state.player.set_speed(
+                150 if pr.is_key_down(pr.KeyboardKey.KEY_LEFT_SHIFT) else 50
+            )
+            self.state.player.move(pr.vector2_normalize(move), dt)  # type: ignore
+            self.state.player.update(dt)
+            for a in self.state.actors.values():
+                a.update(dt)
 
-        for p in self.state.actors:
-            if p != "player":
-                dist_sq = (
-                    (self.state.actors[p].position.x - self.state.player.position.x)
-                    * (self.state.actors[p].position.x - self.state.player.position.x)
-                    * (self.state.actors[p].position.y - self.state.player.position.y)
-                    * (self.state.actors[p].position.y - self.state.player.position.y)
-                )
-                if dist_sq < 100000:
-                    if len(self.dialogs) == 0 and pr.is_key_pressed(
-                        pr.KeyboardKey.KEY_E
-                    ):
-                        self.talking_to = self.state.people[p]
-                        for r in self.talking_to.dialogue.ask(["START"]):
-                            self.dialogs.append(
-                                DialogueItem(
-                                    "Hello", r, 20, pr.Vector2(48, 48), self.fonts
-                                )
-                            )
-                    break
+            for p in self.state.actors:
+                if p != "player":
+                    dist_sq = (
+                        (self.state.actors[p].position.x - self.state.player.position.x)
+                        * (
+                            self.state.actors[p].position.x
+                            - self.state.player.position.x
+                        )
+                        * (
+                            self.state.actors[p].position.y
+                            - self.state.player.position.y
+                        )
+                        * (
+                            self.state.actors[p].position.y
+                            - self.state.player.position.y
+                        )
+                    )
+                    if dist_sq < 100000:
+                        if len(self.dialogs) == 0 and pr.is_key_pressed(
+                            pr.KeyboardKey.KEY_E
+                        ):
+                            self.talking_to = self.state.people[p]
+                            # TODO: ask/ add dialog items
+                        break
         if len(self.dialogs) > 0:
             d = self.dialogs[0]
-            done, topics = d.update(dt)
-            for t in topics:
-                self.state.known_topics.add_topic(self.state.topics[t[0]], t[1:])
+            done = d.update(dt)
             if done:
                 if len(self.dialogs) > 1 or pr.is_key_pressed(pr.KeyboardKey.KEY_E):
                     self.dialogs.pop(0)
         else:
             self.talking_to = None
-        self.state.known_topics.update(dt)
 
     def render(self, dt: float):
         for a in sorted(self.state.actors.values(), key=lambda x: x.position.y):
             a.draw()
         if len(self.dialogs) > 0:
             self.dialogs[0].render()
-        self.state.known_topics.render()
-
-    def next_topic_selected(self, topic: Topic):
-        if self.talking_to:
-            self.dialogs.clear()
-            for r in self.talking_to.dialogue.ask([topic.key]):
-                self.dialogs.append(
-                    DialogueItem(topic.title, r, 20, pr.Vector2(48, 48), self.fonts)
-                )

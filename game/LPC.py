@@ -1,8 +1,20 @@
 from dataclasses import dataclass
 import pyray as pr
 import math
+from enum import Enum
 
-from game.types import CharacterDirection
+
+class CharacterDirection(Enum):
+    UP = 0
+    LEFT = 1
+    DOWN = 2
+    RIGHT = 3
+
+
+class CharacterLocomotion(Enum):
+    IDLE = 0
+    WALKNIG = 1
+    RUNNING = 2
 
 
 @dataclass
@@ -161,12 +173,14 @@ class AnimatedSprite:
         self.tile_width: int = 64
         self.tile_height: int = 64
         self.animations = ANIMS
-        self.current_animation = PlayingAnimation(self.animations["idle"][CharacterDirection.DOWN])
+        self.current_animation = PlayingAnimation(
+            self.animations["idle"][CharacterDirection.DOWN]
+        )
 
     def draw(self, pos: pr.Vector2):
         src = self.current_animation.rect()
         dst = pr.Rectangle(pos.x, pos.y, self.tile_width, self.tile_height)
-        pr.draw_texture_pro(self.base, src, dst, (0, 0), 0, pr.WHITE)
+        pr.draw_texture_pro(self.base, src, dst, (0, 0), 0, pr.WHITE) # pyright: ignore[reportUnknownMemberType]
 
     def upadte(self, dt: float):
         self.current_animation.update(dt)
