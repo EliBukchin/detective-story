@@ -10,17 +10,13 @@ general:
     of the collapse
 
 solution: |
-    The death was a case of involuntary manslaughter. Dillan Fry (PM) placed spoiled salami in the CEO's lunch to cause food poisoning, 
-    hoping the meeting would be canceled so he could attend a wedding. However, Ferrero was taking Lithium for bipolar disorder. 
-    The severe vomiting and dehydration caused by the spoiled meat led to acute Lithium toxicity, as his kidneys could no longer 
-    clear the medication. This chemical chain reaction escalated a 'mild' poisoning into a lethal event.
-
-player:
-    LPC: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#?body=Body_color_light&head=Human_male_small_light&prosthesis_hand=none_Hook_hand&eye_color=Eye_Color_brown&nose=Straight_nose_light&beard=Trimmed_Beard_dark_brown&mustache=Mustache_dark_brown&hair=Plain_dark_brown&clothes=Longsleeve_2_Buttoned_leather&belt=Leather_Belt_charcoal&legs=Long_Pants_black&shoes=Basic_Shoes_gray
+  The death was a case of involuntary manslaughter. Dillan Fry (PM) placed spoiled salami in the CEO's lunch to cause food poisoning, 
+  hoping the meeting would be canceled so he could attend a wedding. However, Ferrero was taking Lithium for bipolar disorder. 
+  The severe vomiting and dehydration caused by the spoiled meat led to acute Lithium toxicity, as his kidneys could no longer 
+  clear the medication. This chemical chain reaction escalated a 'mild' poisoning into a lethal event.
 
 characters:
   steve_drake:
-    LPC: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#?body=Body_color_brown&head=Human_male_brown&beard=Basic_Beard_white&hair=Cowlick_white&hat=none_Bonnie_Alt_Tilt&clothes=Longsleeve_2_Buttoned_blue&belt=Leather_Belt_leather&legs=Long_Pants_blue&shoes=Basic_Shoes_gray&expression=Neutral_brown
     name: Lt. Steve Drake
     description: Officer on case.
     pov: |
@@ -28,8 +24,8 @@ characters:
       The Secretary seems overworked, and the PM, Dillan, is acting far too twitchy for someone whose 
       boss just died of 'natural causes.' I'm waiting for the pathologist, Dr. Ghordi, to give me a 
       smoking gun.
+      people in interrogation rooms: Claire Smith, Andrea Jung, June Landry, Dave Hart, Dillan Fry, Sarah Slomitzky, Sam Roweny
   claire_smith:
-    LPC: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#?body=Body_color_light&head=Human_female_small_light&sex=female&expression=Sad_light&eye_color=Eye_Color_brown&hair=Wavy_dark_brown&facial_eyes=Secretary_Glasses_gold&dress=none_Sash_dress&clothes=Scoop_sky&legs=Pants_black&shoes=Basic_Boots_black
     name: Claire Smith
     description: Office Manager and Executive Secretary, MKO.
     pov: |
@@ -38,7 +34,6 @@ characters:
       cleaner, mentioned spoiled food earlier, but I was too busy to check. When Mr. Ferrero 
       got sick, I couldn't find his pills—I suspect someone might have moved them.
   andrea_jung:
-    LPC: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#?body=Body_color_amber&head=Human_female_elderly_amber&sex=female&expression=Sad_amber&eye_color=Eye_Color_brown&hair=Pixie_black&facial_eyes=none_Glasses&dress=none_Sash_dress&clothes=Shortsleeve_sky&legs=Pants_blue&shoes=Basic_Shoes_black&nose=Button_nose_amber&eyebrows=Thin_Eyebrows_black&wrinkes=none_Wrinkles&earring_left=Simple_Earring_Left_blue&earring_right=Simple_Earring_Right_blue&neck=none_Scarf&necklace=Necklace_brass&jacket=none_Tabard&apron=none_Overskirt
     name: Andrea Jung
     description: CTO, Arrowbell
     pov: |
@@ -48,7 +43,6 @@ characters:
       arrived at 16:45. The PM, Dillan, seemed more focused on his phone than the technical 
       briefing.
   june_landry:
-    LPC: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#?body=Body_color_taupe&head=Human_female_small_taupe&sex=teen&expression=Sad_taupe&eye_color=Eye_Color_brown&hair=Curly_short_black&facial_eyes=none_Glasses&dress=none_Sash_dress&clothes=Longsleeve_2_VNeck_green&legs=Pants_blue&shoes=Basic_Shoes_white&nose=Button_nose_taupe&eyebrows=Thin_Eyebrows_black&wrinkes=none_Wrinkles&earring_left=Simple_Earring_Left_forest&earring_right=Simple_Earring_Right_forest&neck=none_Scarf&necklace=Necklace_brass&jacket=none_Tabard&apron=none_Overskirt
     name: June Landry
     description: Tech Lead, Arrowbell
     pov: |
@@ -58,7 +52,6 @@ characters:
       profusely and shaking. It felt less like a partnership and more like a crime scene 
       waiting to happen.
   dave_hart:
-    LCP: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#?body=Body_color_light&head=Human_male_light&sex=male&expression=Sad_light&eye_color=Eye_Color_green&hair=Buzzcut_chestnut&facial_eyes=none_Glasses&dress=none_Sash_dress&clothes=Longsleeve_black&legs=Pants_black&shoes=Basic_Shoes_white&nose=Straight_nose_light&eyebrows=Thin_Eyebrows_black&wrinkes=none_Wrinkles&earring_left=none_Simple_Earring_Left&earring_right=none_Simple_Earring_Right&neck=none_Scarf&necklace=none_Simple_Necklace&jacket=none_Tabard&apron=none_Overskirt&beard=5_O%27clock_Shadow_chestnut&belt=none_Other_belts
     name: Dave Hart,
     description: VP R&D, MKO
     pov: |
@@ -68,7 +61,6 @@ characters:
       I saw them arguing this morning. I noticed the CEO wasn't focused during our prep 
       session, but I assumed it was just the stress of the Arrowbell deal.
   dillan_fry:
-    LPC: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#?body=Body_color_light&head=Human_male_light&sex=male&expression=Sad_light&eye_color=Eye_Color_blue&hair=Plain_blonde&facial_eyes=none_Glasses&dress=none_Sash_dress&clothes=Longsleeve_sky&legs=Pants_black&shoes=Basic_Shoes_black&nose=Straight_nose_light&eyebrows=Thick_Eyebrows_blonde&wrinkes=none_Wrinkles&earring_left=none_Simple_Earring_Left&earring_right=none_Simple_Earring_Right&neck=Necktie_black&necklace=none_Simple_Necklace&jacket=none_Tabard&apron=none_Overskirt&beard=Trimmed_Beard_blonde&belt=none_Other_belts
     name: Dillan Fry
     description: Project Manager, MKO
     pov: |
@@ -78,7 +70,6 @@ characters:
       too busy to notice me in the kitchen, but I think the cleaning lady, Sarah, saw me near the 
       fridge. I just wanted him to be sick, not... this.
   sarah_slomitzky:
-    LPC: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#?body=Body_color_light&head=Human_elderly_small_light&sex=female&expression=Sad_light&eye_color=Eye_Color_brown&hair=Short_Topknot_2_dark_brown&facial_eyes=none_Glasses&dress=none_Sash_dress&clothes=Longsleeve_sky&legs=Pants_black&shoes=Basic_Shoes_white&nose=Straight_nose_light&eyebrows=Thick_Eyebrows_blonde&wrinkes=none_Wrinkles&earring_left=none_Simple_Earring_Left&earring_right=none_Simple_Earring_Right&neck=none_Necktie&necklace=none_Simple_Necklace&jacket=none_Tabard&apron=none_Apron&beard=none_Trimmed_Beard&belt=none_Other_belts&overalls=Overalls_sky
     name: Sarah Slomitzky
     description: Cleaning staff, MKO
     pov: |
@@ -88,7 +79,6 @@ characters:
       about the spoiled salami at 11:30, and then it just vanished. I don't think it was 
       the 'food delivery' that made the CEO sick.
   developer:
-    LPC: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#sex=male&body=Body_Color_light&head=Human_Male_light&expression=Sad_light&hair=Jewfro_redhead&clothes=Shortsleeve_Cardigan_forest&legs=Pants_black&shoes=Basic_Shoes_white&nose=Straight_nose_light&eyebrows=Thin_Eyebrows_black&beard=Medium_Beard_chestnut&mustache=French_Mustache_redhead
     name: Sam Roweny
     description: Developer, MKO
     pov: |
@@ -98,7 +88,6 @@ characters:
       He's always looking for a shortcut. Claire is usually organized, but today she was running 
       around like the building was on fire.
   maer_ghordi:
-    LPC: https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/#sex=male&head=Human_Male_brown&expression=Sad_brown&clothes=Shortsleeve_Cardigan_blue&legs=Pants_black&shoes=Basic_Shoes_black&nose=Straight_nose_brown&eyebrows=Thin_Eyebrows_black&body=Body_Color_brown&hair=Cowlick_black&apron=Apron_white&jacket=Tabard_sky
     name: Dr. Maer Ghordi
     description: Pathologist
     pov: |
@@ -107,13 +96,6 @@ characters:
       irrelevant, but their actions were fatal. The dehydration from the vomiting—likely from 
       ingesting the pathogens in that spoiled meat—caused the Lithium levels to spike. 
       Strictly speaking, the person who fed him that meat killed him.
-level:
-  player_start: [200, 200]
-  character_locations:
-    steve_drake: [200, 200]
-    claire_smith: [100, 50]
-    andrea_jung: [300, 20]
-    june_landry: [340, 20]
-    dave_hart: [30, 150]
-    dillan_fry: [70, 150]
-    sarah_slomitzky: [400, 100]
+
+setup:
+  initial_conversation: steve_drake

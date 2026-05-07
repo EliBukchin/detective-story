@@ -1,11 +1,10 @@
 [project]
 name = "last20py"
 version = "0.1.0"
-description = "Add your description here"
+description = "Detective game with llm!"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "ollama>=0.6.2",
     "pyyaml>=6.0.3",
-    "raylib>=5.5.0.4",
 ]
