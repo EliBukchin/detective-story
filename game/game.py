@@ -21,7 +21,7 @@ class Character:
     context: Context
 
 
-class Actor:
+class Pawn:
     def __init__(
         self,
         sprite_fname: str,
@@ -80,15 +80,17 @@ class Actor:
 @dataclass
 class GameState:
     people: Dict[str, Character]
-    player: Optional[Actor]
-    actors: Dict[str, Actor]
+    player: Optional[Pawn]
+    pawns: Dict[str, Pawn]
 
 
 class Game:
-    def __init__(self):
+    def __init__(self):        
         self.state = GameState({}, None, {})
         self.dialogs: List[DialogueItem] = []  # make object
         self.talking_to: Optional[Character]
+        self.general_knowledge = "Amnesia"
+        self.solution = "42"
         self.fonts = {
             18: pr.load_font_ex("data/unitblock.ttf", 18, None, 0),
             14: pr.load_font_ex("data/unitblock.ttf", 14, None, 0),
@@ -102,24 +104,28 @@ class Game:
         with open(f"data/{level_id}.yaml") as f:
             level_data = yaml.safe_load(f)
 
+
+        self.general_knowledge: str = level_data["general"]["knowledge"]
+        self.solution: str = level_data["solution"]
+
         self.state.people = {}
         for key, ch in level_data["characters"].items():
             self.state.people[key] = Character(
                 ch["name"], ch["description"], ch["pov"], key, Context(CHAR_PROMPT)
             )
 
-        if "player" not in self.state.actors:
-            self.state.actors["player"] = Actor(
+        if "player" not in self.state.pawns:
+            self.state.pawns["player"] = Pawn(
                 f"data/images/{self.state.people['player'].asset}.png"
             )
 
-        self.state.player = self.state.actors["player"]
+        self.state.player = self.state.pawns["player"]
         self.state.player.position.x = level_data["level"]["player_start"][0]
         self.state.player.position.y = level_data["level"]["player_start"][1]
 
         for a in level_data["level"]["character_locations"]:
             try:
-                self.state.actors[a] = Actor(
+                self.state.pawns[a] = Pawn(
                     sprite_fname=f"data/images/{self.state.people[a].asset}.png",
                     pos=pr.Vector2(
                         level_data["level"]["character_locations"][a][0],
@@ -148,23 +154,23 @@ class Game:
             )
             self.state.player.move(pr.vector2_normalize(move), dt)  # type: ignore
             self.state.player.update(dt)
-            for a in self.state.actors.values():
+            for a in self.state.pawns.values():
                 a.update(dt)
 
-            for p in self.state.actors:
+            for p in self.state.pawns:
                 if p != "player":
                     dist_sq = (
-                        (self.state.actors[p].position.x - self.state.player.position.x)
+                        (self.state.pawns[p].position.x - self.state.player.position.x)
                         * (
-                            self.state.actors[p].position.x
+                            self.state.pawns[p].position.x
                             - self.state.player.position.x
                         )
                         * (
-                            self.state.actors[p].position.y
+                            self.state.pawns[p].position.y
                             - self.state.player.position.y
                         )
                         * (
-                            self.state.actors[p].position.y
+                            self.state.pawns[p].position.y
                             - self.state.player.position.y
                         )
                     )
@@ -185,7 +191,7 @@ class Game:
             self.talking_to = None
 
     def render(self, dt: float):
-        for a in sorted(self.state.actors.values(), key=lambda x: x.position.y):
+        for a in sorted(self.state.pawns.values(), key=lambda x: x.position.y):
             a.draw()
         if len(self.dialogs) > 0:
             self.dialogs[0].render()
