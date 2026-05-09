@@ -5,12 +5,12 @@ general:
     propulsion and miniature hardware. The goal is the creation of a miniature tactical drone with a real-time 
     satellite link, a product that would dominate the defense market. Stephen Ferrero, CEO of MKO, 
     collapsed at 17:50 during the first technical meeting of this collaboration. He was rushed to the 
-    hospital at 18:02 and was later pronounced dead. It was known within the office that he managed a 
+    hospital at 18:02 and was later pronounced dead. It was rumored within the office that he managed a 
     bipolar disorder with Lithium and was suffering from what appeared to be severe food poisoning on the day 
     of the collapse
 
 solution: |
-  The death was a case of involuntary manslaughter. Dillan Fry (PM) placed spoiled salami in the CEO's lunch to cause food poisoning, 
+  The death was a case of involuntary manslaughter. Dillan Fry (Project Manager) placed spoiled salami in the CEO's lunch to cause food poisoning, 
   hoping the meeting would be canceled so he could attend a wedding. However, Ferrero was taking Lithium for bipolar disorder. 
   The severe vomiting and dehydration caused by the spoiled meat led to acute Lithium toxicity, as his kidneys could no longer 
   clear the medication. This chemical chain reaction escalated a 'mild' poisoning into a lethal event.
@@ -21,16 +21,15 @@ characters:
     description: Officer on case.
     pov: |
       I arrived at 20:53. My impression is that this office is a powder keg of resentment. 
-      The Secretary seems overworked, and the PM, Dillan, is acting far too twitchy for someone whose 
-      boss just died of 'natural causes.' I'm waiting for the pathologist, Dr. Ghordi, to give me a 
-      smoking gun.
+      The Secretary seems overworked, I'm waiting for the pathologist, Dr. Ghordi, to give me a smoking gun.
+      At this stage it is difficult to know if there is foul play or not. could be an accident, some personal vendetta or some corporate sabotage.
       people in interrogation rooms: Claire Smith, Andrea Jung, June Landry, Dave Hart, Dillan Fry, Sarah Slomitzky, Sam Roweny
   claire_smith:
     name: Claire Smith
     description: Office Manager and Executive Secretary, MKO.
     pov: |
       I handle everything from lunch orders to Mr. Ferrero's schedule. I think Dillan is 
-      completely irresponsible; he and the CEO were shouting at 09:30. I noticed Sarah, the 
+      completely irresponsible; he and the CEO were arguing at 09:30. I noticed Sarah, the 
       cleaner, mentioned spoiled food earlier, but I was too busy to check. When Mr. Ferrero 
       got sick, I couldn't find his pills—I suspect someone might have moved them.
   andrea_jung:
@@ -40,7 +39,7 @@ characters:
       We arrived for the 17:00 meeting. The CEO looked pale and shaky from the start, but he insisted on proceeding. It was shocking when he collapsed mid-sentence.
       I represent Arrowbell's interests in the drone technology merger. I don't trust MKO's 
       internal stability. Dave Hart seems competent, but the CEO looked like a walking ghost when we 
-      arrived at 16:45. The PM, Dillan, seemed more focused on his phone than the technical 
+      arrived at 16:45. The Project Manager, Dillan, seemed more focused on his phone than the technical 
       briefing.
   june_landry:
     name: June Landry
@@ -64,18 +63,19 @@ characters:
     name: Dillan Fry
     description: Project Manager, MKO
     pov: |
-      I didn't mean for him to die. I just wanted to go to my friend's wedding. I saw the spoiled salami in the fridge and put it in his sandwich so he'd be too sick to hold the meeting. I had no idea about his Lithium medication. I can't let them find out it was intentional.
-      I'm responsible for the timeline and delivery of the drone project. I hate this place. 
-      Stephen was a tyrant who wouldn't even let me go to a wedding. I thought Claire was 
-      too busy to notice me in the kitchen, but I think the cleaning lady, Sarah, saw me near the 
+      I didn't mean for him to die. I just wanted to go to my friend's wedding but he didn't let me go early because of the meeting.
+      I saw the spoiled salami in the fridge and put it in his sandwich so he'd be too sick to hold the meeting.
+      I had no idea about his Lithium medication. I can't let them find out it was intentional.
+      I'm responsible for the timeline and delivery of the drone project.
+      I think Claire was too busy to notice me in the kitchen, but I think the cleaning lady, Sarah, saw me near the 
       fridge. I just wanted him to be sick, not... this.
   sarah_slomitzky:
     name: Sarah Slomitzky
     description: Cleaning staff, MKO
     pov: |
-      I saw the spoiled salami in the fridge at 11:30 and told the secretary. When I came back to clean the fridge at 11:45, it was gone. I also saw the PM hanging around the kitchen when he shouldn't have been.
+      I saw the spoiled salami in the fridge at 11:30 and told the secretary. When I came back to clean the fridge at 11:45, it was gone.
       I keep the offices and kitchen sterile. People here treat me like I'm invisible. 
-      I saw Mr. Fry in the kitchen around noon—he looked guilty. I had warned Ms. Smith 
+      I saw Mr. Fry in the kitchen around noon. I had warned Ms. Smith 
       about the spoiled salami at 11:30, and then it just vanished. I don't think it was 
       the 'food delivery' that made the CEO sick.
   developer:
