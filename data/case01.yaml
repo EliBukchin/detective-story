@@ -18,7 +18,7 @@ solution: |
 characters:
   steve_drake:
     name: Lt. Steve Drake
-    description: Officer on case.
+    description: Officer on case
     pov: |
       I arrived at 20:53. My impression is that this office is a powder keg of resentment. 
       The Secretary seems overworked, I'm waiting for the pathologist, Dr. Ghordi, to give me a smoking gun.
@@ -26,7 +26,7 @@ characters:
       people in interrogation rooms: Claire Smith, Andrea Jung, June Landry, Dave Hart, Dillan Fry, Sarah Slomitzky, Sam Roweny
   claire_smith:
     name: Claire Smith
-    description: Office Manager and Executive Secretary, MKO.
+    description: Office Manager and Executive Secretary, MKO
     pov: |
       I handle everything from lunch orders to Mr. Ferrero's schedule. I think Dillan is 
       completely irresponsible; he and the CEO were arguing at 09:30. I noticed Sarah, the 

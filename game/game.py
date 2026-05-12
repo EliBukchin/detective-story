@@ -1,4 +1,4 @@
-from typing import Dict
+from typing import Dict, Tuple
 from game.character import Character
 
 import yaml
@@ -36,13 +36,18 @@ class Game:
 
         return True
 
-    def get_characters(self) -> dict[str, str]:
-        return dict([(k, str(self.people[k])) for k in self.people])
+    def get_characters(self) -> dict[str, Tuple[str, str]]:
+        return dict(
+            [
+                (k, (self.people[k].name, self.people[k].description))
+                for k in self.people
+            ]
+        )
 
     def get_talking_to(self) -> str | None:
         return self.talking_to
 
-    def speak_to(self, target: str):
+    def speak_to(self, target: str) -> None:
         if target not in self.people:
             self.talking_to = None
             raise Exception("No such speaker!")
