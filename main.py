@@ -49,6 +49,9 @@ class ChatApp(App[int]):
             )
         yield Input(placeholder="Type message...", id="input-area")
 
+    def on_mount(self) -> None:
+        self.query_one("#user-list").focus()
+
     def on_list_view_selected(self, event: ListView.Selected):
         """Switch chat view when a name is clicked"""
         user_id = event.item.id or ""
@@ -63,6 +66,9 @@ class ChatApp(App[int]):
 
             title = self.query_one("#header-area", Static)
             title.content = f"[bold red]{self.characters[talking_to][0]}[/bold red] {self.characters[talking_to][1]}"
+
+            inp = self.query_one("#input-area", Input)
+            inp.focus()
 
     def on_input_submitted(self, event: Input.Submitted):
         """Append 'Me' in green when sending a message"""
