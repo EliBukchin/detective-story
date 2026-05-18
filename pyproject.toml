@@ -1,5 +1,5 @@
 [project]
-name = "last20py"
+name = "detective-story"
 version = "0.1.0"
 description = "Detective game with llm!"
 readme = "README.md"

@@ -5,22 +5,6 @@ from textual.containers import Container
 from textual.widgets import Static, Input, ListItem, ListView, Label, RichLog
 from game.game import Game
 
-# Mock data with Rich formatting tags
-CHAT_DATA = {
-    "Alice": [
-        "[bold cyan]Alice:[/bold cyan] Hey there!",
-        "[bold green]Me:[/bold green] Hi Alice, how's it going?",
-    ],
-    "Bob": [
-        "[bold yellow]Bob:[/bold yellow] Did you see the game?",
-        "[bold green]Me:[/bold green] Not yet!",
-    ],
-    "Charlie": [
-        "[bold magenta]Charlie:[/bold magenta] Project update is due.",
-        "[bold magenta]Charlie:[/bold magenta] You there?",
-    ],
-}
-
 
 class ChatApp(App[int]):
     CSS = """

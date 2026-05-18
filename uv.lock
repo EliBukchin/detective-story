@@ -80,7 +80,7 @@ wheels = [
 ]
 
 [[package]]
-name = "last20py"
+name = "detective-story"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
