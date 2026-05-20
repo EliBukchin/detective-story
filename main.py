@@ -2,9 +2,9 @@ from typing import List
 
 from textual.app import App, ComposeResult
 from textual.containers import Container
-from textual.widgets import Static, Input, ListItem, ListView, Label, RichLog
+from textual.widgets import Static, Input, ListItem, ListView, Label
 from game.game import Game
-
+from ui.chat import Chat
 
 class ChatApp(App[int]):
     CSS = """
@@ -16,6 +16,8 @@ class ChatApp(App[int]):
     #chat-history {
         border: tall $primary;
         background: $surface;
+        text-wrap: wrap;
+        padding: 0 1;
     }
     #user-list { border: tall $secondary; }
     #header-area { height: 3; content-align: center middle; }
@@ -38,8 +40,7 @@ class ChatApp(App[int]):
     def compose(self) -> ComposeResult:
         yield Static("Terminal Chat v1.0", id="header-area")
         with Container(id="main-container"):
-            # Use RichLog for better history management
-            yield RichLog(id="chat-history", highlight=True, markup=True, wrap=True)
+            yield Chat(id="chat-history")
             yield ListView(
                 *[
                     ListItem(Label(self.characters[id][0]), id=id)
@@ -55,14 +56,13 @@ class ChatApp(App[int]):
     def on_list_view_selected(self, event: ListView.Selected):
         """Switch chat view when a name is clicked"""
         user_id = event.item.id or ""
-        history_log = self.query_one("#chat-history", RichLog)
-        history_log.clear()
+        history_log = self.query_one("#chat-history", Chat)
         self.game.speak_to(user_id)
 
         talking_to = self.game.get_talking_to()
         if talking_to:
-            for m in self.chat_data[talking_to]:
-                history_log.write(m)
+            full_text = '\n'.join(self.chat_data[talking_to])
+            history_log.update(full_text)
 
             title = self.query_one("#header-area", Static)
             title.content = f"[bold red]{self.characters[talking_to][0]}[/bold red] {self.characters[talking_to][1]}"
@@ -70,23 +70,27 @@ class ChatApp(App[int]):
             inp = self.query_one("#input-area", Input)
             inp.focus()
 
-    def on_input_submitted(self, event: Input.Submitted):
+    async def on_input_submitted(self, event: Input.Submitted):
         """Append 'Me' in green when sending a message"""
         if event.value.strip():
-            history_log = self.query_one("#chat-history", RichLog)
             question = event.value
-            formatted_msg = f"[bold green]Me:[/bold green] {question}"
-            history_log.write(formatted_msg)
-            event.input.value = ""
-
             talking_to = self.game.get_talking_to()
             if talking_to:
+                history_log = self.query_one("#chat-history", Chat)
+                formatted_msg = f"[bold green]Me:[/bold green] {question}"
+                formatted_answer_start = f"[bold red]{self.characters[talking_to][0]}:[/bold red]"
+
+                event.input.value = ""
+
                 self.chat_data[talking_to].append(formatted_msg)
-                response = self.game.talk(question)
-                if response:
-                    formated_response = f"[bold red]{self.characters[talking_to][0]}:[/bold red] {response}"
-                    history_log.write(formated_response)
-                    self.chat_data[talking_to].append(formated_response)
+                self.chat_data[talking_to].append(formatted_answer_start)
+                history_log.append(formatted_msg)
+                history_log.append(formatted_answer_start, end=' ')
+                async for part in self.game.talk(question):                    
+                    history_log.append(part, end='')
+                    self.chat_data[talking_to][-1] += part
+                history_log.append("")
+                self.chat_data[talking_to][-1] += '\n'
 
 
 if __name__ == "__main__":

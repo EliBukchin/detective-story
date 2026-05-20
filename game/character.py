@@ -1,3 +1,5 @@
+from typing import AsyncGenerator
+
 import ollama
 
 CHAR_PROMPT = "You are a character in a Detective game, you are talking to the lead detective on the case. output only speach"
@@ -22,17 +24,18 @@ class Character:
                 "content": f"This is your point of view of the events: {pov}",
             },
         ]
+        
 
-    def speak(self, statement: str) -> str:
+    async def speak(self, statement: str) -> AsyncGenerator[str,None]:
         self.messages.append({"role": "user", "content": statement})
-        response = ollama.chat(  # pyright: ignore[reportUnknownMemberType]
-            model=MODEL, messages=self.messages, think="low"
-        )
-        result = response.message.content
-        if result:
-            self.messages.append({"role": "assistant", "content": result})
-            return result
-        return ""
+        entire_msg = ''
+        async for part in await ollama.AsyncClient().chat(model=MODEL, messages=self.messages, think="low", stream=True):
+            m = part['message']['content']
+            if len(m) > 0:
+                entire_msg += m
+                yield m
+
+        self.messages.append({"role": "assistant", "content": entire_msg})        
 
     def __repr__(self) -> str:
         return f"{self.name},{self.description}."
