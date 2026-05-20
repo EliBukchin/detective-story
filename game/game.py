@@ -18,7 +18,7 @@ class Game:
             level_data = yaml.safe_load(f)
 
         self.general_knowledge: str = level_data["general"]["knowledge"]
-        self.solution: str = level_data["solution"]
+        self.solution: str = level_data["general"]["solution"]
 
         self.people = {}
         for key, ch in level_data["characters"].items():
@@ -32,7 +32,8 @@ class Game:
             except:
                 print(f"Failed to Load character: {key}")
 
-        self.talking_to = level_data["setup"]["initial_conversation"]
+        self.talking_to = None
+        self.introduction = level_data["general"]["introduction"]
 
         return True
 

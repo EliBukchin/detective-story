@@ -12,7 +12,7 @@ class ChatApp(App[int]):
         grid-size: 2 1;
         grid-columns: 3fr 1fr;
     }
-    #chat-history {
+    #info {
         border: tall $primary;
         background: $surface;
         padding: 0 1;
@@ -39,9 +39,8 @@ class ChatApp(App[int]):
     def compose(self) -> ComposeResult:
         yield Static("Terminal Chat v1.0", id="header-area")
         with Container(id="main-container"):
-            # yield Chat(id="chat-history")
-            with VerticalScroll(id="chat-holder"):
-                yield Static(id="chat-history")
+            with VerticalScroll(id="info-holder"):
+                yield Static(id="info",content=self.game.introduction)
             yield ListView(
                 *[
                     ListItem(Label(self.characters[id][0]), id=id)
@@ -51,13 +50,13 @@ class ChatApp(App[int]):
             )
         yield Input(placeholder="Type message...", id="input-area")
 
-    def on_mount(self) -> None:
+    def on_mount(self) -> None:        
         self.query_one("#user-list").focus()
 
     def on_list_view_selected(self, event: ListView.Selected):
         """Switch chat view when a name is clicked"""
         user_id = event.item.id or ""
-        history_log = self.query_one("#chat-history", Static)
+        history_log = self.query_one("#info", Static)
         self.game.speak_to(user_id)
 
         talking_to = self.game.get_talking_to()
@@ -85,7 +84,7 @@ class ChatApp(App[int]):
         if talking_to:
             inp = self.query_one("#input-area", Input)
             inp.disabled = True
-            history_log = self.query_one("#chat-history", Static)
+            history_log = self.query_one("#info", Static)
             formatted_msg = f"[bold green]Me:[/bold green] {question}"
             formatted_answer_start = f"[bold red]{self.characters[talking_to][0]}:[/bold red]"
 

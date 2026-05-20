@@ -9,21 +9,19 @@ general:
     bipolar disorder with Lithium and was suffering from what appeared to be severe food poisoning on the day 
     of the collapse
 
-solution: |
-  The death was a case of involuntary manslaughter. Dillan Fry (Project Manager) placed spoiled salami in the CEO's lunch to cause food poisoning, 
-  hoping the meeting would be canceled so he could attend a wedding. However, Ferrero was taking Lithium for bipolar disorder. 
-  The severe vomiting and dehydration caused by the spoiled meat led to acute Lithium toxicity, as his kidneys could no longer 
-  clear the medication. This chemical chain reaction escalated a 'mild' poisoning into a lethal event.
+  solution: |
+    The death was a case of involuntary manslaughter. Dillan Fry (Project Manager) placed spoiled salami in the CEO's lunch to cause food poisoning, 
+    hoping the meeting would be canceled so he could attend a wedding. However, Ferrero was taking Lithium for bipolar disorder. 
+    The severe vomiting and dehydration caused by the spoiled meat led to acute Lithium toxicity, as his kidneys could no longer 
+    clear the medication. This chemical chain reaction escalated a 'mild' poisoning into a lethal event.
+
+  introduction: |
+    MKO is a military security firm specializing in satellite communications. They recently entered into a high-stakes joint venture with their competitor, Arrowbell, to build a miniature tactical drone with a real-time satellite link.
+    Today was the historic first technical meeting between the two rivals. Instead of a successful kickoff, it became a crime scene. At 17:50, right in the middle of the joint presentation, MKO’s CEO, Stephen Ferrero, suddenly collapsed. He was rushed away by ambulance at 18:02 and was later pronounced dead.
+    The building is now locked down, and the key suspects/witnesses are waiting in the conference room for your interrogation.
+    Dr. ghordy has started an autopsy and the report will be ready soon.
 
 characters:
-  steve_drake:
-    name: Lt. Steve Drake
-    description: Officer on case
-    pov: |
-      I arrived at 20:53. My impression is that this office is a powder keg of resentment. 
-      The Secretary seems overworked, I'm waiting for the pathologist, Dr. Ghordi, to give me a smoking gun.
-      At this stage it is difficult to know if there is foul play or not. could be an accident, some personal vendetta or some corporate sabotage.
-      people in interrogation rooms: Claire Smith, Andrea Jung, June Landry, Dave Hart, Dillan Fry, Sarah Slomitzky, Sam Roweny
   claire_smith:
     name: Claire Smith
     description: Office Manager and Executive Secretary, MKO
@@ -96,6 +94,3 @@ characters:
       irrelevant, but their actions were fatal. The dehydration from the vomiting—likely from 
       ingesting the pathogens in that spoiled meat—caused the Lithium levels to spike. 
       Strictly speaking, the person who fed him that meat killed him.
-
-setup:
-  initial_conversation: steve_drake
