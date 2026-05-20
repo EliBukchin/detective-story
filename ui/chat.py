@@ -3,22 +3,31 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from textual.app import RenderResult
+    from typing_extensions import Self
 
-from textual.visual import Visual, VisualType, visualize
-from textual.widget import Widget
+from textual.strip import Strip
+from textual.visual import Visual, visualize
+from textual.scroll_view import ScrollView
 
+from rich.text import Text
+from rich.segment import Segment
+from textual.geometry import Size
 
-class Chat(Widget):
-    # DEFAULT_CSS = """
-    # Chat {
-    #     height: 100%;
-    # }
-    # """
+class Chat(ScrollView, can_focus=True):
+    DEFAULT_CSS = """
+    Chat {
+        background: $surface;
+        color: $foreground;
+        overflow-y: scroll;
+        &:focus {
+            background-tint: $foreground 5%;
+        }
+    }
+    """
 
     def __init__(
         self,
-        content: VisualType = "",
+        content: str = "",
         *,
         expand: bool = False,
         shrink: bool = False,
@@ -29,60 +38,63 @@ class Chat(Widget):
         disabled: bool = False,
     ) -> None:
         super().__init__(
-            name=name, id=id, classes=classes, disabled=disabled, markup=markup
+            name=name, id=id, classes=classes, disabled=disabled
         )
-        self.set_reactive(Widget.expand, expand)
-        self.set_reactive(Widget.shrink, shrink)
+        self.markup = markup
+        self.set_reactive(ScrollView.expand, expand)
+        self.set_reactive(ScrollView.shrink, shrink)
         self.__content = content
-        self.__visual: Visual | None = None
+        self.__lines: list[Strip] = []
 
     @property
-    def visual(self) -> Visual:
-        """The visual to be displayed.
-
-        Note that the visual is what is ultimately rendered in the widget, but may not be the
-        same object set with the `update` method  or `content` property. For instance, if you
-        update with a string, then the visual will be a [Content][textual.content.Content] instance.
-
-        """
-        if self.__visual is None:
-            self.__visual = visualize(self, self.__content, markup=self._render_markup)
-        return self.__visual
-
-    @property
-    def content(self) -> VisualType:
+    def content(self) -> str:
         """The original content set in the constructor."""
         return self.__content
 
     @content.setter
-    def content(self, content: VisualType) -> None:
+    def content(self, content: str) -> None:
         self.__content = content
         self.__visual = visualize(self, content, markup=self._render_markup)
         self.clear_cached_dimensions()
         self.refresh(layout=True)
 
-    def render(self) -> RenderResult:
-        """Get a rich renderable for the widget's content.
+    def render_line(self, y: int) -> Strip:
+        scroll_x, scroll_y = self.scroll_offset
+        line = self._render_line(
+            scroll_y + y, scroll_x, self.scrollable_content_region.width
+        )
+        strip = line.apply_style(self.rich_style)
+        return strip
 
-        Returns:
-            A rich renderable.
-        """
-        return self.visual
+    def _render_line(self, y: int, scroll_x: int, width: int) -> Strip:
+        if y >= len(self.__lines):
+            return Strip.blank(width, self.rich_style)
 
-    def update(self, content: VisualType = "", *, layout: bool = True) -> None:
-        """Update the widget's content area with a string, a Visual (such as [Content][textual.content.Content]), or a [Rich renderable](https://rich.readthedocs.io/en/latest/protocol.html).
+        line = self.__lines[y].crop_extend(scroll_x, scroll_x + width, self.rich_style)
+        return line
+    
+    def _recalculate_lines(self):
+        width = self.scrollable_content_region.width
+        renderable = Text.from_markup(self.__content) if self.markup else Text(self.__content)
+        console = self.app.console
+        render_options = console.options
+        render_options = render_options.update_width(width)
+        segments = self.app.console.render(renderable, render_options)
+        lines = list(Segment.split_lines(segments))
+        strips = Strip.from_lines(lines)
+        for strip in strips:
+            strip.adjust_cell_length(width)
+        self.__lines = strips
+        self.virtual_size = Size(width, len(self.__lines))
 
-        Args:
-            content: New content.
-            layout: Also perform a layout operation (set to `False` if you are certain the size won't change).
-        """
-
+    def update(self, content: str = "", *, layout: bool = True) -> None:
         self.__content = content
-        self.__visual = visualize(self, content, markup=self._render_markup)
+        self._recalculate_lines()
         self.refresh(layout=layout)
+        self.scroll_end(animate=False, immediate=False, x_axis=False)
 
     def append(self, content: str, *, layout: bool = True, end="\n") -> None:
-        if isinstance(self.__content, str):
-            self.__content += content + end
-            self.__visual = visualize(self, self.__content, markup=self._render_markup)
-            self.refresh(layout=layout)
+        self.__content += content + end
+        self._recalculate_lines()
+        self.refresh(layout=layout)
+        self.scroll_end(animate=True, immediate=False, x_axis=False)

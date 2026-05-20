@@ -16,7 +16,6 @@ class ChatApp(App[int]):
     #chat-history {
         border: tall $primary;
         background: $surface;
-        text-wrap: wrap;
         padding: 0 1;
     }
     #user-list { border: tall $secondary; }
