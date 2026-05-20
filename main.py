@@ -1,10 +1,9 @@
 from typing import List
 
 from textual.app import App, ComposeResult
-from textual.containers import Container
+from textual.containers import Container, VerticalScroll
 from textual.widgets import Static, Input, ListItem, ListView, Label
 from game.game import Game
-from ui.chat import Chat
 
 class ChatApp(App[int]):
     CSS = """
@@ -17,6 +16,7 @@ class ChatApp(App[int]):
         border: tall $primary;
         background: $surface;
         padding: 0 1;
+        height: 100%
     }
     #user-list { border: tall $secondary; }
     #header-area { height: 3; content-align: center middle; }
@@ -39,7 +39,9 @@ class ChatApp(App[int]):
     def compose(self) -> ComposeResult:
         yield Static("Terminal Chat v1.0", id="header-area")
         with Container(id="main-container"):
-            yield Chat(id="chat-history")
+            # yield Chat(id="chat-history")
+            with VerticalScroll(id="chat-holder"):
+                yield Static(id="chat-history")
             yield ListView(
                 *[
                     ListItem(Label(self.characters[id][0]), id=id)
@@ -55,7 +57,7 @@ class ChatApp(App[int]):
     def on_list_view_selected(self, event: ListView.Selected):
         """Switch chat view when a name is clicked"""
         user_id = event.item.id or ""
-        history_log = self.query_one("#chat-history", Chat)
+        history_log = self.query_one("#chat-history", Static)
         self.game.speak_to(user_id)
 
         talking_to = self.game.get_talking_to()
@@ -67,47 +69,37 @@ class ChatApp(App[int]):
             title.content = f"[bold red]{self.characters[talking_to][0]}[/bold red] {self.characters[talking_to][1]}"
 
             inp = self.query_one("#input-area", Input)
-            inp.focus()
+            inp.focus()    
 
     async def on_input_submitted(self, event: Input.Submitted):
         """Append 'Me' in green when sending a message"""
         if event.value.strip():
             question = event.value
-            talking_to = self.game.get_talking_to()
-            if talking_to:
-                history_log = self.query_one("#chat-history", Chat)
-                formatted_msg = f"[bold green]Me:[/bold green] {question}"
-                formatted_answer_start = f"[bold red]{self.characters[talking_to][0]}:[/bold red]"
+            event.input.value = ""
+            self.run_worker(self.task_talk(question), exclusive=True)
 
-                event.input.value = ""
+            
 
-                self.chat_data[talking_to].append(formatted_msg)
-                self.chat_data[talking_to].append(formatted_answer_start)
-                history_log.append(formatted_msg)
-                history_log.append(formatted_answer_start, end=' ')
-                async for part in self.game.talk(question):                    
-                    history_log.append(part, end='')
-                    self.chat_data[talking_to][-1] += part
-                history_log.append("")
-                self.chat_data[talking_to][-1] += '\n'
+    async def task_talk(self, question: str):
+        talking_to = self.game.get_talking_to()
+        if talking_to:
+            inp = self.query_one("#input-area", Input)
+            inp.disabled = True
+            history_log = self.query_one("#chat-history", Static)
+            formatted_msg = f"[bold green]Me:[/bold green] {question}"
+            formatted_answer_start = f"[bold red]{self.characters[talking_to][0]}:[/bold red]"
 
+            self.chat_data[talking_to].append(formatted_msg)
+            self.chat_data[talking_to].append(formatted_answer_start)
+            history_log.update( history_log.content.__str__() + formatted_msg + "\n" + formatted_answer_start + ' ')
+            async for part in self.game.talk(question):                    
+                history_log.update( history_log.content.__str__() + part)
+                self.chat_data[talking_to][-1] += part
+            history_log.update( history_log.content.__str__() + '\n')
+            self.chat_data[talking_to][-1] += '\n'
+            inp.disabled = False
+            inp.focus()
 
 if __name__ == "__main__":
     app = ChatApp()
     app.run()
-
-
-# print("people")
-# people = game.get_characters()
-# for p in people:
-#     print(p)
-
-# while 1:
-#     talking_to = game.get_talking_to()
-#     if talking_to:
-#         print(" => talking to: ", people[talking_to])
-#     q = input(":: ")
-#     if q.startswith(">"):
-#         game.speak_to(q[1:].strip())
-#     else:
-#         print(">>> ", game.talk(q))

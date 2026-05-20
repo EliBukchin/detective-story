@@ -1,7 +1,8 @@
 # Detective story
 
 ## TODO
- - [ ] Add typewriter effect
+ - [x] Add typewriter effect
+   - [x] async
  - [ ] Add timeline events - pathology report
  - [ ] Add items and forensics
  - [ ] Game loop

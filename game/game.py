@@ -4,7 +4,6 @@ from game.character import Character
 
 import yaml
 
-
 class Game:
     def __init__(self, detective_name: str):
         self.people: Dict[str, Character] = {}
@@ -66,8 +65,5 @@ class Game:
 
     async def talk(self, question: str) -> AsyncGenerator[str,None]:
         if self.talking_to:
-            # async for part in self.people[self.talking_to].speak(question):
-            #     yield part
-            for a in self.LOREM:
-                await asyncio.sleep(0.01)
-                yield a
+            async for part in self.people[self.talking_to].speak(question):
+                yield part
