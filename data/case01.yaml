@@ -1,4 +1,5 @@
 general:
+  start_time: 2026-09-20 20:13
   knowledge: |
     MKO is a premier military security firm specializing in satellite communications and surveillance infrastructure. 
     They have recently entered a high-stakes joint venture with their primary competitor, Arrowbell, a leader in drone 
@@ -7,7 +8,8 @@ general:
     collapsed at 17:50 during the first technical meeting of this collaboration. He was rushed to the 
     hospital at 18:02 and was later pronounced dead. It was rumored within the office that he managed a 
     bipolar disorder with Lithium and was suffering from what appeared to be severe food poisoning on the day 
-    of the collapse
+    of the collapse.
+    On that day food was delivered before the meeting, from a burger house called "Mr Burger".
 
   solution: |
     The death was a case of involuntary manslaughter. Dillan Fry (Project Manager) placed spoiled salami in the CEO's lunch to cause food poisoning, 
@@ -30,6 +32,7 @@ characters:
       completely irresponsible; he and the CEO were arguing at 09:30. I noticed Sarah, the 
       cleaner, mentioned spoiled food earlier, but I was too busy to check. When Mr. Ferrero 
       got sick, I couldn't find his pills—I suspect someone might have moved them.
+      I ate the salad in the afternoon, the CEO ate a chicken sandwich
   andrea_jung:
     name: Andrea Jung
     description: CTO, Arrowbell
@@ -57,6 +60,7 @@ characters:
       I've worked with Stephen for years; he's demanding, but Dillan Fry is just out of his depth. 
       I saw them arguing this morning. I noticed the CEO wasn't focused during our prep 
       session, but I assumed it was just the stress of the Arrowbell deal.
+      I ate a cheese burger with fries.
   dillan_fry:
     name: Dillan Fry
     description: Project Manager, MKO
@@ -67,15 +71,16 @@ characters:
       I'm responsible for the timeline and delivery of the drone project.
       I think Claire was too busy to notice me in the kitchen, but I think the cleaning lady, Sarah, saw me near the 
       fridge. I just wanted him to be sick, not... this.
+      I ate a chicken breast sandwich, same as the CEO and I am fine.
   sarah_slomitzky:
     name: Sarah Slomitzky
     description: Cleaning staff, MKO
     pov: |
-      I saw the spoiled salami in the fridge at 11:30 and told the secretary. When I came back to clean the fridge at 11:45, it was gone.
+      I saw a spoiled salami in the fridge at 11:30 and told the secretary. When I came back to clean the fridge at 11:45, it was gone.
       I keep the offices and kitchen sterile. People here treat me like I'm invisible. 
       I saw Mr. Fry in the kitchen around noon. I had warned Ms. Smith 
-      about the spoiled salami at 11:30, and then it just vanished. I don't think it was 
-      the 'food delivery' that made the CEO sick.
+      about the spoiled salami at 11:30, and then it just vanished.
+      I did not eat from the order, I bring my own food
   developer:
     name: Sam Roweny
     description: Developer, MKO
@@ -85,12 +90,17 @@ characters:
       Dillan came to me at 16:00, looking desperate, asking me to help him postpone the meeting. 
       He's always looking for a shortcut. Claire is usually organized, but today she was running 
       around like the building was on fire.
+      I ate a Hamburger, the CEO ate a sandwich.
   maer_ghordi:
     name: Dr. Maer Ghordi
     description: Pathologist
     pov: |
-      The toxicology report is clear: lethal levels of Lithium. The victim was severely dehydrated, likely from food-borne pathogens, which triggered a rapid buildup of his medication to toxic levels.
-      I provide the scientific facts of the death. My impression of the MKO staff is 
-      irrelevant, but their actions were fatal. The dehydration from the vomiting—likely from 
-      ingesting the pathogens in that spoiled meat—caused the Lithium levels to spike. 
-      Strictly speaking, the person who fed him that meat killed him.
+      From initial inspection it looks like poisoning, no signs of trauma. though I did notice burns on the inside of the mouth, which indicate throwing up.
+    events:
+      - time: 120
+        message: I have the autopsy results
+        knowledge: |
+          The toxicology report is clear: lethal levels of Lithium. The victim was severely dehydrated, likely from food-borne pathogens, which triggered a rapid buildup of his medication to toxic levels.
+          I provide the scientific facts of the death. The dehydration from the vomiting—likely from 
+          ingesting the pathogens in that spoiled meat—caused the Lithium levels to spike. 
+          Strictly speaking, the person who fed him that meat killed him.

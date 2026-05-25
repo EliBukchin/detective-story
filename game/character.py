@@ -2,7 +2,7 @@ from typing import AsyncGenerator
 
 import ollama
 
-CHAR_PROMPT = "You are a character in a Detective game, you are talking to the lead detective on the case. output only speach"
+CHAR_PROMPT = "You are a character in a Detective game, you are talking to the lead detective on the case. output only speach and only relevant information"
 MODEL = "gemma4:e2b"
 
 
