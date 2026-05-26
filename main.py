@@ -3,6 +3,9 @@ from typing import List
 from textual.app import App, ComposeResult
 from textual.containers import Container, VerticalScroll
 from textual.widgets import Static, Input, ListItem, ListView, Label
+
+from pygame import mixer
+
 from game.game import Game
 
 
@@ -38,6 +41,8 @@ class ChatApp(App[int]):
     def __init__(self):
         super().__init__()
 
+        mixer.init()
+
         self.game = Game("Detective")
         if not self.game.load_level("case01"):
             print("Failed to load level")
@@ -47,6 +52,11 @@ class ChatApp(App[int]):
         self.chat_data: dict[str, List[str]] = {}
         for c in self.characters:
             self.chat_data[c] = []
+
+        self.sounds = {
+            "type": mixer.Sound("data/audio/type.wav"),
+            "new_msg": mixer.Sound("data/audio/new_msg.wav"),
+        }
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
@@ -82,7 +92,7 @@ class ChatApp(App[int]):
                     ch.update(self.characters[user_id][0])
                     break
 
-            full_text = "\n".join(self.chat_data[talking_to])
+            full_text = "\n".join(self.chat_data[talking_to]) + "\n"
             history_log.update(full_text)
 
             title = self.query_one("#header-area", Static)
@@ -121,6 +131,7 @@ class ChatApp(App[int]):
             async for part in self.game.talk(question):
                 history_log.update(history_log.content.__str__() + part)
                 self.chat_data[talking_to][-1] += part
+                self.sounds["type"].play()
             history_log.update(history_log.content.__str__() + "\n")
             self.chat_data[talking_to][-1] += "\n"
             inp.disabled = False
@@ -141,6 +152,7 @@ class ChatApp(App[int]):
                     self.chat_data[e.source].append(
                         f"[bold red]{self.characters[e.source][0]}:[/bold red] {e.message}"
                     )
+            self.sounds["new_msg"].play()
         clock.update(time_s)
 
 

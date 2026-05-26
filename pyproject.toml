@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "ollama>=0.6.2",
+    "pygame>=2.6.1",
     "pyyaml>=6.0.3",
     "textual>=8.2.7",
 ]
