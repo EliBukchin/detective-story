@@ -12,10 +12,11 @@ TIME_MIN_PER_SEC = 1
 
 @dataclass
 class Event:
-    time: float
+    time: datetime
     message: str
     source: str
     knowledge: str
+    has_fired: bool = False
 
 
 class Game:
@@ -28,12 +29,20 @@ class Game:
         self.talking_to: str | None
         self.events: list[Event] = []
         self.start_time = monotonic()
-        self.level_start_time = datetime(1980,1,1)
+        self.level_start_time = datetime(1980, 1, 1)
+        self.game_time = self.level_start_time
 
-    def get_time(self) -> str:
+    def update(self) -> Tuple[str, list[Event]]:
         minutes = int((monotonic() - self.start_time) * TIME_MIN_PER_SEC)
-        the_time = self.level_start_time + timedelta(minutes=minutes)
-        return the_time.strftime('%H:%M')
+        self.game_time = self.level_start_time + timedelta(minutes=minutes)
+        events = list(
+            filter(lambda x: x.time < self.game_time and not x.has_fired, self.events)
+        )
+        for e in events:
+            if e.source in self.people:
+                self.people[e.source].add_knowledge(f"At: {e.time.strftime('%a, %b %d ,%H:%M')}, you learned: {e.knowledge}")
+            e.has_fired = True
+        return self.game_time.strftime('%a, %b %d ,%H:%M'), events
 
     def load_level(self, level_id: str) -> bool:
         with open(f"data/{level_id}.yaml") as f:
@@ -54,10 +63,9 @@ class Game:
 
                 if "events" in ch:
                     for event in ch["events"]:
+                        event_time = datetime.strptime(event["time"], "%Y-%m-%d %H:%M")
                         self.events.append(
-                            Event(
-                                event["time"], event["message"], key, event["knowledge"]
-                            )
+                            Event(event_time, event["message"], key, event["knowledge"])
                         )
 
             except:
@@ -67,7 +75,9 @@ class Game:
         self.introduction = level_data["general"]["introduction"]
         self.events = sorted(self.events, key=lambda x: x.time)
 
-        self.level_start_time = datetime.strptime(level_data['general']['start_time'],'%Y-%m-%d %H:%M')
+        self.level_start_time = datetime.strptime(
+            level_data["general"]["start_time"], "%Y-%m-%d %H:%M"
+        )
 
         return True
 
@@ -87,16 +97,6 @@ class Game:
             self.talking_to = None
             raise Exception("No such speaker!")
         self.talking_to = target
-
-    LOREM = """Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-    Maecenas scelerisque pretium tellus vitae auctor. Aliquam vitae turpis gravida, finibus erat sed, laoreet metus.
-    Aenean vel dapibus purus. Phasellus vestibulum nunc vel nunc commodo iaculis.
-    Ut ornare neque id nunc tincidunt, sit amet interdum mauris facilisis.
-    Integer consequat, lectus sit amet ornare viverra, massa lacus accumsan tortor, non placerat lacus est nec metus.
-    Vestibulum felis mi, fermentum at dapibus ut, molestie vel augue.
-    Cras scelerisque ut tortor ac ultrices. Nam nec mauris quis odio facilisis scelerisque.
-    Nam orci mauris, rutrum id augue sagittis, fringilla facilisis urna. Duis iaculis risus non augue aliquam, vel mollis magna commodo. Etiam et quam quis velit porttitor accumsan id quis est. Cras eget nibh mollis leo tincidunt auctor ac sit amet enim.
-    Pellentesque varius ultrices ligula. Ut at fermentum ante."""
 
     async def talk(self, question: str) -> AsyncGenerator[str, None]:
         if self.talking_to:

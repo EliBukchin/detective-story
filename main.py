@@ -29,6 +29,10 @@ class ChatApp(App[int]):
     #header-area { height: 3; content-align: center middle; }
     #clock { height: 3; content-align: center middle;  border: round lightblue; }
     #input-area { dock: bottom; }
+
+    .highlighted {
+        background: $accent
+    }
     """
 
     def __init__(self):
@@ -72,6 +76,12 @@ class ChatApp(App[int]):
 
         talking_to = self.game.get_talking_to()
         if talking_to:
+            event.item.remove_class("highlighted")
+            for ch in event.item.children:
+                if isinstance(ch, Label):
+                    ch.update(self.characters[user_id][0])
+                    break
+
             full_text = "\n".join(self.chat_data[talking_to])
             history_log.update(full_text)
 
@@ -118,7 +128,20 @@ class ChatApp(App[int]):
 
     async def update(self):
         clock = self.query_one("#clock", Static)
-        clock.update(self.game.get_time())
+        time_s, events = self.game.update()
+        if len(events) > 0:
+            for e in events:
+                item = self.query_one(f"#{e.source}", ListItem)
+                if item is not None and e.source in self.characters:
+                    for ch in item.children:
+                        if isinstance(ch, Label):
+                            ch.update(self.characters[e.source][0] + "*")
+                            break
+                    item.add_class("highlighted")
+                    self.chat_data[e.source].append(
+                        f"[bold red]{self.characters[e.source][0]}:[/bold red] {e.message}"
+                    )
+        clock.update(time_s)
 
 
 if __name__ == "__main__":

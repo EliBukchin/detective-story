@@ -24,18 +24,24 @@ class Character:
                 "content": f"This is your point of view of the events: {pov}",
             },
         ]
-        
 
-    async def speak(self, statement: str) -> AsyncGenerator[str,None]:
+    async def speak(self, statement: str) -> AsyncGenerator[str, None]:
         self.messages.append({"role": "user", "content": statement})
-        entire_msg = ''
-        async for part in await ollama.AsyncClient().chat(model=MODEL, messages=self.messages, think="low", stream=True):
-            m = part['message']['content']
+        entire_msg = ""
+        async for part in await ollama.AsyncClient().chat(
+            model=MODEL, messages=self.messages, think="low", stream=True
+        ):
+            m = part["message"]["content"]
             if len(m) > 0:
                 entire_msg += m
                 yield m
 
-        self.messages.append({"role": "assistant", "content": entire_msg})        
+        self.messages.append({"role": "assistant", "content": entire_msg})
+
+    def add_knowledge(self, knowledge: str):
+        self.messages.append(
+            {"role": "system", "content": "New knowledge: " + knowledge}
+        )
 
     def __repr__(self) -> str:
         return f"{self.name},{self.description}."

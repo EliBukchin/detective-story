@@ -97,7 +97,7 @@ characters:
     pov: |
       From initial inspection it looks like poisoning, no signs of trauma. though I did notice burns on the inside of the mouth, which indicate throwing up.
     events:
-      - time: 120
+      - time: 2026-09-20 22:23
         message: I have the autopsy results
         knowledge: |
           The toxicology report is clear: lethal levels of Lithium. The victim was severely dehydrated, likely from food-borne pathogens, which triggered a rapid buildup of his medication to toxic levels.
