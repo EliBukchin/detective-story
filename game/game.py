@@ -7,7 +7,7 @@ from game.character import Character
 
 import yaml
 
-TIME_MIN_PER_SEC = 1
+TIME_MIN_PER_SEC = 0.2
 
 
 @dataclass
@@ -40,9 +40,11 @@ class Game:
         )
         for e in events:
             if e.source in self.people:
-                self.people[e.source].add_knowledge(f"At: {e.time.strftime('%a, %b %d ,%H:%M')}, you learned: {e.knowledge}")
+                self.people[e.source].add_knowledge(
+                    f"At: {e.time.strftime('%a, %b %d ,%H:%M')}, you learned: {e.knowledge}"
+                )
             e.has_fired = True
-        return self.game_time.strftime('%a, %b %d ,%H:%M'), events
+        return self.game_time.strftime("%a, %b %d ,%H:%M"), events
 
     def load_level(self, level_id: str) -> bool:
         with open(f"data/{level_id}.yaml") as f:
@@ -59,6 +61,7 @@ class Game:
                     ch["description"],
                     self.general_knowledge,
                     ch["pov"],
+                    ch.get("knows", []),
                 )
 
                 if "events" in ch:
@@ -88,6 +91,11 @@ class Game:
                 for k in self.people
             ]
         )
+
+    def format_person(self, key: str) -> str:
+        if key not in self.people:
+            raise Exception("No such person!")
+        return f"{self.people[key].name}, {self.people[key].description}"
 
     def get_talking_to(self) -> str | None:
         return self.talking_to

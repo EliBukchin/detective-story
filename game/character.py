@@ -7,7 +7,14 @@ MODEL = "gemma4:e2b"
 
 
 class Character:
-    def __init__(self, name: str, description: str, general_knowledge: str, pov: str):
+    def __init__(
+        self,
+        name: str,
+        description: str,
+        general_knowledge: str,
+        pov: str,
+        knows: list[str] = [],
+    ):
         self.name = name
         self.description = description
         self.general_knowledge = general_knowledge
@@ -19,17 +26,32 @@ class Character:
                 "role": "system",
                 "content": f"This is what you generaly know: {general_knowledge}",
             },
+        ]
+
+        if len(knows) > 0:
+            self.messages.append(
+                {
+                    "role": "system",
+                    "content": f"These are the people you know: {'\n'.join(knows)}",
+                }
+            )
+
+        self.messages.append(
             {
                 "role": "system",
                 "content": f"This is your point of view of the events: {pov}",
-            },
-        ]
+            }
+        )
 
     async def speak(self, statement: str) -> AsyncGenerator[str, None]:
         self.messages.append({"role": "user", "content": statement})
         entire_msg = ""
         async for part in await ollama.AsyncClient().chat(
-            model=MODEL, messages=self.messages, think="low", stream=True
+            model=MODEL,
+            messages=self.messages,
+            think="medium",
+            stream=True,
+            keep_alive="30m",
         ):
             m = part["message"]["content"]
             if len(m) > 0:

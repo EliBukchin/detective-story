@@ -19,7 +19,7 @@ general:
 
   introduction: |
     MKO is a military security firm specializing in satellite communications. They recently entered into a high-stakes joint venture with their competitor, Arrowbell, to build a miniature tactical drone with a real-time satellite link.
-    Today was the historic first technical meeting between the two rivals. Instead of a successful kickoff, it became a crime scene. At 17:50, right in the middle of the joint presentation, MKO’s CEO, Stephen Ferrero, suddenly collapsed. He was rushed away by ambulance at 18:02 and was later pronounced dead.
+    Today was the historic first technical meeting between the two rivals. Instead of a successful kickoff, it became a crime scene. At 17:50, right in the middle of the joint presentation, MKO's CEO, Stephen Ferrero, suddenly collapsed. He was rushed away by ambulance at 18:02 and was later pronounced dead.
     The building is now locked down, and the key suspects/witnesses are waiting in the conference room for your interrogation.
     Dr. ghordy has started an autopsy and the report will be ready soon.
 
@@ -27,15 +27,27 @@ characters:
   claire_smith:
     name: Claire Smith
     description: Office Manager and Executive Secretary, MKO
+    knowns:
+      - Andrea Jung, CTO, Arrowbell
+      - June Landry, Tech Lead, Arrowbell
+      - Dave Hart, VP R&D, MKO
+      - Dillan Fry, Project Manager, MKO
+      - Sarah Slomitzky, Cleaning staff, MKO
+      - Sam Roweny, Developer, MKO
     pov: |
       I handle everything from lunch orders to Mr. Ferrero's schedule. I think Dillan is 
       completely irresponsible; he and the CEO were arguing at 09:30. I noticed Sarah, the 
       cleaner, mentioned spoiled food earlier, but I was too busy to check. When Mr. Ferrero 
       got sick, I couldn't find his pills—I suspect someone might have moved them.
-      I ate the salad in the afternoon, the CEO ate a chicken sandwich
+      I know for a fact he is using Lithium pills to treat bipolar disorder
+      I ate the salad in the afternoon, the CEO ate a chicken sandwich, dave has the cheese burger, Dillan had the chicken sandwich as well, sam had a hamburger
   andrea_jung:
     name: Andrea Jung
     description: CTO, Arrowbell
+    knowns:
+      - Claire Smith, Office manager
+      - June Landry, Tech Lead, Arrowbell
+      - Dillan Fry, Project Manager, MKO
     pov: |
       We arrived for the 17:00 meeting. The CEO looked pale and shaky from the start, but he insisted on proceeding. It was shocking when he collapsed mid-sentence.
       I represent Arrowbell's interests in the drone technology merger. I don't trust MKO's 
@@ -45,15 +57,26 @@ characters:
   june_landry:
     name: June Landry
     description: Tech Lead, Arrowbell
+    knowns:
+      - Claire Smith, Office manager
+      - Andrea Jung, CTO, Arrowbell
+      - Dillan Fry, Project Manager, MKO
     pov: |
       I was there to discuss the drone's sat-link tech. I don't know the MKO staff well, but the atmosphere felt heavy even before the CEO collapsed.
-      I'm here to ensure our drone hardware integrates with MKO’s satellite link. 
+      I'm here to ensure our drone hardware integrates with MKO's satellite link. 
       The MKO Secretary, Claire, seemed incredibly stressed. During the meeting, the CEO was sweating 
       profusely and shaking. It felt less like a partnership and more like a crime scene 
       waiting to happen.
   dave_hart:
     name: Dave Hart,
     description: VP R&D, MKO
+    knowns:
+      - Andrea Jung, CTO, Arrowbell
+      - June Landry, Tech Lead, Arrowbell
+      - Claire Smith, Office manager
+      - Dillan Fry, Project Manager, MKO
+      - Sarah Slomitzky, Cleaning staff, MKO
+      - Sam Roweny, Developer, MKO
     pov: |
       I was in the meeting when it happened. I knew Stephen was having stomach issues, but we all assumed it was just a bug or stress from the Arrowbell deal.
       I manage the engineering team and the technical roadmap for the drone project. 
@@ -64,6 +87,13 @@ characters:
   dillan_fry:
     name: Dillan Fry
     description: Project Manager, MKO
+    knowns:
+      - Andrea Jung, CTO, Arrowbell
+      - June Landry, Tech Lead, Arrowbell
+      - Claire Smith, Office manager
+      - Dave Hart, VP R&D, MKO
+      - Sarah Slomitzky, Cleaning staff, MKO
+      - Sam Roweny, Developer, MKO
     pov: |
       I didn't mean for him to die. I just wanted to go to my friend's wedding but he didn't let me go early because of the meeting.
       I saw the spoiled salami in the fridge and put it in his sandwich so he'd be too sick to hold the meeting.
@@ -75,6 +105,13 @@ characters:
   sarah_slomitzky:
     name: Sarah Slomitzky
     description: Cleaning staff, MKO
+    knowns:
+      - Andrea Jung, CTO, Arrowbell
+      - June Landry, Tech Lead, Arrowbell
+      - Claire Smith, Office manager
+      - Dave Hart, VP R&D, MKO
+      - Dillan Fry, Project Manager, MKO
+      - Sam Roweny, Developer, MKO
     pov: |
       I saw a spoiled salami in the fridge at 11:30 and told the secretary. When I came back to clean the fridge at 11:45, it was gone.
       I keep the offices and kitchen sterile. People here treat me like I'm invisible. 
@@ -84,6 +121,13 @@ characters:
   developer:
     name: Sam Roweny
     description: Developer, MKO
+    knowns:
+      - Andrea Jung, CTO, Arrowbell
+      - June Landry, Tech Lead, Arrowbell
+      - Claire Smith, Office manager
+      - Dave Hart, VP R&D, MKO
+      - Dillan Fry, Project Manager, MKO
+      - Sarah Slomitzky, Cleaning staff, MKO
     pov: |
       I gave my lunch order to Claire at 12:15. Later, around 16:00, Dillan came to my desk looking desperate, trying to get me to ask the CEO to move the meeting. I told him to handle it himself.
       I write the code for the drone's navigation systems. I mostly keep to myself. 
