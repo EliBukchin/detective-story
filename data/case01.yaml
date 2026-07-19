@@ -13,7 +13,7 @@ general:
 
   solution: |
     The death was a case of involuntary manslaughter. Dillan Fry (Project Manager) placed spoiled salami in the CEO's lunch to cause food poisoning, 
-    hoping the meeting would be canceled so he could attend a wedding. However, Ferrero was taking Lithium for bipolar disorder. 
+    hoping the meeting would be canceled so he could attend a wedding, then he threw the wrapper in the bin in the bathroom. However, Ferrero was taking Lithium for bipolar disorder. 
     The severe vomiting and dehydration caused by the spoiled meat led to acute Lithium toxicity, as his kidneys could no longer 
     clear the medication. This chemical chain reaction escalated a 'mild' poisoning into a lethal event.
 
@@ -148,3 +148,79 @@ characters:
           I provide the scientific facts of the death. The dehydration from the vomiting—likely from 
           ingesting the pathogens in that spoiled meat—caused the Lithium levels to spike. 
           Strictly speaking, the person who fed him that meat killed him.
+
+items:
+  salami_wrapper:
+    name: Salami Wrapper
+    found_at: Bathroom trashcan
+    properties: |
+      An empty plastic packaging for premium cured salami. The expiration date printed on the corner is 2026-09-12. It looks like it was hastily stuffed under a pile of paper towels
+  staff_calendar_printout:
+    name: MKO Shared Calendar Export
+    found_at: Printer Tray
+    properties: |
+      A printed daily view of MKO's shared calendar for September 20, 2026.
+      - 09:00 - 10:00: "Q3 Progress Review" (Stephen Ferrero, Dillan Fry)
+      - 12:30 - 13:30: "Lunch Delivery - Mr. Burger" (All Staff)
+      - 15:00 - 16:30: "Dry Run & Slide Review" (MKO Dev & PM Teams)
+      - 17:00 - 19:00: "JOINT KICKOFF: MKO & Arrowbell" (Mandatory - All Hands
+  dillans_desk_calendar:
+    name: Dillan's Personal Calendar (Printed)
+    found_at: Dillan's Desk (Under a keyboard)
+    properties: |
+      A monthly desk planner. Today's date, September 20, has a giant red circle around it with the handwritten note: "18:30 - MARCUS'S WEDDING REHEARSAL (BEST MAN DUTIES!!! DO NOT MISS!!!)". 
+      At the bottom of the page, there is a scribbled, aggressive note: "Stephen denied my PTO request. Says 'merger takes priority over personal lives.' Unbelievable.
+  trash_bin_kitchen:
+    name: Kitchen Trash Can Receipts
+    found_at: Kitchen Floor Bin
+    properties: |
+      A crumpled delivery receipt from "Mr. Burger" timestamped 12:45. It lists: 1x Garden Salad, 2x Chicken Breast Sandwiches, 1x Classic Hamburger, and 1x Cheeseburger with Fries.
+  empty_pill_bottle:
+    name: Empty Prescription Bottle
+    found_at: CEO's Desk Drawer
+    properties: |
+      A brown plastic prescription bottle prescribed to "Stephen Ferrero". The label reads "Lithium Carbonate 300mg - Take orally twice daily." The bottle is completely empty, though the refill date was scheduled for next week
+  half_eaten_sandwich:
+    name: Discarded Chicken Sandwich
+    found_at: Conference Room Trash Can
+    properties: |
+      A half-eaten chicken breast sandwich from Mr. Burger. Pulling back the top bun reveals a few slimy, off-color circular meat slices tucked deep inside the chicken breast cavity—clearly not part of the standard menu item. It smells faintly of sour vinegar
+  bathroom_sink_residue:
+    name: White Powder Residue
+    found_at: Executive Bathroom Sink
+    properties: |
+      A faint, powdery white ring around the drain of the private executive bathroom sink, looking as if someone tried to wash a crushed pill down in a hurry. (A red herring; Stephen likely dropped a Lithium pill earlier while feeling dizzy/nauseous)
+  printed_email:
+    name: Arrowbell Joint Venture Agenda
+    found_at: Conference Room Floor
+    properties: |
+      A printed PDF of the technical kickoff presentation slide deck. The top right corner has messy, aggressive hand-drawn doodles of a clock and a stick figure running away
+  sarahs_cleaning_log:
+    name: Cleaning Checklist
+    found_at: Kitchen Bulletin Board
+    properties: |
+      A clipboard with a daily maintenance log signed by Sarah Slomitzky. 
+      Under today's date (September 20), there is a handwritten note at 11:45: 
+      "Fridge check - Spoiled deli meat reported to Claire at 11:30 is missing. Did someone eat it? Disgusting.
+  stephens_water_glass:
+    name: Stephen's Water Tumbler
+    found_at: Conference Room (CEO's Seat)
+    properties: |
+      A heavy glass tumbler, completely empty. There are visible water spots on the inside, suggesting it was filled and drained rapidly multiple times. A classic symptom of early Lithium toxicity is intense, unquenchable thirst
+  half_used_antacids:
+    name: Roll of Chewable Antacids
+    found_at: Conference Room Table (Near Dave's Seat)
+    properties: |
+      An open, nearly empty roll of extra-strength peppermint antacids. Dave Hart's initials are scribbled on the wrapper. It seems someone in the meeting was desperately trying to soothe an upset stomach before the presentation even kicked off
+  wedding_rsvp_card:
+    name: Crumpled RSVP Card
+    found_at: Dillan's Desk Trash Can
+    properties: |
+      A formal wedding invitation card for "Marcus & Helena`s Wedding" on September 21. 
+      The RSVP section is checked "Will Attend" with "Plus 1" written in Dillan's handwriting. 
+      The rehearsal dinner is highlighted on the back: "September 20th, 18:30 SHARP. Attendance mandatory for the bridal party.
+  arrowbell_presentation_clicker:
+    name: Wireless Slide Clicker
+    found_at: Conference Room Floor (Under the projector screen)
+    properties: |
+      A sleek, modern presentation remote belonging to the Arrowbell team. It is switched "ON," and the laser pointer battery is completely drained, as if someone held the button down in panic during the collapse.

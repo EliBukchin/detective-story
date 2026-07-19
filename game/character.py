@@ -2,7 +2,9 @@ from typing import AsyncGenerator
 
 import ollama
 
-CHAR_PROMPT = "You are a character in a Detective game, you are talking to the lead detective on the case. output only speach and only relevant information"
+CHAR_PROMPT = """You are a character in a Detective game, you are talking to the lead detective on the case.
+output only speach and only relevant information.
+do not give extra information unless explicitly asked. Be very short and to the point. remember you play as a character being interrogated"""
 MODEL = "gemma4:e2b"
 
 
@@ -46,7 +48,7 @@ class Character:
     async def speak(self, statement: str) -> AsyncGenerator[str, None]:
         self.messages.append({"role": "user", "content": statement})
         entire_msg = ""
-        async for part in await ollama.AsyncClient().chat(
+        async for part in await ollama.AsyncClient().chat( # type: ignore
             model=MODEL,
             messages=self.messages,
             think="medium",
