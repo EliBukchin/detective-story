@@ -5,9 +5,13 @@
    - [x] async
  - [ ] Add timeline events - pathology report
    - [x] add new message visuals
-   - [ ] add unread messages
- - [ ] Add items and forensics
+   - [] add unread messages
+ - [x] Add items and forensics
  - [ ] Game loop
    - [ ] Add main menu
    - [ ] save/load
    - [ ] victory
+ - [ ] restructure case to have detailed timelines for everybody
+ - [ ] change items to have actions + effect predesigned, and change the prompt to be itter monologue
+ - [ ] add music and make sfx better
+ - [ ] redesign UI, different engine maybe
