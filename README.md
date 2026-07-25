@@ -11,7 +11,7 @@
    - [ ] Add main menu
    - [ ] save/load
    - [ ] victory
- - [ ] restructure case to have detailed timelines for everybody
- - [ ] change items to have actions + effect predesigned, and change the prompt to be itter monologue
+ - [x] restructure case to have detailed timelines for everybody
+ - [ ] change items to have actions + effect predesigned, and change the prompt to be inner monologue
  - [ ] add music and make sfx better
  - [ ] redesign UI, different engine maybe

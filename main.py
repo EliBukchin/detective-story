@@ -6,7 +6,7 @@ from textual.widgets import Static, Input, ListItem, ListView, Label
 
 from pygame import mixer
 
-from game.game import Game, InteractableType
+from game.game import Game, InteractableType, Interactable
 
 
 class ChatApp(App[int]):
@@ -53,16 +53,18 @@ class ChatApp(App[int]):
 
         self.characters = self.game.get_characters()
         self.items = self.game.get_items()
-        self.chat_data: dict[Tuple[str, InteractableType], List[str]] = {}
+        self.chat_data: dict[Interactable, List[str]] = {}
         for c in self.characters:
-            self.chat_data[(c, InteractableType.PERSON)] = []
+            self.chat_data[Interactable(c, InteractableType.PERSON)] = []
         for c in self.items:
-            self.chat_data[(c, InteractableType.ITEM)] = []
+            self.chat_data[Interactable(c, InteractableType.ITEM)] = []
 
         self.sounds = {
             "type": mixer.Sound("data/audio/type.wav"),
             "new_msg": mixer.Sound("data/audio/new_msg.wav"),
         }
+
+        self.sounds["type"].set_volume(0.2)
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
@@ -106,21 +108,21 @@ class ChatApp(App[int]):
             event.item.remove_class("highlighted")
             for ch in event.item.children:
                 if isinstance(ch, Label):
-                    if target[1] == InteractableType.PERSON:
-                        ch.update(self.characters[target[0]][0])
-                    elif target[1] == InteractableType.ITEM:
-                        ch.update(self.items[target[0]])
+                    if target.type == InteractableType.PERSON:
+                        ch.update(self.characters[target.key][0])
+                    elif target.type == InteractableType.ITEM:
+                        ch.update(self.items[target.key])
                     break
 
             full_text = "\n".join(self.chat_data[target]) + "\n"
             history_log.update(full_text)
 
             title = self.query_one("#header-area", Static)
-            if target[1] == InteractableType.PERSON:
-                title.content = f"[bold red]{self.characters[target[0]][0]}[/bold red] {self.characters[target[0]][1]}"
-            elif target[1] == InteractableType.ITEM:
+            if target.type == InteractableType.PERSON:
+                title.content = f"[bold red]{self.characters[target.key][0]}[/bold red] {self.characters[target.key][1]}"
+            elif target.type == InteractableType.ITEM:
                 title.content = (
-                    f"Inspecting [bold red]{self.items[target[0]]}[/bold red]"
+                    f"Inspecting [bold red]{self.items[target.key]}[/bold red]"
                 )
             inp = self.query_one("#input-area", Input)
             inp.focus()
@@ -141,11 +143,11 @@ class ChatApp(App[int]):
             history_scroll = self.query_one("#info-holder", VerticalScroll)
 
             formatted_msg = f"[bold green]Me:[/bold green] {question}"
-            if target[1] == InteractableType.PERSON:
+            if target.type == InteractableType.PERSON:
                 formatted_answer_start = (
-                    f"[bold red]{self.characters[target[0]][0]}:[/bold red]"
+                    f"[bold red]{self.characters[target.key][0]}:[/bold red]"
                 )
-            elif target[1] == InteractableType.ITEM:
+            elif target.type == InteractableType.ITEM:
                 formatted_answer_start = "[bold red] => [/bold red]"
             else:
                 inp.disabled = True
@@ -172,20 +174,20 @@ class ChatApp(App[int]):
 
     async def update(self):
         clock = self.query_one("#clock", Static)
-        time_s, events = self.game.update()
-        if len(events) > 0:
-            for e in events:
-                item = self.query_one(f"#{e.source[0]}", ListItem)
+        time_s, entries = self.game.update()
+        if len(entries) > 0:
+            for e in entries:
+                item = self.query_one(f"#{e.source.key}", ListItem)
                 if item:
-                    if e.source[1] == InteractableType.PERSON:
-                        if e.source[0] in self.characters:
+                    if e.source.type == InteractableType.PERSON:
+                        if e.source.key in self.characters:
                             for ch in item.children:
                                 if isinstance(ch, Label):
-                                    ch.update(self.characters[e.source[0]][0] + "*")
+                                    ch.update(self.characters[e.source.key][0] + "*")
                                     break
                             item.add_class("highlighted")
                             self.chat_data[e.source].append(
-                                f"[bold red]{self.characters[e.source[0]][0]}:[/bold red] {e.message}"
+                                f"[bold red]{self.characters[e.source.key][0]}:[/bold red] {e.content}"
                             )
                             self.sounds["new_msg"].play()
                     # TODO: add for ITEM

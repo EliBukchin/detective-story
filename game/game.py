@@ -2,9 +2,9 @@ import asyncio  # type: ignore
 from dataclasses import dataclass
 from time import monotonic
 from datetime import datetime, timedelta
-from typing import AsyncGenerator, Dict, Tuple
+from typing import AsyncGenerator, Dict, List, Tuple
 from game.character import Character
-from enum import Enum
+from game.types import InteractableType, Interactable
 
 import yaml
 
@@ -13,18 +13,10 @@ from game.item import Item
 TIME_MIN_PER_SEC = 0.2
 
 
-class InteractableType(Enum):
-    PERSON = 1
-    ITEM = 2
-
-
 @dataclass
-class Event:
-    time: datetime
-    message: str
-    source: Tuple[str, InteractableType]
-    knowledge: str
-    has_fired: bool = False
+class Entry:
+    source: Interactable
+    content: str
 
 
 class Game:
@@ -34,28 +26,28 @@ class Game:
             f"The questioning detective's name is: {detective_name}"
         )
         self.solution: str = "42"
-        self.interacting_with: Tuple[str, InteractableType] | None
-        self.events: list[Event] = []
+        self.interacting_with: Interactable | None
         self.items: dict[str, Item] = {}
         self.start_time = monotonic()
         self.level_start_time = datetime(1980, 1, 1)
         self.game_time = self.level_start_time
 
-    def update(self) -> Tuple[str, list[Event]]:
+    def update(self) -> Tuple[str, list[Entry]]:
         minutes = int((monotonic() - self.start_time) * TIME_MIN_PER_SEC)
         self.game_time = self.level_start_time + timedelta(minutes=minutes)
-        events = list(
-            filter(lambda x: x.time < self.game_time and not x.has_fired, self.events)
-        )
-        for e in events:
-            if e.source[1] == InteractableType.PERSON:
-                if e.source[0] in self.people:
-                    self.people[e.source[0]].add_knowledge(
-                        f"At: {e.time.strftime('%a, %b %d ,%H:%M')}, you learned: {e.knowledge}"
-                    )
-            # TODO: add events for items?
-            e.has_fired = True
-        return self.game_time.strftime("%a, %b %d ,%H:%M"), events
+        entries: List[Entry] = []
+        for key, ch in self.people.items():
+            src = Interactable(key, InteractableType.PERSON)
+            for e in ch.update(self.game_time):
+                for t in e.effects:
+                    if t.type == InteractableType.PERSON:
+                        self.people[t.key].add_event(src, e.effects[t])
+                        entry = e.effects[t].entry
+                        if entry:
+                            entries.append(Entry(src, entry))
+                e.fired = True
+
+        return self.game_time.strftime("%a, %b %d ,%H:%M"), entries
 
     def load_level(self, level_id: str) -> bool:
         with open(f"data/{level_id}.yaml") as f:
@@ -64,47 +56,33 @@ class Game:
         self.general_knowledge: str = level_data["general"]["knowledge"]
         self.solution: str = level_data["general"]["solution"]
 
+        self.level_start_time = datetime.strptime(
+            level_data["general"]["start_time"], "%Y-%m-%d %H:%M"
+        )
+
+        names: Dict[str, str] = {}
+        for key, ch in level_data["characters"].items():
+            names[key] = ch["name"]
+
         self.people = {}
         for key, ch in level_data["characters"].items():
-            try:
-                self.people[key] = Character(
-                    ch["name"],
-                    ch["description"],
-                    self.general_knowledge,
-                    ch["pov"],
-                    ch.get("knows", []),
-                )
-
-                if "events" in ch:
-                    for event in ch["events"]:
-                        event_time = datetime.strptime(event["time"], "%Y-%m-%d %H:%M")
-                        self.events.append(
-                            Event(
-                                event_time,
-                                event["message"],
-                                (key, InteractableType.PERSON),
-                                event["knowledge"],
-                            )
-                        )
-
-            except:
-                print(f"Failed to Load character: {key}")
+            self.people[key] = Character(
+                key, self.general_knowledge, names, self.level_start_time, ch
+            )
 
         for key, item in level_data["items"].items():
             try:
                 self.items[key] = Item(
-                    item["name"], item["found_at"], item["properties"], self.general_knowledge + "\n" + self.solution
+                    item["name"],
+                    item["found_at"],
+                    item["properties"],
+                    self.general_knowledge + "\n" + self.solution,
                 )
             except:
                 print(f"Failed to Load item: {key}")
 
         self.talking_to = None
         self.introduction = level_data["general"]["introduction"]
-        self.events = sorted(self.events, key=lambda x: x.time)
-
-        self.level_start_time = datetime.strptime(
-            level_data["general"]["start_time"], "%Y-%m-%d %H:%M"
-        )
 
         return True
 
@@ -124,28 +102,30 @@ class Game:
             raise Exception("No such person!")
         return f"{self.people[key].name}, {self.people[key].description}"
 
-    def get_interacting_with(self) -> Tuple[str, InteractableType] | None:
+    def get_interacting_with(self) -> Interactable | None:
         return self.interacting_with
 
     def speak_to(self, target: str) -> None:
         if target not in self.people:
             self.interacting_with = None
             raise Exception("No such speaker!")
-        self.interacting_with = (target, InteractableType.PERSON)
+        self.interacting_with = Interactable(target, InteractableType.PERSON)
 
     def inspect_item(self, target: str) -> None:
         if target not in self.items:
             self.interacting_with = None
             raise Exception("No such item!")
-        self.interacting_with = (target, InteractableType.ITEM)
+        self.interacting_with = Interactable(target, InteractableType.ITEM)
 
     async def interact(self, question: str) -> AsyncGenerator[str, None]:
         if self.interacting_with:
-            if self.interacting_with[1] == InteractableType.PERSON:
-                async for part in self.people[self.interacting_with[0]].speak(question):
+            if self.interacting_with.type == InteractableType.PERSON:
+                async for part in self.people[self.interacting_with.key].speak(
+                    question
+                ):
                     yield part
-            elif self.interacting_with[1] == InteractableType.ITEM:
-                async for part in self.items[self.interacting_with[0]].interact(
+            elif self.interacting_with.type == InteractableType.ITEM:
+                async for part in self.items[self.interacting_with.key].interact(
                     question
                 ):
                     yield part

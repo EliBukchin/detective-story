@@ -2,12 +2,13 @@ from typing import AsyncGenerator
 
 import ollama
 
+from game.config import ITEM_MODEL
+
 ITEM_PROMPT = """
 You are an interface used to interact with items in a detective game, your purpose is to describe interactions with an object.
 output only description regarding interaction with the object.
 provide no explanations, events, guesses or deductions.
 you may 'fill in the gaps' but be persistant and make sure the fabricated details fit the general knowledge and previos interactions."""
-MODEL = "gemma4:e2b"
 
 
 class Item:
@@ -32,9 +33,9 @@ class Item:
         self.messages.append({"role": "user", "content": statement})
         entire_msg = ""
         async for part in await ollama.AsyncClient().chat(  # type: ignore
-            model=MODEL,
+            model=ITEM_MODEL,
             messages=self.messages,
-            think="medium",
+            # think="medium",
             stream=True,
             keep_alive="30m",
         ):

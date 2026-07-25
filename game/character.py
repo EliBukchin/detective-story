@@ -1,57 +1,127 @@
-from typing import AsyncGenerator
-
+from dataclasses import dataclass
+from typing import Any, AsyncGenerator, Dict, List
+from datetime import datetime
 import ollama
 
+from game.config import CHARACTER_MODEL
+from game.types import GameEvent, Interactable, GameEffect, InteractableType
+
 CHAR_PROMPT = """You are a character in a Detective game, you are talking to the lead detective on the case.
-output only speach and only relevant information.
-do not give extra information unless explicitly asked. Be very short and to the point. remember you play as a character being interrogated"""
-MODEL = "gemma4:e2b"
+output only speach and only relevant information, untess relevant dont state exact times.
+do not give extra information unless explicitly asked. Be very short and to the point. *Answer as the character would*"""
+
+
+@dataclass
+class TimelineItem:
+    time: datetime
+    action: str
+    thought: str
 
 
 class Character:
     def __init__(
         self,
-        name: str,
-        description: str,
+        key: str,
         general_knowledge: str,
-        pov: str,
-        knows: list[str] = [],
+        character_names: Dict[str, str],
+        initial_time: datetime,
+        data: Any,
     ):
-        self.name = name
-        self.description = description
+        self.time = initial_time
+        self.name = data["name"]
+        self.key = key
+        self.description = data["description"]
         self.general_knowledge = general_knowledge
-        self.pov = pov
+        self.events: List[GameEvent] = []
         self.messages = [
             {"role": "system", "content": CHAR_PROMPT},
-            {"role": "system", "content": f"This is you: {name},{description}."},
+            {
+                "role": "system",
+                "content": f"This is you: {self.name},{self.description}.",
+            },
             {
                 "role": "system",
                 "content": f"This is what you generaly know: {general_knowledge}",
             },
         ]
 
-        if len(knows) > 0:
-            self.messages.append(
-                {
-                    "role": "system",
-                    "content": f"These are the people you know: {'\n'.join(knows)}",
-                }
-            )
-
         self.messages.append(
             {
                 "role": "system",
-                "content": f"This is your point of view of the events: {pov}",
+                "content": f"This is your inner voice: {data['inner_voice']}",
             }
         )
+
+        if "relationships" in data:
+            self.messages.append(
+                {
+                    "role": "system",
+                    "content": f"These are your relationships with other people:\n{'\n'.join([ f"- {character_names[k]}: {r['known_facts']} (Thoughts: { r['attitude']})" for k,r in data.get("relationships", {}).items() ])}",
+                }
+            )
+
+
+        timeline = [
+            TimelineItem(
+                datetime.strptime(e["time"], "%Y-%m-%d %H:%M"),
+                e["action"],
+                e["thought"],
+            )
+            for e in data.get("timeline", [])
+        ]
+        timeline = sorted(timeline, key=lambda x: x.time)
+        for e in timeline:
+            if e.time <= self.time:
+                self.messages.append(
+                    {
+                        "role": "system",
+                        "content": f"Event at{e.time}: {e.action} (Thoughts: {e.thought})",
+                    }
+                )
+            else:
+                self.events.append(
+                    GameEvent(
+                        e.time,
+                        Interactable(self.key, InteractableType.PERSON),
+                        {
+                            Interactable(self.key, InteractableType.PERSON): GameEffect(
+                                f"{e.action} (Thoughts: {e.thought})", None
+                            )
+                        },
+                    )
+                )
+
+        if "events" in data:
+            for event in data["events"]:
+                event_time = datetime.strptime(event["time"], "%Y-%m-%d %H:%M")
+                src = Interactable(key, InteractableType.PERSON)
+                self.events.append(
+                    GameEvent(
+                        event_time,
+                        src,
+                        dict(
+                            [
+                                (
+                                    Interactable(dst, InteractableType.PERSON),
+                                    GameEffect(
+                                        ev["entry"],
+                                        ev.get("content", None),
+                                    ),
+                                )
+                                for dst,ev in event["effects"].items()
+                            ]
+                        ),
+                    )
+                )
+        self.events = sorted(self.events, key=lambda x: x.time)
 
     async def speak(self, statement: str) -> AsyncGenerator[str, None]:
         self.messages.append({"role": "user", "content": statement})
         entire_msg = ""
-        async for part in await ollama.AsyncClient().chat( # type: ignore
-            model=MODEL,
+        async for part in await ollama.AsyncClient().chat(  # type: ignore
+            model=CHARACTER_MODEL,
             messages=self.messages,
-            think="medium",
+            # think="medium",
             stream=True,
             keep_alive="30m",
         ):
@@ -62,10 +132,18 @@ class Character:
 
         self.messages.append({"role": "assistant", "content": entire_msg})
 
-    def add_knowledge(self, knowledge: str):
-        self.messages.append(
-            {"role": "system", "content": "New knowledge: " + knowledge}
-        )
+    def update(self, time: datetime) -> List[GameEvent]:
+        result: List[GameEvent] = []
+        for e in self.events:
+            if e.time < time and not e.fired:
+                result.append(e)
+        return result
+
+    def add_event(self, src: Interactable, effect: GameEffect):
+        if src.key == self.key:
+            self.messages.append(
+                {"role": "system", "content": "New knowledge: " + effect.content}
+            )
 
     def __repr__(self) -> str:
         return f"{self.name},{self.description}."
