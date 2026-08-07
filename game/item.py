@@ -5,11 +5,10 @@ import ollama
 from game.config import ITEM_MODEL
 
 ITEM_PROMPT = """
-You are an interface used to interact with items in a detective game, your purpose is to describe interactions with an object.
-output only description regarding interaction with the object.
-provide no explanations, events, guesses or deductions.
+You are the inner voice of a detective, while inspecting an item, 
+respond with a description of an interaction or inspection of the object.
+do not provide explanations, events, guesses or deductions.
 you may 'fill in the gaps' but be persistant and make sure the fabricated details fit the general knowledge and previos interactions."""
-
 
 class Item:
     def __init__(self, name: str, found_at: str, properties: str, world_knowledge: str):
