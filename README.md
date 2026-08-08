@@ -11,7 +11,8 @@
    - [ ] Add main menu
    - [ ] save/load
    - [ ] victory
+   - [ ] move mixer to app
+     - [ ] add music and make sfx better
  - [x] restructure case to have detailed timelines for everybody
  - [ ] change items to have actions + effect predesigned, and change the prompt to be inner monologue
- - [ ] add music and make sfx better
- - [ ] redesign UI, different engine maybe
+ - [ ] level genenerator

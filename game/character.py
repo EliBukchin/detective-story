@@ -8,7 +8,7 @@ from game.types import GameEvent, Interactable, GameEffect, InteractableType
 
 CHAR_PROMPT = """You are a character in a Detective game, you are talking to the lead detective on the case.
 output only speach and only relevant information, untess relevant dont state exact times.
-do not give extra information unless explicitly asked. Be very short and to the point. *Answer as the character would*"""
+do not give extra information unless explicitly asked. Be very short and to the point. *Act as the character would*"""
 
 
 @dataclass

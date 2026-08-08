@@ -1,15 +1,33 @@
-from typing import List, Tuple
+from typing import List
 
 from textual.app import App, ComposeResult
-from textual.containers import Container, VerticalScroll
-from textual.widgets import Static, Input, ListItem, ListView, Label
+from textual.screen import Screen
+from textual.containers import Container, Vertical, VerticalScroll, Center
+from textual.widgets import Button, Static, Input, ListItem, ListView, Label
 
 from pygame import mixer
 
 from game.game import Game, InteractableType, Interactable
 
 
-class ChatApp(App[int]):
+class MainMenu(Screen[int]):
+    def compose(self) -> ComposeResult:
+        with Center():
+            with Vertical():
+                yield Label("Detective Story")
+                yield Button("Solve A case!", id="play")
+                yield Button("Continue a Case", id="load")
+                yield Button("Exit", id="exit")
+
+    def on_button_pressed(self, event : Button.Pressed) -> None:
+        if event.button.id == 'play':
+            self.app.switch_screen("game") # pyright: ignore[reportUnknownMemberType]
+        elif event.button.id == 'load':
+            self.app.switch_screen("load") # pyright: ignore[reportUnknownMemberType]
+        elif event.button.id == 'exit':
+            self.app.exit(0) # pyright: ignore[reportUnknownMemberType]
+
+class GameScreen(Screen[int]):
     CSS = """
     #main-container {
         layout: grid;
@@ -193,7 +211,16 @@ class ChatApp(App[int]):
                     # TODO: add for ITEM
         clock.update(time_s)
 
+class TheApp(App[int]):
+    SCREENS = {
+        "main": MainMenu,
+        "game": GameScreen
+    }
+
+    def on_mount(self) -> None:
+        self.title = "Detective Story"
+        self.push_screen("main")
 
 if __name__ == "__main__":
-    app = ChatApp()
+    app = TheApp()
     app.run()
