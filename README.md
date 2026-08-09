@@ -7,8 +7,9 @@
    - [x] add new message visuals
    - [] add unread messages
  - [x] Add items and forensics
+ - [ ] Change people lists to grids
  - [ ] Game loop
-   - [ ] Add main menu
+   - [x] Add main menu
    - [ ] save/load
    - [ ] victory
    - [ ] move mixer to app

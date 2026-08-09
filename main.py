@@ -1,31 +1,154 @@
-from typing import List
+from typing import List, Optional
 
 from textual.app import App, ComposeResult
-from textual.screen import Screen
-from textual.containers import Container, Vertical, VerticalScroll, Center
+from textual.screen import Screen, ModalScreen
+from textual.containers import Container, Vertical, VerticalScroll, Grid
 from textual.widgets import Button, Static, Input, ListItem, ListView, Label
 
 from pygame import mixer
 
 from game.game import Game, InteractableType, Interactable
 
+class QuitScreen(ModalScreen[bool]):
+    CSS = """QuitScreen {
+                align: center middle;
+            }
+
+            #dialog {
+                grid-size: 2;
+                grid-gutter: 1 2;
+                grid-rows: 1fr 3;
+                padding: 0 1;
+                width: 60;
+                height: 11;
+                border: thick $background 80%;
+                background: $surface;
+            }
+
+            #question {
+                column-span: 2;
+                height: 1fr;
+                width: 1fr;
+                content-align: center middle;
+            }
+
+            Button {
+                width: 100%;
+            }
+    """
+
+
+    def compose(self) -> ComposeResult:
+        yield Grid(
+            Label("Are you sure you want to quit?", id="question"),
+            Button("Quit", variant="error", id="quit"),
+            Button("Cancel", variant="primary", id="cancel"),
+            id="dialog",
+        )
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "quit":
+            self.dismiss(True)
+        else:
+            self.dismiss(False)
+
+class PauseScreen(ModalScreen[bool]):
+    CSS = """
+        PauseScreen {
+            layout: vertical; 
+        }
+
+        #menu-container {
+            height: 50%;
+            width: 100%;
+            align: center middle; 
+        }
+
+        #menu-container > Vertical {
+            width: 30; 
+            height: auto;
+        }
+
+        Button {
+            width: 100%;
+            margin-bottom: 1;
+        }
+    """
+
+    BINDINGS = [("escape", "pause", "Quit Application")]
+
+    def compose(self) -> ComposeResult:
+            with Container(id="menu-container"):
+                with Vertical():
+                    yield Button("Resume", id="resume")
+                    yield Button("Maun menu", id="main_menu")
+
+    
+    def on_button_pressed(self, event : Button.Pressed) -> None:
+        if event.button.id == "resume":
+            self.dismiss(False)
+        else:
+            self.dismiss(True)
+
+    def action_pause(self) -> None:
+        self.dismiss(False)
+
+    def on_mount(self) -> None:
+            self.query_one("#resume").focus()
 
 class MainMenu(Screen[int]):
+    CSS = """
+        MainMenu {
+            layout: vertical; 
+        }
+
+        #title-container {
+            height: 50%;
+            width: 100%;
+            align: center middle; 
+        }
+
+        #title-container Label {
+            text-style: bold;
+        }
+
+        #menu-container {
+            height: 50%;
+            width: 100%;
+            align: center middle; 
+        }
+
+        #menu-container > Vertical {
+            width: 30; 
+            height: auto;
+        }
+
+        Button {
+            width: 100%;
+            margin-bottom: 1;
+        }
+    """
+
     def compose(self) -> ComposeResult:
-        with Center():
+        with Container(id="title-container"):
+            yield Label("Detective Story")
+        with Container(id="menu-container"):
             with Vertical():
-                yield Label("Detective Story")
                 yield Button("Solve A case!", id="play")
-                yield Button("Continue a Case", id="load")
                 yield Button("Exit", id="exit")
+
+    
 
     def on_button_pressed(self, event : Button.Pressed) -> None:
         if event.button.id == 'play':
-            self.app.switch_screen("game") # pyright: ignore[reportUnknownMemberType]
-        elif event.button.id == 'load':
-            self.app.switch_screen("load") # pyright: ignore[reportUnknownMemberType]
+            self.app.push_screen("game") # pyright: ignore[reportUnknownMemberType]
         elif event.button.id == 'exit':
-            self.app.exit(0) # pyright: ignore[reportUnknownMemberType]
+            # TODO: just quit if no game is playing
+            def quit_callback(quit: Optional[bool]) -> None:
+                if quit:
+                    self.app.exit(0) # pyright: ignore[reportUnknownMemberType]
+
+            self.app.push_screen(QuitScreen(), quit_callback) # pyright: ignore[reportUnknownMemberType]
 
 class GameScreen(Screen[int]):
     CSS = """
@@ -59,6 +182,8 @@ class GameScreen(Screen[int]):
     }
     """
 
+    BINDINGS = [("escape", "pause", "Pause game")]
+
     def __init__(self):
         super().__init__()
 
@@ -86,7 +211,7 @@ class GameScreen(Screen[int]):
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
-            yield Static("Terminal Chat v1.0", id="header-area")
+            yield Static("Interrigation Rooms", id="header-area")
             yield Static("22:00", id="clock")
         with Container(id="main-container"):
             with VerticalScroll(id="info-holder"):
@@ -109,7 +234,15 @@ class GameScreen(Screen[int]):
 
     def on_mount(self) -> None:
         self.query_one("#user-list").focus()
-        self.set_interval(0.1, self.update)
+        self.update_clock = self.set_interval(0.1, self.update)
+
+    def action_pause(self) -> None:
+        def pause_callback(quit: Optional[bool]) -> None:
+            if quit:
+                self.update_clock.stop()
+                self.app.pop_screen() # pyright: ignore[reportUnknownMemberType]
+
+        self.app.push_screen(PauseScreen(), pause_callback) # pyright: ignore[reportUnknownMemberType]
 
     def on_list_view_selected(self, event: ListView.Selected):
         """Switch chat view when a name is clicked"""
@@ -214,7 +347,9 @@ class GameScreen(Screen[int]):
 class TheApp(App[int]):
     SCREENS = {
         "main": MainMenu,
-        "game": GameScreen
+        "game": GameScreen,
+        "quit": QuitScreen,
+        "pause": PauseScreen
     }
 
     def on_mount(self) -> None:
