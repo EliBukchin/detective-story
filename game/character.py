@@ -114,8 +114,8 @@ class Character:
                                     Interactable(dst, InteractableType.PERSON),
                                     GameEffect(
                                         GameEffectType.NEW_INFO,
-                                        ev["entry"],
-                                        ev.get("content", None),
+                                        ev["content"],
+                                        ev.get("entry", None),
                                     ),
                                 )
                                 for dst, ev in event["effects"].items()
@@ -157,9 +157,9 @@ class Character:
             self.messages.append(
                 {"role": "system", "content": "New knowledge: " + effect.content}
             )
-        if effect.entry:
-            self.chat_history.append((self.name, effect.entry))
-            self.has_unread = True
+            if effect.entry:
+                self.chat_history.append((self.name, effect.entry))
+                self.has_unread = True
 
     def __repr__(self) -> str:
         return f"{self.name},{self.description}."

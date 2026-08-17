@@ -30,7 +30,7 @@ class StationScreen(Screen[int]):
     }
 
     .highlighted {
-        background: $accent
+        color: $primary;
     }
 
     #rooms > Button {
@@ -93,12 +93,13 @@ class StationScreen(Screen[int]):
         self, src: Interactable, target: Interactable, effect: GameEffect
     ) -> None:
         if effect.effect_type == GameEffectType.TIME:
-            clock = self.query_one("#clock", Static)
-            clock.update(effect.content)
+            clock = self.query_one_optional("#clock", Static)
+            if clock:
+                clock.update(effect.content)
         elif effect.effect_type == GameEffectType.NEW_INFO:
             if target.key in self.game.people:
                 if self.game.people[target.key].has_unread:
-                    item = self.query_one(f"#{target}", Button)
+                    item = self.query_one(f"#{target.key}", Button)
                     if item:
                         item.add_class("highlighted")
                         self.audio["new_msg"].play()

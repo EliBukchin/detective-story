@@ -1,5 +1,4 @@
 import asyncio  # type: ignore
-from dataclasses import dataclass
 from time import monotonic
 from datetime import datetime, timedelta
 from typing import AsyncGenerator, Callable, Dict, List
@@ -11,12 +10,6 @@ import yaml
 from game.item import Item
 
 TIME_MIN_PER_SEC = 0.2
-
-
-@dataclass
-class Entry:
-    source: Interactable
-    content: str
 
 
 class Game:
@@ -54,6 +47,11 @@ class Game:
             src = Interactable(key, InteractableType.PERSON)
             for e in ch.update(self.game_time):
                 for target in e.effects:
+                    if (
+                        target.type == InteractableType.PERSON
+                        and target.key in self.people
+                    ):
+                        self.people[target.key].add_event(src, e.effects[target])
                     for sub in self.event_subscribers:
                         sub(src, target, e.effects[target])
                 e.fired = True

@@ -39,7 +39,7 @@ class InterrogationRoomScreen(Screen[int]):
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
-            yield Static("Interrigation Rooms", id="header-area")
+            yield Static(self.game.people[self.char_key].name, id="header-area")
             yield Static("22:00", id="clock")
         with VerticalScroll(id="info-holder"):
             yield Static(id="chat", content=self._render_chat(), expand=True)

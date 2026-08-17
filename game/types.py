@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
-from typing import Dict
+from typing import Dict, Optional
 
 class InteractableType(Enum):
     SYSTEM = 0
@@ -24,7 +24,7 @@ class Interactable:
 class GameEffect:
     effect_type: GameEffectType
     content: str
-    entry: str | None
+    entry: Optional[str]
 
 @dataclass
 class GameEvent:
