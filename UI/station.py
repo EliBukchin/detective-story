@@ -9,7 +9,7 @@ from textual.widgets import Button, Static
 from UI.dialogs import PauseScreen
 from UI.room import InterrogationRoomScreen
 from game.game import Game
-from game.types import GameEffect, Interactable
+from game.types import GameEffect, GameEffectType, Interactable
 
 
 class StationScreen(Screen[int]):
@@ -87,17 +87,18 @@ class StationScreen(Screen[int]):
             )
 
     async def update(self):
-        clock = self.query_one("#clock", Static)
-        time_s = self.game.update()        
-        clock.update(time_s)
+        self.game.update()
 
     def event_handler(
         self, src: Interactable, target: Interactable, effect: GameEffect
     ) -> None:
-        if target.key in self.game.people:
-            if self.game.people[target.key].has_unread:
-                item = self.query_one(f"#{target}", Button)
-                if item:
-                    item.add_class("highlighted")
-                    self.audio["new_msg"].play()
-
+        if effect.effect_type == GameEffectType.TIME:
+            clock = self.query_one("#clock", Static)
+            clock.update(effect.content)
+        elif effect.effect_type == GameEffectType.NEW_INFO:
+            if target.key in self.game.people:
+                if self.game.people[target.key].has_unread:
+                    item = self.query_one(f"#{target}", Button)
+                    if item:
+                        item.add_class("highlighted")
+                        self.audio["new_msg"].play()

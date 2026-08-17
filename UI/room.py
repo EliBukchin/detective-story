@@ -7,7 +7,7 @@ from textual.containers import Container, VerticalScroll
 from textual.widgets import Input, Static
 
 from game.game import Game
-from game.types import GameEffect, Interactable
+from game.types import GameEffect, GameEffectType, Interactable
 
 
 class InterrogationRoomScreen(Screen[int]):
@@ -85,14 +85,18 @@ class InterrogationRoomScreen(Screen[int]):
     def event_handler(
         self, src: Interactable, target: Interactable, effect: GameEffect
     ) -> None:
-        if effect.entry and target.key == self.char_key:
-            chat = self.query_one("#chat", Static)
-            if chat:
-                context = chat.content.__str__()
-                if len(context) > 0:
-                    context += "\n"
-                msg = f"[bold red]{self.game.people[self.char_key].name}[/bold red] {effect.entry}"
-                chat.update(context + msg)
+        if effect.effect_type == GameEffectType.TIME:
+            clock = self.query_one("#clock", Static)
+            clock.update(effect.content)
+        elif effect.effect_type == GameEffectType.NEW_INFO:
+            if effect.entry and target.key == self.char_key:
+                chat = self.query_one("#chat", Static)
+                if chat:
+                    context = chat.content.__str__()
+                    if len(context) > 0:
+                        context += "\n"
+                    msg = f"[bold red]{self.game.people[self.char_key].name}[/bold red] {effect.entry}"
+                    chat.update(context + msg)
 
     def _render_chat(self) -> str:
         result = ""

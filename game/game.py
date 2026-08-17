@@ -4,7 +4,7 @@ from time import monotonic
 from datetime import datetime, timedelta
 from typing import AsyncGenerator, Callable, Dict, List
 from game.character import Character
-from game.types import GameEffect, InteractableType, Interactable
+from game.types import GameEffect, GameEffectType, InteractableType, Interactable
 
 import yaml
 
@@ -47,7 +47,7 @@ class Game:
         if handler in self.event_subscribers:
             self.event_subscribers.remove(handler)
 
-    def update(self) -> str:
+    def update(self):
         minutes = int((monotonic() - self.start_time) * TIME_MIN_PER_SEC)
         self.game_time = self.level_start_time + timedelta(minutes=minutes)
         for key, ch in self.people.items():
@@ -58,7 +58,10 @@ class Game:
                         sub(src, target, e.effects[target])
                 e.fired = True
 
-        return self.game_time.strftime("%a, %b %d ,%H:%M")
+        click_s = self.game_time.strftime("%a, %b %d ,%H:%M")
+        inter = Interactable("game", InteractableType.SYSTEM)
+        for sub in self.event_subscribers:
+            sub(inter, inter, GameEffect(GameEffectType.TIME, click_s, None))
 
     def load_level(self, level_id: str) -> bool:
         with open(f"data/{level_id}.yaml") as f:

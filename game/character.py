@@ -4,7 +4,13 @@ from datetime import datetime
 import ollama
 
 from game.config import CHARACTER_MODEL
-from game.types import GameEvent, Interactable, GameEffect, InteractableType
+from game.types import (
+    GameEvent,
+    Interactable,
+    GameEffect,
+    InteractableType,
+    GameEffectType,
+)
 
 CHAR_PROMPT = """You are a character in a Detective game, you are talking to the lead detective on the case.
 output only speach and only relevant information, untess relevant dont state exact times.
@@ -86,7 +92,9 @@ class Character:
                         Interactable(self.key, InteractableType.PERSON),
                         {
                             Interactable(self.key, InteractableType.PERSON): GameEffect(
-                                f"{e.action} (Thoughts: {e.thought})", None
+                                GameEffectType.NEW_INFO,
+                                f"{e.action} (Thoughts: {e.thought})",
+                                None,
                             )
                         },
                     )
@@ -105,6 +113,7 @@ class Character:
                                 (
                                     Interactable(dst, InteractableType.PERSON),
                                     GameEffect(
+                                        GameEffectType.NEW_INFO,
                                         ev["entry"],
                                         ev.get("content", None),
                                     ),
