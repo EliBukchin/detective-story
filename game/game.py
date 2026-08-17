@@ -2,9 +2,9 @@ import asyncio  # type: ignore
 from dataclasses import dataclass
 from time import monotonic
 from datetime import datetime, timedelta
-from typing import AsyncGenerator, Dict, List, Tuple
+from typing import AsyncGenerator, Callable, Dict, List
 from game.character import Character
-from game.types import InteractableType, Interactable
+from game.types import GameEffect, InteractableType, Interactable
 
 import yaml
 
@@ -31,23 +31,34 @@ class Game:
         self.start_time = monotonic()
         self.level_start_time = datetime(1980, 1, 1)
         self.game_time = self.level_start_time
+        self.event_subscribers: List[
+            Callable[[Interactable, Interactable, GameEffect], None]
+        ] = []
 
-    def update(self) -> Tuple[str, list[Entry]]:
+    def subscribe_to_events(
+        self, handler: Callable[[Interactable, Interactable, GameEffect], None]
+    ):
+        if handler not in self.event_subscribers:
+            self.event_subscribers.append(handler)
+
+    def unsubscribe_from_events(
+        self, handler: Callable[[Interactable, Interactable, GameEffect], None]
+    ):
+        if handler in self.event_subscribers:
+            self.event_subscribers.remove(handler)
+
+    def update(self) -> str:
         minutes = int((monotonic() - self.start_time) * TIME_MIN_PER_SEC)
         self.game_time = self.level_start_time + timedelta(minutes=minutes)
-        entries: List[Entry] = []
         for key, ch in self.people.items():
             src = Interactable(key, InteractableType.PERSON)
             for e in ch.update(self.game_time):
-                for t in e.effects:
-                    if t.type == InteractableType.PERSON:
-                        self.people[t.key].add_event(src, e.effects[t])
-                        entry = e.effects[t].entry
-                        if entry:
-                            entries.append(Entry(src, entry))
+                for target in e.effects:
+                    for sub in self.event_subscribers:
+                        sub(src, target, e.effects[target])
                 e.fired = True
 
-        return self.game_time.strftime("%a, %b %d ,%H:%M"), entries
+        return self.game_time.strftime("%a, %b %d ,%H:%M")
 
     def load_level(self, level_id: str) -> bool:
         with open(f"data/{level_id}.yaml") as f:
@@ -85,14 +96,6 @@ class Game:
         self.introduction = level_data["general"]["introduction"]
 
         return True
-
-    def get_characters(self) -> dict[str, Tuple[str, str]]:
-        return dict(
-            [
-                (k, (self.people[k].name, self.people[k].description))
-                for k in self.people
-            ]
-        )
 
     def get_items(self) -> dict[str, str]:
         return dict([(k, self.items[k].name) for k in self.items])

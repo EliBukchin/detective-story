@@ -1,0 +1,103 @@
+from typing import Dict, Optional
+
+from pygame.mixer import Sound
+from textual.screen import Screen
+from textual.app import ComposeResult
+from textual.containers import Container, ItemGrid, VerticalScroll
+from textual.widgets import Button, Static
+
+from UI.dialogs import PauseScreen
+from UI.room import InterrogationRoomScreen
+from game.game import Game
+from game.types import GameEffect, Interactable
+
+
+class StationScreen(Screen[int]):
+    CSS = """
+    #top-container {
+        layout: grid;
+        grid-size: 2 1;
+        grid-columns: 3fr 1fr;
+        height: 3;
+    }
+    #header-area { height: 3; content-align: center middle; }
+    #clock { height: 3; content-align: center middle;  border: round lightblue; }
+
+    #rooms {
+        grid-size: 4;
+        grid-columns: 1fr 1fr 1fr 1fr;
+        grid-rows: 1fr;
+    }
+
+    .highlighted {
+        background: $accent
+    }
+
+    #rooms > Button {
+        width: 100%;
+        margin: 1;
+    }
+
+    """
+
+    BINDINGS = [("escape", "pause", "Pause game")]
+
+    def __init__(self, game: Game, audio: Dict[str, Sound]):
+        super().__init__()
+
+        self.game = game
+        self.items = game.get_items()
+        self.audio = audio
+
+    def compose(self) -> ComposeResult:
+        with Container(id="top-container"):
+            yield Static("Interrigation Rooms", id="header-area")
+            yield Static("22:00", id="clock")
+        with VerticalScroll():
+            with ItemGrid(id="rooms"):
+                for ch in self.game.people:
+                    classes = None
+                    if self.game.people[ch].has_unread:
+                        classes = "highlighted"
+                    yield Button(self.game.people[ch].name, id=ch, classes=classes)
+
+    def on_mount(self) -> None:
+        self.game.subscribe_to_events(self.event_handler)
+        self.update_clock = self.set_interval(0.1, self.update)
+
+    def on_unmount(self) -> None:
+        self.game.unsubscribe_from_events(self.event_handler)
+
+    def action_pause(self) -> None:
+        def pause_callback(quit: Optional[bool]) -> None:
+            if quit:
+                self.update_clock.stop()
+                self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
+
+        self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
+            PauseScreen(), pause_callback
+        )
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        ch = event.button.id
+        if ch in self.game.people:
+            event.button.remove_class("highlighted")
+            self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
+                InterrogationRoomScreen(self.game, ch, self.audio)
+            )
+
+    async def update(self):
+        clock = self.query_one("#clock", Static)
+        time_s = self.game.update()        
+        clock.update(time_s)
+
+    def event_handler(
+        self, src: Interactable, target: Interactable, effect: GameEffect
+    ) -> None:
+        if target.key in self.game.people:
+            if self.game.people[target.key].has_unread:
+                item = self.query_one(f"#{target}", Button)
+                if item:
+                    item.add_class("highlighted")
+                    self.audio["new_msg"].play()
+

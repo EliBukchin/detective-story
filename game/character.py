@@ -33,6 +33,8 @@ class Character:
         self.description = data["description"]
         self.general_knowledge = general_knowledge
         self.events: List[GameEvent] = []
+        self.chat_history: List[tuple[str, str]] = []
+        self.has_unread = False
         self.messages = [
             {"role": "system", "content": CHAR_PROMPT},
             {
@@ -59,7 +61,6 @@ class Character:
                     "content": f"These are your relationships with other people:\n{'\n'.join([ f"- {character_names[k]}: {r['known_facts']} (Thoughts: { r['attitude']})" for k,r in data.get("relationships", {}).items() ])}",
                 }
             )
-
 
         timeline = [
             TimelineItem(
@@ -108,7 +109,7 @@ class Character:
                                         ev.get("content", None),
                                     ),
                                 )
-                                for dst,ev in event["effects"].items()
+                                for dst, ev in event["effects"].items()
                             ]
                         ),
                     )
@@ -117,6 +118,7 @@ class Character:
 
     async def speak(self, statement: str) -> AsyncGenerator[str, None]:
         self.messages.append({"role": "user", "content": statement})
+        self.has_unread = False
         entire_msg = ""
         async for part in await ollama.AsyncClient().chat(  # type: ignore
             model=CHARACTER_MODEL,
@@ -131,6 +133,8 @@ class Character:
                 yield m
 
         self.messages.append({"role": "assistant", "content": entire_msg})
+        self.chat_history.append(("You", statement))
+        self.chat_history.append((self.name, entire_msg))
 
     def update(self, time: datetime) -> List[GameEvent]:
         result: List[GameEvent] = []
@@ -144,6 +148,9 @@ class Character:
             self.messages.append(
                 {"role": "system", "content": "New knowledge: " + effect.content}
             )
+        if effect.entry:
+            self.chat_history.append((self.name, effect.entry))
+            self.has_unread = True
 
     def __repr__(self) -> str:
         return f"{self.name},{self.description}."
