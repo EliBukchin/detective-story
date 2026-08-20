@@ -1,7 +1,9 @@
 from dataclasses import dataclass
-from typing import Any, AsyncGenerator, Dict, List
+from typing import Any, AsyncGenerator, Dict, List, Optional
 from datetime import datetime
 import ollama
+
+from pydantic import BaseModel
 
 from game.config import CHARACTER_MODEL
 from game.types import (
@@ -15,6 +17,13 @@ from game.types import (
 CHAR_PROMPT = """You are a character in a Detective game, you are talking to the lead detective on the case.
 output only speach and only relevant information, untess relevant dont state exact times.
 do not give extra information unless explicitly asked. Be very short and to the point. *Act as the character would*"""
+
+
+class CharacterDataBlock(BaseModel):
+    events: list[bool]
+    history: List[tuple[str, str]]
+    has_unread: bool
+    messages: list[dict[str, str]]
 
 
 @dataclass
@@ -33,7 +42,6 @@ class Character:
         initial_time: datetime,
         data: Any,
     ):
-        self.time = initial_time
         self.name = data["name"]
         self.key = key
         self.description = data["description"]
@@ -78,7 +86,7 @@ class Character:
         ]
         timeline = sorted(timeline, key=lambda x: x.time)
         for e in timeline:
-            if e.time <= self.time:
+            if e.time <= initial_time:
                 self.messages.append(
                     {
                         "role": "system",
@@ -160,6 +168,24 @@ class Character:
             if effect.entry:
                 self.chat_history.append((self.name, effect.entry))
                 self.has_unread = True
+
+    def serialize(self) -> CharacterDataBlock:
+        return CharacterDataBlock(
+            events=[e.fired for e in self.events],
+            history=self.chat_history,
+            has_unread=self.has_unread,
+            messages=self.messages,
+        )
+
+    def deserialize(self, data: CharacterDataBlock) -> Optional[str]:
+        if len(self.events) != len(data.events):
+            return "Event lengths don't match!"
+        for idx, fired in enumerate(data.events):
+            self.events[idx].fired = fired
+        self.chat_history = data.history
+        self.has_unread = data.has_unread
+        self.messages = data.messages
+        return None
 
     def __repr__(self) -> str:
         return f"{self.name},{self.description}."

@@ -17,3 +17,32 @@
  - [x] restructure case to have detailed timelines for everybody
  - [ ] change items to have actions + effect predesigned, and change the prompt to be inner monologue
  - [ ] level genenerator
+
+
+
+## UI
+
+### Dialogs
+  - Exit Dialog
+  - Settings Dialog
+  - Pause Dialog
+  - New Game Dialog
+  - Load Game Dialog
+
+### Screens
+  - Main Menu
+    * Settings
+    * New Game Dialog
+      - Station
+    * Load Game Dialog
+      - Station
+    * Exit Dialog
+  - Station    
+    * Pause Dialog
+      - Main menu
+    - Investigation Room
+  - Investigation Room
+    * Station
+  - Evidence Locker
+    * Station
+ 

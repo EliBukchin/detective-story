@@ -1,15 +1,22 @@
 import asyncio  # type: ignore
 from time import monotonic
 from datetime import datetime, timedelta
-from typing import AsyncGenerator, Callable, Dict, List
-from game.character import Character
+from typing import AsyncGenerator, Callable, Dict, List, Optional
+from pydantic import BaseModel
 from game.types import GameEffect, GameEffectType, InteractableType, Interactable
+from game.character import Character, CharacterDataBlock
+from game.item import Item, ItemDataBlock
 
 import yaml
 
-from game.item import Item
+GAME_SEC_PER_REAL_SEC = 20
 
-TIME_MIN_PER_SEC = 0.2
+
+class GameDataBlock(BaseModel):
+    people: dict[str, CharacterDataBlock]
+    items: dict[str, ItemDataBlock]
+    game_time: str
+    level: str
 
 
 class Game:
@@ -21,12 +28,13 @@ class Game:
         self.solution: str = "42"
         self.interacting_with: Interactable | None
         self.items: dict[str, Item] = {}
-        self.start_time = monotonic()
+        self.last_frame_time = monotonic()
         self.level_start_time = datetime(1980, 1, 1)
         self.game_time = self.level_start_time
         self.event_subscribers: List[
             Callable[[Interactable, Interactable, GameEffect], None]
         ] = []
+        self.level_id = ""
 
     def subscribe_to_events(
         self, handler: Callable[[Interactable, Interactable, GameEffect], None]
@@ -41,8 +49,9 @@ class Game:
             self.event_subscribers.remove(handler)
 
     def update(self):
-        minutes = int((monotonic() - self.start_time) * TIME_MIN_PER_SEC)
-        self.game_time = self.level_start_time + timedelta(minutes=minutes)
+        now = monotonic()
+        seconds = int((now - self.last_frame_time) * GAME_SEC_PER_REAL_SEC)
+        self.game_time += timedelta(seconds=seconds)
         for key, ch in self.people.items():
             src = Interactable(key, InteractableType.PERSON)
             for e in ch.update(self.game_time):
@@ -61,7 +70,7 @@ class Game:
         for sub in self.event_subscribers:
             sub(inter, inter, GameEffect(GameEffectType.TIME, click_s, None))
 
-    def load_level(self, level_id: str) -> bool:
+    def load_level(self, level_id: str) -> Optional[str]:
         with open(f"data/{level_id}.yaml") as f:
             level_data = yaml.safe_load(f)
 
@@ -91,12 +100,13 @@ class Game:
                     self.general_knowledge + "\n" + self.solution,
                 )
             except:
-                print(f"Failed to Load item: {key}")
+                return f"Failed to Load item: {key}"
 
         self.talking_to = None
         self.introduction = level_data["general"]["introduction"]
+        self.level_id = level_id
 
-        return True
+        return None
 
     def get_items(self) -> dict[str, str]:
         return dict([(k, self.items[k].name) for k in self.items])
@@ -133,3 +143,43 @@ class Game:
                     question
                 ):
                     yield part
+
+    async def load_game(self, path: str) -> Optional[str]:
+        with open(path) as f:
+            raw_data = f.read()
+            data = GameDataBlock.model_validate_json(raw_data)
+            if len(self.level_id) == 0:
+                return "No level is save game"
+
+            err = self.load_level(data.level)
+            if err:
+                return err
+
+            self.game_time = self.game_time.strptime(
+                data.game_time, "%Y-%m-%d %H:%M:%S"
+            )
+
+            if self.people.keys() != data.people.keys():
+                return "Characters mismatch"
+
+            for key in data.people:
+                self.people[key].deserialize(data.people[key])
+
+            if self.items.keys() != data.items.keys():
+                return "Characters mismatch"
+
+            for key in data.items:
+                self.items[key].deserialize(data.items[key])
+
+        return None
+
+    def save_game(self, path: str) -> bool:
+        data = GameDataBlock(
+            people=dict([(key, self.people[key].serialize()) for key in self.people]),
+            items=dict([(key, self.items[key].serialize()) for key in self.items]),
+            game_time=self.game_time.strftime("%Y-%m-%d %H:%M:%S"),
+            level=self.level_id,
+        )
+        with open(path, "w") as f:
+            f.write(data.model_dump_json())
+        return path == "TEMP"

@@ -1,4 +1,5 @@
-from typing import AsyncGenerator
+from typing import AsyncGenerator, Optional
+from pydantic import BaseModel
 
 import ollama
 
@@ -9,6 +10,11 @@ You are the inner voice of a detective, while inspecting an item,
 respond with a description of an interaction or inspection of the object.
 do not provide explanations, events, guesses or deductions.
 you may 'fill in the gaps' but be persistant and make sure the fabricated details fit the general knowledge and previos interactions."""
+
+
+class ItemDataBlock(BaseModel):
+    messages: list[dict[str, str]]
+
 
 class Item:
     def __init__(self, name: str, found_at: str, properties: str, world_knowledge: str):
@@ -44,6 +50,13 @@ class Item:
                 yield m
 
         self.messages.append({"role": "assistant", "content": entire_msg})
+
+    def serialize(self) -> ItemDataBlock:
+        return ItemDataBlock(messages=self.messages)
+
+    def deserialize(self, data: ItemDataBlock) -> Optional[str]:
+        self.messages = data.messages
+        return None
 
     def __repr__(self) -> str:
         return self.name
