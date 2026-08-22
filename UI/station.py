@@ -1,15 +1,15 @@
-from typing import Dict, Optional
+from typing import Optional
 
-from pygame.mixer import Sound
 from textual.screen import Screen
 from textual.app import ComposeResult
 from textual.containers import Container, ItemGrid, VerticalScroll
 from textual.widgets import Button, Static
 
-from UI.dialogs import PauseScreen
+from UI.dialogs import PauseDialog
 from UI.room import InterrogationRoomScreen
 from game.game import Game
 from game.types import GameEffect, GameEffectType, Interactable
+from UI.base import AppBase
 
 
 class StationScreen(Screen[int]):
@@ -42,12 +42,22 @@ class StationScreen(Screen[int]):
 
     BINDINGS = [("escape", "pause", "Pause game")]
 
-    def __init__(self, game: Game, audio: Dict[str, Sound]):
-        super().__init__()
+    def __init__(
+        self,
+        game: Game,
+        name: str | None = None,
+        id: str | None = None,
+        classes: str | None = None,
+    ):
+        super().__init__(name, id, classes)
 
+        if not isinstance(
+            self.app, AppBase  # pyright: ignore[reportUnknownMemberType]
+        ):
+            raise Exception("not AppBase")
         self.game = game
-        self.items = game.get_items()
-        self.audio = audio
+        self.items = self.game.get_items()
+        self.audio = self.app.audio
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
@@ -75,7 +85,7 @@ class StationScreen(Screen[int]):
                 self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
 
         self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
-            PauseScreen(), pause_callback
+            PauseDialog(message=self.game.introduction), pause_callback
         )
 
     def on_button_pressed(self, event: Button.Pressed) -> None:

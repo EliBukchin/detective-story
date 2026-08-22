@@ -5,7 +5,6 @@ import ollama
 
 from pydantic import BaseModel
 
-from game.config import CHARACTER_MODEL
 from game.types import (
     GameEvent,
     Interactable,
@@ -133,12 +132,12 @@ class Character:
                 )
         self.events = sorted(self.events, key=lambda x: x.time)
 
-    async def speak(self, statement: str) -> AsyncGenerator[str, None]:
+    async def speak(self, statement: str, model: str) -> AsyncGenerator[str, None]:
         self.messages.append({"role": "user", "content": statement})
         self.has_unread = False
         entire_msg = ""
         async for part in await ollama.AsyncClient().chat(  # type: ignore
-            model=CHARACTER_MODEL,
+            model=model,
             messages=self.messages,
             # think="medium",
             stream=True,

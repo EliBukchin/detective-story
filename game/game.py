@@ -12,6 +12,19 @@ import yaml
 GAME_SEC_PER_REAL_SEC = 20
 
 
+class SavedGame(BaseModel):
+    name: str
+    file_name: str
+
+
+class SavedGamesBlock(BaseModel):
+    slots: list[Optional[SavedGame]]
+
+
+class Settings(BaseModel):
+    model: str = "gemma4:e2b"
+
+
 class GameDataBlock(BaseModel):
     people: dict[str, CharacterDataBlock]
     items: dict[str, ItemDataBlock]
@@ -20,11 +33,9 @@ class GameDataBlock(BaseModel):
 
 
 class Game:
-    def __init__(self, detective_name: str):
+    def __init__(self, slot: SavedGame, settings: Settings):
         self.people: Dict[str, Character] = {}
-        self.general_knowledge: str = (
-            f"The questioning detective's name is: {detective_name}"
-        )
+        self.general_knowledge: str = ""
         self.solution: str = "42"
         self.interacting_with: Interactable | None
         self.items: dict[str, Item] = {}
@@ -35,6 +46,8 @@ class Game:
             Callable[[Interactable, Interactable, GameEffect], None]
         ] = []
         self.level_id = ""
+        self.slot = slot
+        self.settings = settings
 
     def subscribe_to_events(
         self, handler: Callable[[Interactable, Interactable, GameEffect], None]
@@ -70,7 +83,7 @@ class Game:
         for sub in self.event_subscribers:
             sub(inter, inter, GameEffect(GameEffectType.TIME, click_s, None))
 
-    def load_level(self, level_id: str) -> Optional[str]:
+    def _load_level(self, level_id: str) -> Optional[str]:
         with open(f"data/{level_id}.yaml") as f:
             level_data = yaml.safe_load(f)
 
@@ -80,6 +93,7 @@ class Game:
         self.level_start_time = datetime.strptime(
             level_data["general"]["start_time"], "%Y-%m-%d %H:%M"
         )
+        self.game_time = self.level_start_time
 
         names: Dict[str, str] = {}
         for key, ch in level_data["characters"].items():
@@ -88,7 +102,11 @@ class Game:
         self.people = {}
         for key, ch in level_data["characters"].items():
             self.people[key] = Character(
-                key, self.general_knowledge, names, self.level_start_time, ch
+                key,
+                self.general_knowledge,
+                names,
+                self.level_start_time,
+                ch,
             )
 
         for key, item in level_data["items"].items():
@@ -135,23 +153,32 @@ class Game:
         if self.interacting_with:
             if self.interacting_with.type == InteractableType.PERSON:
                 async for part in self.people[self.interacting_with.key].speak(
-                    question
+                    question,
+                    self.settings.model,
                 ):
                     yield part
             elif self.interacting_with.type == InteractableType.ITEM:
                 async for part in self.items[self.interacting_with.key].interact(
-                    question
+                    question,
+                    self.settings.model,
                 ):
                     yield part
 
-    async def load_game(self, path: str) -> Optional[str]:
-        with open(path) as f:
+    def new_game(self, level_id: str) -> Optional[str]:
+        err = self._load_level(level_id)
+        if err:
+            return err
+        self.save_game()
+        return None
+
+    def load_game(self) -> Optional[str]:
+        with open(self.slot.file_name) as f:
             raw_data = f.read()
             data = GameDataBlock.model_validate_json(raw_data)
             if len(self.level_id) == 0:
                 return "No level is save game"
 
-            err = self.load_level(data.level)
+            err = self._load_level(data.level)
             if err:
                 return err
 
@@ -173,13 +200,13 @@ class Game:
 
         return None
 
-    def save_game(self, path: str) -> bool:
+    def save_game(self) -> bool:
         data = GameDataBlock(
             people=dict([(key, self.people[key].serialize()) for key in self.people]),
             items=dict([(key, self.items[key].serialize()) for key in self.items]),
             game_time=self.game_time.strftime("%Y-%m-%d %H:%M:%S"),
             level=self.level_id,
         )
-        with open(path, "w") as f:
+        with open(self.slot.file_name, "w") as f:
             f.write(data.model_dump_json())
-        return path == "TEMP"
+        return True

@@ -1,11 +1,10 @@
-from typing import Optional
-
 from textual.screen import Screen
 from textual.app import ComposeResult
 from textual.containers import Container, Vertical
 from textual.widgets import Button, Label
 
-from UI.dialogs import QuitScreen
+from UI.games import GamesScreen
+
 
 class MainMenu(Screen[int]):
     CSS = """
@@ -48,15 +47,10 @@ class MainMenu(Screen[int]):
                 yield Button("Solve A case!", id="play")
                 yield Button("Exit", id="exit")
 
-    
-
-    def on_button_pressed(self, event : Button.Pressed) -> None:
-        if event.button.id == 'play':
-            self.app.push_screen("game") # pyright: ignore[reportUnknownMemberType]
-        elif event.button.id == 'exit':
-            # TODO: just quit if no game is playing
-            def quit_callback(quit: Optional[bool]) -> None:
-                if quit:
-                    self.app.exit(0) # pyright: ignore[reportUnknownMemberType]
-
-            self.app.push_screen(QuitScreen(), quit_callback) # pyright: ignore[reportUnknownMemberType]
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "play":
+            self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
+                GamesScreen()
+            )
+        elif event.button.id == "exit":
+            self.app.exit(0)  # pyright: ignore[reportUnknownMemberType]

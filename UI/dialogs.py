@@ -1,10 +1,14 @@
 from textual.screen import ModalScreen
 from textual.app import ComposeResult
 from textual.containers import Container, Vertical, Grid
-from textual.widgets import Button, Label
+from textual.widgets import Button, Label, Input, Static
 
-class QuitScreen(ModalScreen[bool]):
-    CSS = """QuitScreen {
+from game.game import Settings
+from UI.base import AppBase
+
+
+class SettingsDialog(ModalScreen[bool]):
+    CSS = """SettingsDialog {
                 align: center middle;
             }
 
@@ -13,42 +17,55 @@ class QuitScreen(ModalScreen[bool]):
                 grid-gutter: 1 2;
                 grid-rows: 1fr 3;
                 padding: 0 1;
-                width: 60;
+                width: 40;
                 height: 11;
                 border: thick $background 80%;
                 background: $surface;
             }
 
-            #question {
-                column-span: 2;
+            #label {
                 height: 1fr;
                 width: 1fr;
                 content-align: center middle;
             }
 
-            Button {
+            Input {
                 width: 100%;
+            }
+
+            Button {
+                column-span: 2;
             }
     """
 
+    BINDINGS = [("escape", "back", "Back")]
 
     def compose(self) -> ComposeResult:
-        yield Grid(
-            Label("Are you sure you want to quit?", id="question"),
-            Button("Quit", variant="error", id="quit"),
-            Button("Cancel", variant="primary", id="cancel"),
-            id="dialog",
-        )
+        if isinstance(self.app, AppBase):  # type: ignore
+            with Grid(id="dialog"):
+                yield Label("Model:", id="label")
+                yield Input(self.app.settings.model, id="model_name")
+                yield Button("Apply")
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id == "quit":
+        if isinstance(self.app, AppBase):  # type: ignore
+            model = self.app.query_one(  # pyright: ignore[reportUnknownMemberType]
+                "#model_name", Input
+            )
+            if model:
+                self.app.settings.model = model.value
+            with open(self.app.settings_file, "w") as f:
+                f.write(Settings.model_dump_json(self.app.settings))
             self.dismiss(True)
-        else:
-            self.dismiss(False)
+        self.dismiss(False)
 
-class PauseScreen(ModalScreen[bool]):
+    def action_back(self) -> None:
+        self.dismiss(False)
+
+
+class PauseDialog(ModalScreen[bool]):
     CSS = """
-        PauseScreen {
+        PauseDialog {
             layout: vertical; 
         }
 
@@ -67,25 +84,41 @@ class PauseScreen(ModalScreen[bool]):
             width: 100%;
             margin-bottom: 1;
         }
+
+        Static {
+            width: 100%;
+            margin-bottom: 1;
+        }
     """
 
-    BINDINGS = [("escape", "pause", "Quit Application")]
+    BINDINGS = [("escape", "back", "Quit Application")]
+
+    def __init__(
+        self,
+        message: str | None,
+        name: str | None = None,
+        id: str | None = None,
+        classes: str | None = None,
+    ) -> None:
+        self.message = message
+        super().__init__(name, id, classes)
 
     def compose(self) -> ComposeResult:
-            with Container(id="menu-container"):
-                with Vertical():
-                    yield Button("Resume", id="resume")
-                    yield Button("Maun menu", id="main_menu")
+        with Container(id="menu-container"):
+            with Vertical():
+                if self.message:
+                    yield Static(self.message)
+                yield Button("Resume", id="resume")
+                yield Button("Maun menu", id="main_menu")
 
-    
-    def on_button_pressed(self, event : Button.Pressed) -> None:
+    def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "resume":
             self.dismiss(False)
         else:
             self.dismiss(True)
 
-    def action_pause(self) -> None:
+    def action_back(self) -> None:
         self.dismiss(False)
 
     def on_mount(self) -> None:
-            self.query_one("#resume").focus()
+        self.query_one("#resume").focus()

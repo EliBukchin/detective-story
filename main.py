@@ -1,43 +1,27 @@
+from pathlib import PurePath
+from typing import List
+
 from textual.app import App
-
-from pygame import mixer
-
-from UI.dialogs import PauseScreen, QuitScreen
+from textual.driver import Driver
+from UI.base import AppBase
 from UI.main_menu import MainMenu
-from UI.station import StationScreen
-from game.game import Game
 
 
-class TheApp(App[int]):
-    @staticmethod
-    def start_game() -> StationScreen:
-        mixer.init()
+class TheApp(App[int], AppBase):
 
-        game = Game("Detective")
-        if not game.load_level("case01"):
-            print("Failed to load level")
-            exit(-1)
-
-        audio = {
-            "type": mixer.Sound("data/audio/type.wav"),
-            "new_msg": mixer.Sound("data/audio/new_msg.wav"),
-        }
-
-        audio["type"].set_volume(0.2)
-        return StationScreen(game, audio)
-    
-    SCREENS = {
-        "main": MainMenu,
-        "game": start_game,
-        "quit": QuitScreen,
-        "pause": PauseScreen,
-    }
-
-
+    def __init__(
+        self,
+        driver_class: type[Driver] | None = None,
+        css_path: str | PurePath | List[str | PurePath] | None = None,
+        watch_css: bool = False,
+        ansi_color: bool | None = None,
+    ):
+        super().__init__(driver_class, css_path, watch_css, ansi_color)
+        AppBase.__init__(self)
 
     def on_mount(self) -> None:
         self.title = "Detective Story"
-        self.push_screen("main")
+        self.push_screen(MainMenu())
 
 
 if __name__ == "__main__":

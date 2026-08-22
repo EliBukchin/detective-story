@@ -3,8 +3,6 @@ from pydantic import BaseModel
 
 import ollama
 
-from game.config import ITEM_MODEL
-
 ITEM_PROMPT = """
 You are the inner voice of a detective, while inspecting an item, 
 respond with a description of an interaction or inspection of the object.
@@ -17,7 +15,13 @@ class ItemDataBlock(BaseModel):
 
 
 class Item:
-    def __init__(self, name: str, found_at: str, properties: str, world_knowledge: str):
+    def __init__(
+        self,
+        name: str,
+        found_at: str,
+        properties: str,
+        world_knowledge: str,
+    ):
         self.name = name
         self.found_at = found_at
         self.properties = properties
@@ -34,11 +38,11 @@ class Item:
             },
         ]
 
-    async def interact(self, statement: str) -> AsyncGenerator[str, None]:
+    async def interact(self, statement: str, model: str) -> AsyncGenerator[str, None]:
         self.messages.append({"role": "user", "content": statement})
         entire_msg = ""
         async for part in await ollama.AsyncClient().chat(  # type: ignore
-            model=ITEM_MODEL,
+            model=model,
             messages=self.messages,
             # think="medium",
             stream=True,
