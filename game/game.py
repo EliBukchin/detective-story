@@ -82,6 +82,7 @@ class Game:
         inter = Interactable("game", InteractableType.SYSTEM)
         for sub in self.event_subscribers:
             sub(inter, inter, GameEffect(GameEffectType.TIME, click_s, None))
+        self.last_frame_time = now
 
     def _load_level(self, level_id: str) -> Optional[str]:
         with open(f"data/{level_id}.yaml") as f:

@@ -24,6 +24,8 @@ class AppBase:
         self.audio = {
             "type": mixer.Sound("data/audio/type.wav"),
             "new_msg": mixer.Sound("data/audio/new_msg.wav"),
+            "theme": mixer.Sound("data/audio/theme.mp3"),
         }
 
-        self.audio["type"].set_volume(0.2)
+        self.audio["type"].set_volume(0.2)       
+        self.audio["theme"].play(-1) 
