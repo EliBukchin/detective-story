@@ -9,12 +9,12 @@
  - [ ] Game loop
    - [x] Add main menu
    - [x] save/load
-   - [ ] delete slot
+   - [x] delete slot
    - [ ] victory
    - [x] move mixer to app
      - [x] add music
      - [ ] make sfx better
-   - [ ] update on a separate thread
+   - [x] update on a separate thread
  - [x] restructure case to have detailed timelines for everybody
  - [ ] change items to have actions + effect predesigned, and change the prompt to be inner monologue
  - [ ] level genenerator, new game

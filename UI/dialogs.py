@@ -67,25 +67,26 @@ class PauseDialog(ModalScreen[bool]):
     CSS = """
         PauseDialog {
             layout: vertical; 
+            align: center middle;             
         }
 
         #menu-container {
-            height: 50%;
+            height: auto;
             width: 100%;
             align: center middle; 
         }
 
         #menu-container > Vertical {
-            width: 30; 
+            width: 50%; 
             height: auto;
         }
 
         Button {
-            width: 100%;
             margin-bottom: 1;
+            width: 50%; 
         }
 
-        Static {
+        #the_message {
             width: 100%;
             margin-bottom: 1;
         }
@@ -107,9 +108,9 @@ class PauseDialog(ModalScreen[bool]):
         with Container(id="menu-container"):
             with Vertical():
                 if self.message:
-                    yield Static(self.message)
-                yield Button("Resume", id="resume")
-                yield Button("Maun menu", id="main_menu")
+                    yield Static(self.message, id="the_message")
+            yield Button("Resume", id="resume")
+            yield Button("Maun menu", id="main_menu")
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "resume":
@@ -122,3 +123,56 @@ class PauseDialog(ModalScreen[bool]):
 
     def on_mount(self) -> None:
         self.query_one("#resume").focus()
+
+
+class ErrorDialog(ModalScreen[None]):
+    CSS = """
+        ErrorDialog {
+            align: center middle;
+            background: rgba(0, 0, 0, 0.5); /* Dims the application behind the dialog */
+        }
+
+        #dialog {
+            grid-size: 1;
+            grid-rows: 2fr 1fr;
+            padding: 1 2;
+            background: $surface;
+            border: thick $error;
+            width: 50;
+            height: 15;
+        }
+
+        #title {
+            content-align: center middle;
+            text-align: center;
+            width: 100%;
+        }
+
+        #details {
+            content-align: center middle;
+            text-align: center;
+            width: 100%;
+            color: grey;
+        }
+
+        #close {
+            width: 100%;
+        }
+    """
+
+    def __init__(self, title: str, details: str) -> None:
+        super().__init__()
+        self.title = title
+        self.details = details
+
+    def compose(self) -> ComposeResult:
+        yield Grid(
+            Label(f"⚠️ Error: {self.title}", id="title"),
+            Label(self.details, id="details"),
+            Button("OK", variant="error", id="close"),
+            id="dialog",
+        )
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "close":
+            self.dismiss()

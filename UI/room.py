@@ -72,7 +72,7 @@ class InterrogationRoomScreen(Screen[int]):
             q = "\n" + q
         chat.update(content + q)
 
-        prefix = f"[bold red]{self.game.people[self.char_key].name}[/bold red] "
+        prefix = f"\n[bold red]{self.game.people[self.char_key].name}[/bold red] "
         async for part in self.game.interact(question):
             chat.update(chat.content.__str__() + prefix + part)
             chat.scroll_end()
@@ -101,5 +101,5 @@ class InterrogationRoomScreen(Screen[int]):
     def _render_chat(self) -> str:
         result = ""
         for msg in self.game.people[self.char_key].chat_history:
-            result += f"[bold red]{msg[0]}:[/bold red] {msg[1]}"
-        return result
+            result += f"\n[bold red]{msg[0]}:[/bold red] {msg[1]}"
+        return result[1:]

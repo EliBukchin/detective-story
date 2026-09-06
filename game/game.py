@@ -61,27 +61,28 @@ class Game:
         if handler in self.event_subscribers:
             self.event_subscribers.remove(handler)
 
-    def update(self):
+    def update(self, paused: bool = False):
         now = monotonic()
-        seconds = int((now - self.last_frame_time) * GAME_SEC_PER_REAL_SEC)
-        self.game_time += timedelta(seconds=seconds)
-        for key, ch in self.people.items():
-            src = Interactable(key, InteractableType.PERSON)
-            for e in ch.update(self.game_time):
-                for target in e.effects:
-                    if (
-                        target.type == InteractableType.PERSON
-                        and target.key in self.people
-                    ):
-                        self.people[target.key].add_event(src, e.effects[target])
-                    for sub in self.event_subscribers:
-                        sub(src, target, e.effects[target])
-                e.fired = True
+        if not paused:
+            seconds = int((now - self.last_frame_time) * GAME_SEC_PER_REAL_SEC)
+            self.game_time += timedelta(seconds=seconds)
+            for key, ch in self.people.items():
+                src = Interactable(key, InteractableType.PERSON)
+                for e in ch.update(self.game_time):
+                    for target in e.effects:
+                        if (
+                            target.type == InteractableType.PERSON
+                            and target.key in self.people
+                        ):
+                            self.people[target.key].add_event(src, e.effects[target])
+                        for sub in self.event_subscribers:
+                            sub(src, target, e.effects[target])
+                    e.fired = True
 
-        click_s = self.game_time.strftime("%a, %b %d ,%H:%M")
-        inter = Interactable("game", InteractableType.SYSTEM)
-        for sub in self.event_subscribers:
-            sub(inter, inter, GameEffect(GameEffectType.TIME, click_s, None))
+            click_s = self.game_time.strftime("%a, %b %d ,%H:%M")
+            inter = Interactable("game", InteractableType.SYSTEM)
+            for sub in self.event_subscribers:
+                sub(inter, inter, GameEffect(GameEffectType.TIME, click_s, None))
         self.last_frame_time = now
 
     def _load_level(self, level_id: str) -> Optional[str]:
@@ -176,7 +177,7 @@ class Game:
         with open(self.slot.file_name) as f:
             raw_data = f.read()
             data = GameDataBlock.model_validate_json(raw_data)
-            if len(self.level_id) == 0:
+            if len(data.level) == 0:
                 return "No level is save game"
 
             err = self._load_level(data.level)

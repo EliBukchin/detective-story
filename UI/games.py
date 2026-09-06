@@ -2,9 +2,10 @@ import os
 
 from textual.screen import Screen
 from textual.app import ComposeResult
-from textual.containers import ItemGrid, VerticalScroll
+from textual.containers import ItemGrid, Vertical, VerticalScroll
 from textual.widgets import Button
 
+from UI.dialogs import ErrorDialog
 from UI.station import StationScreen
 from game.game import Game, SavedGame, SavedGamesBlock
 from UI.base import AppBase
@@ -20,9 +21,15 @@ class GamesScreen(Screen[int]):
         grid-rows: 1fr;
     }
 
-    #slots > Button {
+    .slot {
         width: 100%;
+        height: 90%;
         margin: 1;
+    }
+
+    .erase {
+        min-width: 1;
+        padding:1;
     }
 
     """
@@ -61,15 +68,20 @@ class GamesScreen(Screen[int]):
                     if slot:
                         name = slot.name
                     if slot_id < NUM_SLOTS:
-                        yield Button(name, id=f"slot_{slot_id}")
+                        with Vertical():
+                            with Button(name, id=f"slot_{slot_id}", classes="slot"):
+                                if slot:
+                                    yield Button("🗑️", id=f"delete_{slot_id}", variant="error", compact=True, classes='erase')
 
     def action_back(self) -> None:
         self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id:
+            the_type = event.button.id.split("_")[0].strip()            
             slot_id = int(event.button.id.split("_")[-1])
             slot = self.games.slots[slot_id]
+            game : Game | None = None
             if slot is None:
                 # new Game
                 slot = SavedGame(
@@ -85,11 +97,19 @@ class GamesScreen(Screen[int]):
                 with open(self.save_slot_file, "w") as f:
                     f.write(self.games.model_dump_json())
             else:
-                game = Game(slot, self.settings)
-                err = game.load_game()
-                if err:
-                    # TODO: show error: err
-                    return
+                if the_type == 'delete':
+                    if slot and slot.file_name:
+                        os.remove(slot.file_name)
+                    self.games.slots[slot_id] = None
+                    with open(self.save_slot_file, "w") as f:
+                        f.write(self.games.model_dump_json())
+                else:
+                    game = Game(slot, self.settings)
+                    err = game.load_game()
+                    if err:
+                        self.app.push_screen(ErrorDialog("Failed to load savegame", err))   # type: ignore
+                        return
 
             self.refresh(recompose=True)
-            self.app.push_screen(StationScreen(game))  # type: ignore
+            if game:
+                self.app.push_screen(StationScreen(game))  # type: ignore

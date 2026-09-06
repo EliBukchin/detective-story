@@ -58,11 +58,12 @@ class StationScreen(Screen[int]):
         self.game = game
         self.items = self.game.get_items()
         self.audio = self.app.audio
+        self.paused = False
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
             yield Static("Interrigation Rooms", id="header-area")
-            yield Static("22:00", id="clock")
+            yield Static(self.game.game_time.strftime("%a, %b %d ,%H:%M"), id="clock")
         with VerticalScroll():
             with ItemGrid(id="rooms"):
                 for ch in self.game.people:
@@ -74,6 +75,7 @@ class StationScreen(Screen[int]):
     def on_mount(self) -> None:
         self.game.subscribe_to_events(self.event_handler)
         self.update_clock = self.set_interval(0.1, self.update)
+        self.action_pause()
 
     def on_unmount(self) -> None:
         self.game.unsubscribe_from_events(self.event_handler)
@@ -81,9 +83,13 @@ class StationScreen(Screen[int]):
     def action_pause(self) -> None:
         def pause_callback(quit: Optional[bool]) -> None:
             if quit:
+                self.game.save_game()
                 self.update_clock.stop()
                 self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
-
+            else:
+                self.paused = False
+                
+        self.paused = True
         self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
             PauseDialog(message=self.game.introduction), pause_callback
         )
@@ -92,12 +98,13 @@ class StationScreen(Screen[int]):
         ch = event.button.id
         if ch in self.game.people:
             event.button.remove_class("highlighted")
+            self.game.speak_to(ch)
             self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
                 InterrogationRoomScreen(self.game, ch, self.audio)
             )
 
     async def update(self):
-        self.game.update()
+        self.game.update(self.paused)
 
     def event_handler(
         self, src: Interactable, target: Interactable, effect: GameEffect
