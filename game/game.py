@@ -8,8 +8,12 @@ from game.character import Character, CharacterDataBlock
 from game.item import Item, ItemDataBlock
 
 import yaml
+import ollama
 
 GAME_SEC_PER_REAL_SEC = 20
+
+JUDGE_PROMT = """You evaluate a detective's accusation. you have the correct solution. respond with a short explenation to the accusation to indicate if it is correct or not and elaborate id needed. use the provided solution as a reference, do not mention it in the resopnse.
+"""
 
 
 class SavedGame(BaseModel):
@@ -30,6 +34,11 @@ class GameDataBlock(BaseModel):
     items: dict[str, ItemDataBlock]
     game_time: str
     level: str
+
+
+class Judgement(BaseModel):
+    reasoning: str
+    is_correct: bool
 
 
 class Game:
@@ -212,3 +221,33 @@ class Game:
         with open(self.slot.file_name, "w") as f:
             f.write(data.model_dump_json())
         return True
+
+    def judge_solution(self, solution: str) -> Judgement:
+        timelines = "\n\n".join([f"* {ch.name}\n { '\n'.join([
+                f'  - Event at{e.time.strftime("%H:%M")}: {e.action}'
+                for e in ch.timeline
+            ]) }" for ch in self.people.values()])
+        response = ollama.chat(  # type: ignore
+            model=self.settings.model,
+            messages=[
+                {"role": "system", "content": JUDGE_PROMT},
+                {
+                    "role": "system",
+                    "content": f"This is the correct solution : {self.solution}",
+                },
+                {
+                    "role": "system",
+                    "content": f"This is the timeline of each character :\n{timelines}",
+                },
+                {
+                    "role": "user",
+                    "content": solution,
+                },
+            ],
+            think="high",
+            keep_alive="30m",
+            format=Judgement.model_json_schema(),
+            options={"temperature": 0},
+        )
+
+        return Judgement.model_validate_json(response["message"]["content"])

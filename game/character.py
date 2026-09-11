@@ -75,21 +75,23 @@ class Character:
                 }
             )
 
-        timeline = [
-            TimelineItem(
-                datetime.strptime(e["time"], "%Y-%m-%d %H:%M"),
-                e["action"],
-                e["thought"],
-            )
-            for e in data.get("timeline", [])
-        ]
-        timeline = sorted(timeline, key=lambda x: x.time)
-        for e in timeline:
+        self.timeline = sorted(
+            [
+                TimelineItem(
+                    datetime.strptime(e["time"], "%Y-%m-%d %H:%M"),
+                    e["action"],
+                    e["thought"],
+                )
+                for e in data.get("timeline", [])
+            ],
+            key=lambda x: x.time,
+        )
+        for e in self.timeline:
             if e.time <= initial_time:
                 self.messages.append(
                     {
                         "role": "system",
-                        "content": f"Event at{e.time}: {e.action} (Thoughts: {e.thought})",
+                        "content": f"Event at{e.time.strftime('%H:%M')}: {e.action} (Thoughts: {e.thought})",
                     }
                 )
             else:
@@ -142,6 +144,7 @@ class Character:
             # think="medium",
             stream=True,
             keep_alive="30m",
+            options={"temperature": 0.2},
         ):
             m = part["message"]["content"]
             if len(m) > 0:

@@ -71,17 +71,23 @@ class GamesScreen(Screen[int]):
                         with Vertical():
                             with Button(name, id=f"slot_{slot_id}", classes="slot"):
                                 if slot:
-                                    yield Button("🗑️", id=f"delete_{slot_id}", variant="error", compact=True, classes='erase')
+                                    yield Button(
+                                        "🗑️",
+                                        id=f"delete_{slot_id}",
+                                        variant="error",
+                                        compact=True,
+                                        classes="erase",
+                                    )
 
     def action_back(self) -> None:
         self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id:
-            the_type = event.button.id.split("_")[0].strip()            
+            the_type = event.button.id.split("_")[0].strip()
             slot_id = int(event.button.id.split("_")[-1])
             slot = self.games.slots[slot_id]
-            game : Game | None = None
+            game: Game | None = None
             if slot is None:
                 # new Game
                 slot = SavedGame(
@@ -97,7 +103,7 @@ class GamesScreen(Screen[int]):
                 with open(self.save_slot_file, "w") as f:
                     f.write(self.games.model_dump_json())
             else:
-                if the_type == 'delete':
+                if the_type == "delete":
                     if slot and slot.file_name:
                         os.remove(slot.file_name)
                     self.games.slots[slot_id] = None
@@ -107,7 +113,7 @@ class GamesScreen(Screen[int]):
                     game = Game(slot, self.settings)
                     err = game.load_game()
                     if err:
-                        self.app.push_screen(ErrorDialog("Failed to load savegame", err))   # type: ignore
+                        self.app.push_screen(ErrorDialog("Failed to load savegame", err))  # type: ignore
                         return
 
             self.refresh(recompose=True)

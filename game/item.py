@@ -47,6 +47,7 @@ class Item:
             # think="medium",
             stream=True,
             keep_alive="30m",
+            options={"temperature": 0.2},
         ):
             m = part["message"]["content"]
             if len(m) > 0:

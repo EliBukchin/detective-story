@@ -1,7 +1,7 @@
 from textual.screen import ModalScreen
 from textual.app import ComposeResult
-from textual.containers import Container, Vertical, Grid
-from textual.widgets import Button, Label, Input, Static
+from textual.containers import Container, Horizontal, Vertical, Grid
+from textual.widgets import Button, Label, Input, Static, TextArea
 
 from game.game import Settings
 from UI.base import AppBase
@@ -129,7 +129,7 @@ class ErrorDialog(ModalScreen[None]):
     CSS = """
         ErrorDialog {
             align: center middle;
-            background: rgba(0, 0, 0, 0.5); /* Dims the application behind the dialog */
+            background: rgba(0, 0, 0, 0.5);
         }
 
         #dialog {
@@ -176,3 +176,128 @@ class ErrorDialog(ModalScreen[None]):
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "close":
             self.dismiss()
+
+
+class AccuseDialog(ModalScreen[str]):
+    CSS = """
+        AccuseDialog {
+            align: center middle;
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        #dialog {
+            padding: 1 2;
+            background: $surface;
+            border: thick $error;
+            width: 50;
+            height: 15;
+        }
+
+        #title {
+            content-align: center middle;
+            text-align: center;
+            width: 100%;
+        }
+
+        #accusation {
+            width: 100%;
+            height:1fr;
+        }
+
+        #buttons {
+            height: auto;
+            margin-top: 1;
+            align-horizontal: right; /* Keeps buttons cleanly aligned */
+        }
+    """
+
+    BINDINGS = [("escape", "back", "Back")]
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="dialog"):
+            yield Label(f"I know who did it!", id="title")
+            yield TextArea(placeholder="Explain yourself", id="accusation")
+            with Horizontal(id="buttons"):
+                yield Button("Back", id="back")
+                yield Button("Accuse", variant="error", id="accuse")
+
+    def on_mount(self):
+        self.query_one("#accusation").focus()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "accuse":
+            inp = self.query_one("#accusation", TextArea)
+            self.dismiss(inp.text)
+        self.dismiss(None)
+
+    def action_back(self) -> None:
+        self.dismiss(None)
+
+
+class EndgameDialog(ModalScreen[bool]):
+    CSS = """
+        EndgameDialog {
+            layout: vertical; 
+            align: center middle;             
+        }
+
+        #menu-container {
+            height: auto;
+            width: 100%;
+            align: center middle; 
+            border: red;
+        }
+
+        #menu-container > Vertical {
+            width: 50%; 
+            height: auto;
+        }
+
+        Button {
+            margin-bottom: 1;
+            width: 50%; 
+        }
+
+        #the_message {
+            width: 100%;
+            margin-bottom: 1;
+        }
+    """
+
+    BINDINGS = [("escape", "back", "Quit Application")]
+
+    def __init__(
+        self,
+        message: str | None,
+        success: bool,
+        name: str | None = None,
+        id: str | None = None,
+        classes: str | None = None,
+    ) -> None:
+        self.message = message
+        self.success = success
+        super().__init__(name, id, classes)
+
+    def compose(self) -> ComposeResult:
+        classes: str | None = None
+        if self.success:
+            classes = "sucsess"
+        with Container(id="menu-container", classes=classes):
+            with Vertical():
+                if self.message:
+                    yield Static(self.message, id="the_message")
+            yield Button("To Maun menu", id="main_menu")
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        self.dismiss(False)
+
+    def action_back(self) -> None:
+        self.dismiss(False)
+
+    def on_mount(self) -> None:
+        self.query_one("#main_menu").focus()
+        if self.success:
+            self.query_one("#menu-container", Container).styles.border = (
+                "solid",
+                "green",
+            )

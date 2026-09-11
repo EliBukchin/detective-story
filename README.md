@@ -10,14 +10,16 @@
    - [x] Add main menu
    - [x] save/load
    - [x] delete slot
-   - [ ] victory
+   - [x] victory
+   - [x] lose condition
    - [x] move mixer to app
      - [x] add music
-     - [ ] make sfx better
    - [x] update on a separate thread
  - [x] restructure case to have detailed timelines for everybody
+ - [ ] make sfx better
  - [ ] change items to have actions + effect predesigned, and change the prompt to be inner monologue
  - [ ] level genenerator, new game
+ - [ ] arrow focus
 
 
 

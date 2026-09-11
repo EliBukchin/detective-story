@@ -5,7 +5,7 @@ from textual.app import ComposeResult
 from textual.containers import Container, ItemGrid, VerticalScroll
 from textual.widgets import Button, Static
 
-from UI.dialogs import PauseDialog
+from UI.dialogs import AccuseDialog, EndgameDialog, PauseDialog
 from UI.room import InterrogationRoomScreen
 from game.game import Game
 from game.types import GameEffect, GameEffectType, Interactable
@@ -16,8 +16,8 @@ class StationScreen(Screen[int]):
     CSS = """
     #top-container {
         layout: grid;
-        grid-size: 2 1;
-        grid-columns: 3fr 1fr;
+        grid-size: 3 1;
+        grid-columns: 1fr 2fr 1fr;
         height: 3;
     }
     #header-area { height: 3; content-align: center middle; }
@@ -62,19 +62,23 @@ class StationScreen(Screen[int]):
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
+            yield Button("I know who did it!", id="accuse", variant="error")
             yield Static("Interrigation Rooms", id="header-area")
             yield Static(self.game.game_time.strftime("%a, %b %d ,%H:%M"), id="clock")
         with VerticalScroll():
             with ItemGrid(id="rooms"):
                 for ch in self.game.people:
-                    classes = None
+                    classes = "interrogation_room"
                     if self.game.people[ch].has_unread:
-                        classes = "highlighted"
+                        classes = "interrogation_room,highlighted"
                     yield Button(self.game.people[ch].name, id=ch, classes=classes)
 
     def on_mount(self) -> None:
         self.game.subscribe_to_events(self.event_handler)
         self.update_clock = self.set_interval(0.1, self.update)
+        room = self.query_one(".interrogation_room", Button)
+        if room:
+            room.focus()
         self.action_pause()
 
     def on_unmount(self) -> None:
@@ -88,19 +92,35 @@ class StationScreen(Screen[int]):
                 self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
             else:
                 self.paused = False
-                
+
         self.paused = True
         self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
             PauseDialog(message=self.game.introduction), pause_callback
         )
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
-        ch = event.button.id
-        if ch in self.game.people:
-            event.button.remove_class("highlighted")
-            self.game.speak_to(ch)
+        key = event.button.id
+        if key == "accuse":
+
+            def on_accuse(accusation: str | None):
+                def judgement_callback(_: bool | None):
+                    self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
+
+                if accusation:
+                    judgement = self.game.judge_solution(accusation)
+                    self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
+                        EndgameDialog(judgement.reasoning, judgement.is_correct),
+                        judgement_callback,
+                    )
+
             self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
-                InterrogationRoomScreen(self.game, ch, self.audio)
+                AccuseDialog(), on_accuse
+            )
+        elif key in self.game.people:
+            event.button.remove_class("highlighted")
+            self.game.speak_to(key)
+            self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
+                InterrogationRoomScreen(self.game, key, self.audio)
             )
 
     async def update(self):
