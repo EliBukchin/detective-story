@@ -6,7 +6,7 @@
  - [x] add new message visuals
  - [x] Add items and forensics
  - [x] Change people lists to grids
- - [ ] Game loop
+ - [x] Game loop
    - [x] Add main menu
    - [x] save/load
    - [x] delete slot
@@ -20,6 +20,7 @@
  - [ ] change items to have actions + effect predesigned, and change the prompt to be inner monologue
  - [ ] level genenerator, new game
  - [ ] arrow focus
+ - [ ] progress data
 
 
 
