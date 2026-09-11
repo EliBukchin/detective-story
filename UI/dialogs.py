@@ -1,3 +1,4 @@
+from textual import events
 from textual.screen import ModalScreen
 from textual.app import ComposeResult
 from textual.containers import Container, Horizontal, Vertical, Grid
@@ -46,6 +47,14 @@ class SettingsDialog(ModalScreen[bool]):
                 yield Label("Model:", id="label")
                 yield Input(self.app.settings.model, id="model_name")
                 yield Button("Apply")
+
+    def on_key(self, event: events.Key) -> None:
+        if event.key == "down":
+            self.screen.focus_next()
+            event.prevent_default()
+        elif event.key == "up":
+            self.screen.focus_previous()
+            event.prevent_default()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if isinstance(self.app, AppBase):  # type: ignore
@@ -111,6 +120,14 @@ class PauseDialog(ModalScreen[bool]):
                     yield Static(self.message, id="the_message")
             yield Button("Resume", id="resume")
             yield Button("Maun menu", id="main_menu")
+
+    def on_key(self, event: events.Key) -> None:
+        if event.key == "down":
+            self.screen.focus_next()
+            event.prevent_default()
+        elif event.key == "up":
+            self.screen.focus_previous()
+            event.prevent_default()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "resume":
@@ -220,6 +237,14 @@ class AccuseDialog(ModalScreen[str]):
             with Horizontal(id="buttons"):
                 yield Button("Back", id="back")
                 yield Button("Accuse", variant="error", id="accuse")
+
+    def on_key(self, event: events.Key) -> None:
+            if event.key == "right":
+                self.screen.focus_next()
+                event.prevent_default()
+            elif event.key == "left":
+                self.screen.focus_previous()
+                event.prevent_default()
 
     def on_mount(self):
         self.query_one("#accusation").focus()

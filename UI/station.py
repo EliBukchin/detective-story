@@ -1,5 +1,7 @@
-from typing import Optional
+import math
+from typing import Optional, Tuple
 
+from textual import events
 from textual.screen import Screen
 from textual.app import ComposeResult
 from textual.containers import Container, ItemGrid, VerticalScroll
@@ -59,6 +61,8 @@ class StationScreen(Screen[int]):
         self.items = self.game.get_items()
         self.audio = self.app.audio
         self.paused = False
+        self.cur_focus: Tuple[int, int] = (0, 0)
+        self.max_y = math.floor(len(self.game.people) / 4)
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
@@ -73,10 +77,34 @@ class StationScreen(Screen[int]):
                         classes = "interrogation_room,highlighted"
                     yield Button(self.game.people[ch].name, id=ch, classes=classes)
 
+    def on_key(self, event: events.Key) -> None:
+        x = self.cur_focus[0]
+        y = self.cur_focus[1]
+
+        if event.key == "right":
+            x = (x + 1) % 4
+        elif event.key == "left":
+            x = (x - 1) % 4
+        elif event.key == "down":
+            y = min(self.max_y - 1, y + 1)
+        elif event.key == "up":
+            y = max(-1, y - 1)
+
+        focus_id = "accuse"
+        if y != -1:
+            index = y * 4 + x
+            index = max(min(index, len(self.game.people.keys()) - 1), 0)
+            focus_id = list(self.game.people.keys())[index]
+
+        to_focus = self.query_one(f"#{focus_id}", Button)
+        to_focus.focus()
+        event.prevent_default()
+        self.cur_focus = (x, y)
+
     def on_mount(self) -> None:
         self.game.subscribe_to_events(self.event_handler)
         self.update_clock = self.set_interval(0.1, self.update)
-        room = self.query_one(".interrogation_room", Button)
+        room = self.query_one(f"#{list(self.game.people.keys())[0]}", Button)
         if room:
             room.focus()
         self.action_pause()

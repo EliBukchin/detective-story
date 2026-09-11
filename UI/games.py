@@ -1,5 +1,6 @@
 import os
 
+from textual import events
 from textual.screen import Screen
 from textual.app import ComposeResult
 from textual.containers import ItemGrid, Vertical, VerticalScroll
@@ -78,6 +79,26 @@ class GamesScreen(Screen[int]):
                                         compact=True,
                                         classes="erase",
                                     )
+
+    def on_key(self, event: events.Key) -> None:
+        if event.key == "right":
+            self.screen.focus_next()
+            while (
+                not self.focused
+                or not self.focused.id
+                or not self.focused.id.startswith("slot_")
+            ):
+                self.screen.focus_next()
+            event.prevent_default()
+        elif event.key == "left":
+            self.screen.focus_previous()
+            while (
+                not self.focused
+                or not self.focused.id
+                or not self.focused.id.startswith("slot_")
+            ):
+                self.screen.focus_previous()
+            event.prevent_default()
 
     def action_back(self) -> None:
         self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]

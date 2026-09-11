@@ -19,7 +19,7 @@
  - [ ] make sfx better
  - [ ] change items to have actions + effect predesigned, and change the prompt to be inner monologue
  - [ ] level genenerator, new game
- - [ ] arrow focus
+ - [x] arrow focus
  - [ ] progress data
 
 

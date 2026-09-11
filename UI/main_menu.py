@@ -1,3 +1,4 @@
+from textual import events
 from textual.screen import Screen
 from textual.app import ComposeResult
 from textual.containers import Container, Vertical
@@ -46,6 +47,14 @@ class MainMenu(Screen[int]):
             with Vertical():
                 yield Button("Solve A case!", id="play")
                 yield Button("Exit", id="exit")
+
+    def on_key(self, event: events.Key) -> None:
+        if event.key == "down":
+            self.screen.focus_next()
+            event.prevent_default()
+        elif event.key == "up":
+            self.screen.focus_previous()
+            event.prevent_default()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "play":
