@@ -26,6 +26,14 @@ class StationScreen(Screen[int]):
     #clock { height: 3; content-align: center middle;  border: round lightblue; }
 
     #rooms {
+        layout: grid;
+        grid-size: 2 1;
+        grid-columns: 15fr 1fr;
+        content-align: center middle;
+        align: center middle;
+    }
+
+    #interrogation_rooms {
         grid-size: 4;
         grid-columns: 1fr 1fr 1fr 1fr;
         grid-rows: 1fr;
@@ -35,8 +43,14 @@ class StationScreen(Screen[int]):
         color: $primary;
     }
 
-    #rooms > Button {
+    #interrogation_rooms > Button {
         width: 100%;
+        margin: 1;
+    }
+
+    #evidence_room {
+        height: 100%;
+        align: center middle;
         margin: 1;
     }
 
@@ -69,22 +83,24 @@ class StationScreen(Screen[int]):
             yield Button("I know who did it!", id="accuse", variant="error")
             yield Static("Interrigation Rooms", id="header-area")
             yield Static(self.game.game_time.strftime("%a, %b %d ,%H:%M"), id="clock")
-        with VerticalScroll():
-            with ItemGrid(id="rooms"):
-                for ch in self.game.people:
-                    classes = "interrogation_room"
-                    if self.game.people[ch].has_unread:
-                        classes = "interrogation_room,highlighted"
-                    yield Button(self.game.people[ch].name, id=ch, classes=classes)
+        with Container(id="rooms"):
+            with VerticalScroll():
+                with ItemGrid(id="interrogation_rooms"):
+                    for ch in self.game.people:
+                        classes = "interrogation_room"
+                        if self.game.people[ch].has_unread:
+                            classes = "interrogation_room,highlighted"
+                        yield Button(self.game.people[ch].name, id=ch, classes=classes)
+            yield Button("\n".join("Evidence"), id="evidence_room")
 
     def on_key(self, event: events.Key) -> None:
         x = self.cur_focus[0]
         y = self.cur_focus[1]
 
         if event.key == "right":
-            x = (x + 1) % 4
+            x = min(x + 1, 4)
         elif event.key == "left":
-            x = (x - 1) % 4
+            x = max(0, x - 1)
         elif event.key == "down":
             y = min(self.max_y - 1, y + 1)
         elif event.key == "up":
@@ -92,9 +108,12 @@ class StationScreen(Screen[int]):
 
         focus_id = "accuse"
         if y != -1:
-            index = y * 4 + x
-            index = max(min(index, len(self.game.people.keys()) - 1), 0)
-            focus_id = list(self.game.people.keys())[index]
+            if x == 4:
+                focus_id = "evidence_room"
+            else:
+                index = y * 4 + x
+                index = max(min(index, len(self.game.people.keys()) - 1), 0)
+                focus_id = list(self.game.people.keys())[index]
 
         to_focus = self.query_one(f"#{focus_id}", Button)
         to_focus.focus()

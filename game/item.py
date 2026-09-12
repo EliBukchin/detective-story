@@ -34,7 +34,7 @@ class Item:
             },
             {
                 "role": "system",
-                "content": f"This is a small description on the object:\n- name: {name}\n- description: {properties}",
+                "content": f"This is a small description on the object:\n- name: {name}\n- found at: {found_at}\n- description: {properties}",
             },
         ]
 

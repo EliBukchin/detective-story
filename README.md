@@ -16,11 +16,11 @@
      - [x] add music
    - [x] update on a separate thread
  - [x] restructure case to have detailed timelines for everybody
- - [ ] make sfx better
- - [ ] change items to have actions + effect predesigned, and change the prompt to be inner monologue
- - [ ] level genenerator, new game
  - [x] arrow focus
+ - [ ] change items to have actions + effect predesigned, and change the prompt to be inner monologue
  - [ ] progress data
+ - [ ] level genenerator, new game
+ - [ ] make sfx better
 
 
 
