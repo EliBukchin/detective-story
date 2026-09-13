@@ -1,10 +1,11 @@
 from dataclasses import dataclass
-from typing import Any, AsyncGenerator, Dict, List, Optional
+from typing import AsyncGenerator, Dict, List, Optional
 from datetime import datetime
 import ollama
 
 from pydantic import BaseModel
 
+from game.level import CharacterModel
 from game.types import (
     EVENT_COLOR,
     ME_COLOR,
@@ -43,11 +44,11 @@ class Character:
         general_knowledge: str,
         character_names: Dict[str, str],
         initial_time: datetime,
-        data: Any,
+        data: CharacterModel,
     ):
-        self.name = data["name"]
+        self.name = data.name
         self.key = key
-        self.description = data["description"]
+        self.description = data.description
         self.general_knowledge = general_knowledge
         self.events: List[GameEvent] = []
         self.chat_history: List[tuple[str, str, str]] = []
@@ -67,26 +68,26 @@ class Character:
         self.messages.append(
             {
                 "role": "system",
-                "content": f"This is your inner voice: {data['inner_voice']}",
+                "content": f"This is your inner voice: {data.inner_voice}",
             }
         )
 
-        if "relationships" in data:
+        if data.relationships is not None:
             self.messages.append(
                 {
                     "role": "system",
-                    "content": f"These are your relationships with other people:\n{'\n'.join([ f"- {character_names[k]}: {r['known_facts']} (Thoughts: { r['attitude']})" for k,r in data.get("relationships", {}).items() ])}",
+                    "content": f"These are your relationships with other people:\n{'\n'.join([ f"- {character_names[k]}: {r.known_facts} (Thoughts: { r.attitude})" for k,r in data.relationships.items() ])}",
                 }
             )
 
         self.timeline = sorted(
             [
                 TimelineItem(
-                    datetime.strptime(e["time"], "%Y-%m-%d %H:%M"),
-                    e["action"],
-                    e["thought"],
+                    datetime.strptime(e.time, "%Y-%m-%d %H:%M"),
+                    e.action,
+                    e.thought,
                 )
-                for e in data.get("timeline", [])
+                for e in data.timeline
             ],
             key=lambda x: x.time,
         )
@@ -113,9 +114,9 @@ class Character:
                     )
                 )
 
-        if "events" in data:
-            for event in data["events"]:
-                event_time = datetime.strptime(event["time"], "%Y-%m-%d %H:%M")
+        if data.events:
+            for event in data.events:
+                event_time = datetime.strptime(event.time, "%Y-%m-%d %H:%M")
                 src = Interactable(key, InteractableType.PERSON)
                 self.events.append(
                     GameEvent(
@@ -127,11 +128,11 @@ class Character:
                                     Interactable(dst, InteractableType.PERSON),
                                     GameEffect(
                                         GameEffectType.NEW_INFO,
-                                        ev["content"],
-                                        ev.get("entry", None),
+                                        ev.content,
+                                        ev.entry,
                                     ),
                                 )
-                                for dst, ev in event["effects"].items()
+                                for dst, ev in event.effects.items()
                             ]
                         ),
                     )

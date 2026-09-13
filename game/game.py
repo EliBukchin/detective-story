@@ -3,11 +3,11 @@ from time import monotonic
 from datetime import datetime, timedelta
 from typing import AsyncGenerator, Callable, Dict, List, Optional
 from pydantic import BaseModel
+from game.level import CaseModel
 from game.types import GameEffect, GameEffectType, InteractableType, Interactable
 from game.character import Character, CharacterDataBlock
 from game.item import Item, ItemDataBlock
 
-import json
 import ollama
 
 GAME_SEC_PER_REAL_SEC = 20
@@ -96,22 +96,23 @@ class Game:
 
     def _load_level(self, level_id: str) -> Optional[str]:
         with open(f"data/{level_id}.json") as f:
-            level_data = json.load(f)
+            data = f.read()
+            level_data = CaseModel.model_validate_json(data)
 
-        self.general_knowledge: str = level_data["general"]["knowledge"]
-        self.solution: str = level_data["general"]["solution"]
+        self.general_knowledge: str = level_data.general.knowledge
+        self.solution: str = level_data.general.solution
 
         self.level_start_time = datetime.strptime(
-            level_data["general"]["start_time"], "%Y-%m-%d %H:%M"
+            level_data.general.start_time, "%Y-%m-%d %H:%M"
         )
         self.game_time = self.level_start_time
 
         names: Dict[str, str] = {}
-        for key, ch in level_data["characters"].items():
-            names[key] = ch["name"]
+        for key, ch in level_data.characters.items():
+            names[key] = ch.name
 
         self.people = {}
-        for key, ch in level_data["characters"].items():
+        for key, ch in level_data.characters.items():
             self.people[key] = Character(
                 key,
                 self.general_knowledge,
@@ -120,19 +121,19 @@ class Game:
                 ch,
             )
 
-        for key, item in level_data["items"].items():
+        for key, item in level_data.items.items():
             try:
                 self.items[key] = Item(
-                    item["name"],
-                    item["found_at"],
-                    item["properties"],
+                    item.name,
+                    item.found_at,
+                    item.properties,
                     self.general_knowledge + "\n" + self.solution,
                 )
             except:
                 return f"Failed to Load item: {key}"
 
         self.talking_to = None
-        self.introduction = level_data["general"]["introduction"]
+        self.introduction = level_data.general.introduction
         self.level_id = level_id
 
         return None
