@@ -1,4 +1,4 @@
-from typing import AsyncGenerator, Optional
+from typing import AsyncGenerator, List, Optional
 from pydantic import BaseModel
 
 import ollama
@@ -12,6 +12,7 @@ you may 'fill in the gaps' but be persistant and make sure the fabricated detail
 
 class ItemDataBlock(BaseModel):
     messages: list[dict[str, str]]
+    history: List[tuple[str, str]]
 
 
 class Item:
@@ -26,6 +27,7 @@ class Item:
         self.found_at = found_at
         self.properties = properties
         self.world_knowledge = world_knowledge
+        self.chat_history: List[tuple[str, str]] = []
         self.messages = [
             {"role": "system", "content": ITEM_PROMPT},
             {
@@ -55,12 +57,15 @@ class Item:
                 yield m
 
         self.messages.append({"role": "assistant", "content": entire_msg})
+        self.chat_history.append(("You", statement))
+        self.chat_history.append(("  :", entire_msg))
 
     def serialize(self) -> ItemDataBlock:
-        return ItemDataBlock(messages=self.messages)
+        return ItemDataBlock(messages=self.messages, history=self.chat_history)
 
     def deserialize(self, data: ItemDataBlock) -> Optional[str]:
         self.messages = data.messages
+        self.chat_history = data.history
         return None
 
     def __repr__(self) -> str:

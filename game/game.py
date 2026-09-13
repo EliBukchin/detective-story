@@ -137,9 +137,6 @@ class Game:
 
         return None
 
-    def get_items(self) -> dict[str, str]:
-        return dict([(k, self.items[k].name) for k in self.items])
-
     def format_person(self, key: str) -> str:
         if key not in self.people:
             raise Exception("No such person!")
@@ -185,7 +182,10 @@ class Game:
     def load_game(self) -> Optional[str]:
         with open(self.slot.file_name) as f:
             raw_data = f.read()
-            data = GameDataBlock.model_validate_json(raw_data)
+            try:
+                data = GameDataBlock.model_validate_json(raw_data)
+            except:
+                return "Corrupt savegame file!"
             if len(data.level) == 0:
                 return "No level is save game"
 

@@ -8,6 +8,7 @@ from textual.containers import Container, ItemGrid, VerticalScroll
 from textual.widgets import Button, Static
 
 from UI.dialogs import AccuseDialog, EndgameDialog, PauseDialog
+from UI.evidence import EvidenceRoomScreen
 from UI.room import InterrogationRoomScreen
 from game.game import Game
 from game.types import GameEffect, GameEffectType, Interactable
@@ -72,7 +73,6 @@ class StationScreen(Screen[int]):
         ):
             raise Exception("not AppBase")
         self.game = game
-        self.items = self.game.get_items()
         self.audio = self.app.audio
         self.paused = False
         self.cur_focus: Tuple[int, int] = (0, 0)
@@ -163,11 +163,16 @@ class StationScreen(Screen[int]):
             self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
                 AccuseDialog(), on_accuse
             )
+        elif key == "evidence_room":
+            self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
+                EvidenceRoomScreen(self.game)
+            )
+
         elif key in self.game.people:
             event.button.remove_class("highlighted")
             self.game.speak_to(key)
             self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
-                InterrogationRoomScreen(self.game, key, self.audio)
+                InterrogationRoomScreen(self.game, key)
             )
 
     async def update(self):

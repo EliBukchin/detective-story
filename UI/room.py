@@ -1,11 +1,9 @@
-from typing import Dict
-
-from pygame.mixer import Sound
 from textual.screen import Screen
 from textual.app import ComposeResult
 from textual.containers import Container, VerticalScroll
 from textual.widgets import Input, Static
 
+from UI.base import AppBase
 from game.game import Game
 from game.types import GameEffect, GameEffectType, Interactable
 
@@ -30,12 +28,17 @@ class InterrogationRoomScreen(Screen[int]):
 
     BINDINGS = [("escape", "back", "Back")]
 
-    def __init__(self, game: Game, char_key: str, audio: Dict[str, Sound]):
+    def __init__(self, game: Game, char_key: str):
         super().__init__()
+
+        if not isinstance(
+            self.app, AppBase  # pyright: ignore[reportUnknownMemberType]
+        ):
+            raise Exception("not AppBase")
 
         self.game = game
         self.char_key = char_key
-        self.audio = audio
+        self.audio = self.app.audio
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):

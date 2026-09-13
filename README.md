@@ -17,9 +17,12 @@
    - [x] update on a separate thread
  - [x] restructure case to have detailed timelines for everybody
  - [x] arrow focus
- - [ ] change items to have actions + effect predesigned, and change the prompt to be inner monologue
- - [ ] progress data
+ - [x] redesign items, add evidence room
+ - [ ] multicolor chat
+ - [ ] change items to have actions + effect predesigned
  - [ ] level genenerator, new game
+ - [ ] player progress info
+ - [ ] adaptive truth
  - [ ] make sfx better
 
 
