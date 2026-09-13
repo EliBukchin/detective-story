@@ -7,7 +7,7 @@ from game.types import GameEffect, GameEffectType, InteractableType, Interactabl
 from game.character import Character, CharacterDataBlock
 from game.item import Item, ItemDataBlock
 
-import yaml
+import json
 import ollama
 
 GAME_SEC_PER_REAL_SEC = 20
@@ -95,8 +95,8 @@ class Game:
         self.last_frame_time = now
 
     def _load_level(self, level_id: str) -> Optional[str]:
-        with open(f"data/{level_id}.yaml") as f:
-            level_data = yaml.safe_load(f)
+        with open(f"data/{level_id}.json") as f:
+            level_data = json.load(f)
 
         self.general_knowledge: str = level_data["general"]["knowledge"]
         self.solution: str = level_data["general"]["solution"]

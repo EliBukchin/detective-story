@@ -43,8 +43,10 @@
     * Pause Dialog
       - Main menu
     - Investigation Room
+    - Evidence Locker
   - Investigation Room
     * Station
   - Evidence Locker
     * Station
+    - Item inspection
  
