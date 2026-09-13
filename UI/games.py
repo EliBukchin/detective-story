@@ -80,6 +80,11 @@ class GamesScreen(Screen[int]):
                                         classes="erase",
                                     )
 
+    def on_mount(self) -> None:
+        item = self.query_one(".slot", Button)
+        if item:
+            item.focus()
+
     def on_key(self, event: events.Key) -> None:
         if event.key == "right":
             self.screen.focus_next()

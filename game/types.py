@@ -32,3 +32,10 @@ class GameEvent:
     source: Interactable
     effects: Dict[Interactable,GameEffect]
     fired: bool = False
+
+
+ME_COLOR = 'bold red'
+RESPONSE_COLOR = 'bold green'
+EVENT_COLOR = 'yellow'
+ME_INDICATOR = "You"
+INTERACTION_INDICATOR = "  ->"

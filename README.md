@@ -18,7 +18,7 @@
  - [x] restructure case to have detailed timelines for everybody
  - [x] arrow focus
  - [x] redesign items, add evidence room
- - [ ] multicolor chat
+ - [x] multicolor chat
  - [ ] change items to have actions + effect predesigned
  - [ ] level genenerator, new game
  - [ ] player progress info

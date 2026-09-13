@@ -96,10 +96,8 @@ class EvidenceRoomScreen(Screen[int]):
         if item:
             item.focus()
 
-    def on_unmount(self) -> None:
-        self.game.unsubscribe_from_events(self.event_handler)
-
     def action_back(self) -> None:
+        self.game.unsubscribe_from_events(self.event_handler)
         self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
 
     def on_button_pressed(self, event: Button.Pressed) -> None:

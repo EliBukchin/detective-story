@@ -128,12 +128,10 @@ class StationScreen(Screen[int]):
             room.focus()
         self.action_pause()
 
-    def on_unmount(self) -> None:
-        self.game.unsubscribe_from_events(self.event_handler)
-
     def action_pause(self) -> None:
         def pause_callback(quit: Optional[bool]) -> None:
             if quit:
+                self.game.unsubscribe_from_events(self.event_handler)
                 self.game.save_game()
                 self.update_clock.stop()
                 self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
@@ -151,6 +149,7 @@ class StationScreen(Screen[int]):
 
             def on_accuse(accusation: str | None):
                 def judgement_callback(_: bool | None):
+                    self.game.unsubscribe_from_events(self.event_handler)
                     self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
 
                 if accusation:

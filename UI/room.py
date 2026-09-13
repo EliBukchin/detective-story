@@ -52,10 +52,8 @@ class InterrogationRoomScreen(Screen[int]):
         self.game.subscribe_to_events(self.event_handler)
         self.query_one("#input-area").focus()
 
-    def on_unmount(self) -> None:
-        self.game.unsubscribe_from_events(self.event_handler)
-
     def action_back(self) -> None:
+        self.game.unsubscribe_from_events(self.event_handler)
         self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
 
     async def on_input_submitted(self, event: Input.Submitted):
@@ -69,17 +67,9 @@ class InterrogationRoomScreen(Screen[int]):
         inp.disabled = True
 
         chat = self.query_one("#chat", Static)
-        content = chat.content.__str__()
-        q = f"[bold red]You:[/bold red] {question}"
-        if len(content) > 0:
-            q = "\n" + q
-        chat.update(content + q)
-
-        prefix = f"\n[bold red]{self.game.people[self.char_key].name}[/bold red] "
         async for part in self.game.interact(question):
-            chat.update(chat.content.__str__() + prefix + part)
+            chat.update(chat.content.__str__() + part)
             chat.scroll_end()
-            prefix = ""
             self.audio["type"].play()
 
         inp.disabled = False
@@ -95,14 +85,10 @@ class InterrogationRoomScreen(Screen[int]):
             if effect.entry and target.key == self.char_key:
                 chat = self.query_one("#chat", Static)
                 if chat:
-                    context = chat.content.__str__()
-                    if len(context) > 0:
-                        context += "\n"
-                    msg = f"[bold red]{self.game.people[self.char_key].name}[/bold red] {effect.entry}"
-                    chat.update(context + msg)
+                    chat.update(self._render_chat())
 
     def _render_chat(self) -> str:
         result = ""
         for msg in self.game.people[self.char_key].chat_history:
-            result += f"\n[bold red]{msg[0]}:[/bold red] {msg[1]}"
+            result += f"\n[{msg[1]}]{msg[0]}[/{msg[1]}] {msg[2]}"
         return result[1:]

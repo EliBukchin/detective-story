@@ -3,6 +3,8 @@ from pydantic import BaseModel
 
 import ollama
 
+from game.types import INTERACTION_INDICATOR, ME_COLOR, ME_INDICATOR, RESPONSE_COLOR
+
 ITEM_PROMPT = """
 You are the inner voice of a detective, while inspecting an item, 
 respond with a description of an interaction or inspection of the object.
@@ -12,7 +14,7 @@ you may 'fill in the gaps' but be persistant and make sure the fabricated detail
 
 class ItemDataBlock(BaseModel):
     messages: list[dict[str, str]]
-    history: List[tuple[str, str]]
+    history: List[tuple[str, str, str]]
 
 
 class Item:
@@ -27,7 +29,7 @@ class Item:
         self.found_at = found_at
         self.properties = properties
         self.world_knowledge = world_knowledge
-        self.chat_history: List[tuple[str, str]] = []
+        self.chat_history: List[tuple[str, str, str]] = []
         self.messages = [
             {"role": "system", "content": ITEM_PROMPT},
             {
@@ -41,6 +43,7 @@ class Item:
         ]
 
     async def interact(self, statement: str, model: str) -> AsyncGenerator[str, None]:
+        yield f"[{ME_COLOR}]{ME_INDICATOR}[/{ME_COLOR}] {statement}\n[{RESPONSE_COLOR}]{INTERACTION_INDICATOR}[/{RESPONSE_COLOR}] "
         self.messages.append({"role": "user", "content": statement})
         entire_msg = ""
         async for part in await ollama.AsyncClient().chat(  # type: ignore
@@ -57,8 +60,8 @@ class Item:
                 yield m
 
         self.messages.append({"role": "assistant", "content": entire_msg})
-        self.chat_history.append(("You", statement))
-        self.chat_history.append(("  :", entire_msg))
+        self.chat_history.append((ME_INDICATOR, ME_COLOR, statement))
+        self.chat_history.append((INTERACTION_INDICATOR, RESPONSE_COLOR, entire_msg))
 
     def serialize(self) -> ItemDataBlock:
         return ItemDataBlock(messages=self.messages, history=self.chat_history)

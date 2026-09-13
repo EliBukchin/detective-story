@@ -6,6 +6,10 @@ import ollama
 from pydantic import BaseModel
 
 from game.types import (
+    EVENT_COLOR,
+    ME_COLOR,
+    ME_INDICATOR,
+    RESPONSE_COLOR,
     GameEvent,
     Interactable,
     GameEffect,
@@ -20,7 +24,7 @@ do not give extra information unless explicitly asked. Be very short and to the 
 
 class CharacterDataBlock(BaseModel):
     events: list[bool]
-    history: List[tuple[str, str]]
+    history: List[tuple[str, str, str]]
     has_unread: bool
     messages: list[dict[str, str]]
 
@@ -46,7 +50,7 @@ class Character:
         self.description = data["description"]
         self.general_knowledge = general_knowledge
         self.events: List[GameEvent] = []
-        self.chat_history: List[tuple[str, str]] = []
+        self.chat_history: List[tuple[str, str, str]] = []
         self.has_unread = False
         self.messages = [
             {"role": "system", "content": CHAR_PROMPT},
@@ -135,6 +139,7 @@ class Character:
         self.events = sorted(self.events, key=lambda x: x.time)
 
     async def speak(self, statement: str, model: str) -> AsyncGenerator[str, None]:
+        yield f"[{ME_COLOR}]{ME_INDICATOR}[/{ME_COLOR}] {statement}\n[{RESPONSE_COLOR}]{self.name}[/{RESPONSE_COLOR}] "
         self.messages.append({"role": "user", "content": statement})
         self.has_unread = False
         entire_msg = ""
@@ -152,8 +157,8 @@ class Character:
                 yield m
 
         self.messages.append({"role": "assistant", "content": entire_msg})
-        self.chat_history.append(("You", statement))
-        self.chat_history.append((self.name, entire_msg))
+        self.chat_history.append((ME_INDICATOR, ME_COLOR, statement))
+        self.chat_history.append((self.name, RESPONSE_COLOR, entire_msg))
 
     def update(self, time: datetime) -> List[GameEvent]:
         result: List[GameEvent] = []
@@ -168,7 +173,7 @@ class Character:
                 {"role": "system", "content": "New knowledge: " + effect.content}
             )
             if effect.entry:
-                self.chat_history.append((self.name, effect.entry))
+                self.chat_history.append((self.name, EVENT_COLOR, effect.entry))
                 self.has_unread = True
 
     def serialize(self) -> CharacterDataBlock:
