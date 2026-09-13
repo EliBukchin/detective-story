@@ -3,13 +3,13 @@ from pydantic import BaseModel
 
 import ollama
 
-from game.types import INTERACTION_INDICATOR, ME_COLOR, ME_INDICATOR, RESPONSE_COLOR
+from game.game_types import INTERACTION_INDICATOR, ME_COLOR, ME_INDICATOR, RESPONSE_COLOR
 
-ITEM_PROMPT = """
-You are the inner voice of a detective, while inspecting an item, 
-respond with a description of an interaction or inspection of the object.
-do not provide explanations, events, guesses or deductions.
-you may 'fill in the gaps' but be persistant and make sure the fabricated details fit the general knowledge and previos interactions."""
+ITEM_PROMPT = """You are the analytical inner voice of a detective closely inspecting physical evidence.
+- Respond with sensory descriptions and close-up observations resulting from the detective's inspection or physical interaction with the item.
+- Focus strictly on tangible physical details: condition, wear, markings, text, serial numbers, timestamps, residue, textures, or subtle physical clues.
+- Do not state final conclusions, identify the culprit, or make speculative leaps beyond what is physically visible.
+- Remain consistent with the object's established properties and known background lore without contradiction."""
 
 
 class ItemDataBlock(BaseModel):

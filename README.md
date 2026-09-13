@@ -19,11 +19,15 @@
  - [x] arrow focus
  - [x] redesign items, add evidence room
  - [x] multicolor chat
- - [ ] change items to have actions + effect predesigned
  - [ ] level genenerator, new game
+   - [x] initial generator
+   - [ ] add event generation
+ - [ ] add character description to room
+ - [ ] add short item description at chat start
  - [ ] player progress info
  - [ ] adaptive truth
  - [ ] make sfx better
+ - [ ] change items to have actions + effect predesigned
 
 
 

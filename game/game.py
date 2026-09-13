@@ -2,9 +2,9 @@ import asyncio  # type: ignore
 from time import monotonic
 from datetime import datetime, timedelta
 from typing import AsyncGenerator, Callable, Dict, List, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from game.level import CaseModel
-from game.types import GameEffect, GameEffectType, InteractableType, Interactable
+from game.game_types import GameEffect, GameEffectType, InteractableType, Interactable
 from game.character import Character, CharacterDataBlock
 from game.item import Item, ItemDataBlock
 
@@ -12,8 +12,13 @@ import ollama
 
 GAME_SEC_PER_REAL_SEC = 20
 
-JUDGE_PROMT = """You evaluate a detective's accusation. you have the correct solution. respond with a short explenation to the accusation to indicate if it is correct or not and elaborate id needed. use the provided solution as a reference, do not mention it in the resopnse.
-"""
+JUDGE_PROMPT = """You are an impartial judge evaluating a detective's final accusation against the canonical case solution.
+- Determine whether the detective has correctly identified: (1) the true perpetrator, (2) their actual motive, and (3) the correct method or lethal mechanism of the crime.
+- Set 'is_correct' to true ONLY if all key elements (perpetrator, motive, and method) are fundamentally accurate; otherwise false.
+- Provide concise, constructive reasoning in 'reasoning'. Detail what parts of the accusation are accurate and what critical elements were missed, mistaken, or unsupported by evidence.
+- Use the true solution and character timelines as reference truth, but do not directly quote secret solution text verbatim if the detective got it wrong."""
+
+JUDGE_PROMT = JUDGE_PROMPT
 
 
 class SavedGame(BaseModel):
@@ -37,8 +42,12 @@ class GameDataBlock(BaseModel):
 
 
 class Judgement(BaseModel):
-    reasoning: str
-    is_correct: bool
+    reasoning: str = Field(
+        description="Detailed evaluation explaining why the accusation is correct or incorrect based on the true solution and character timelines."
+    )
+    is_correct: bool = Field(
+        description="True if the detective correctly identified the perpetrator, motive, and method; False otherwise."
+    )
 
 
 class Game:
@@ -147,7 +156,7 @@ class Game:
         return self.interacting_with
 
     def speak_to(self, target: str) -> None:
-        if target not in self.people:
+        if target not in self.people or self.people[target].is_victim:
             self.interacting_with = None
             raise Exception("No such speaker!")
         self.interacting_with = Interactable(target, InteractableType.PERSON)

@@ -6,7 +6,7 @@ import ollama
 from pydantic import BaseModel
 
 from game.level import CharacterModel
-from game.types import (
+from game.game_types import (
     EVENT_COLOR,
     ME_COLOR,
     ME_INDICATOR,
@@ -18,9 +18,12 @@ from game.types import (
     GameEffectType,
 )
 
-CHAR_PROMPT = """You are a character in a Detective game, you are talking to the lead detective on the case.
-output only speach and only relevant information, untess relevant dont state exact times.
-do not give extra information unless explicitly asked. Be very short and to the point. *Act as the character would*"""
+CHAR_PROMPT = """You are a character in a detective mystery game being questioned by the lead detective.
+- Stay strictly in character at all times, reflecting your personality, background, emotional state, and personal stakes.
+- Output only spoken dialogue. Do not include meta commentary, stage directions, or narration in asterisks.
+- Respond concisely, naturally, and directly to what was asked. Do not volunteer unsolicited confessions or unprompted details.
+- If you are guilty or concealing a secret, protect your alibi and deflect suspicion as a real person would; if innocent, speak truthfully while guarding personal or embarrassing matters.
+- Unless specifically asked for exact timestamps or a precise schedule, refer to times naturally (e.g., 'earlier this morning', 'around noon', 'shortly before the meeting') rather than reciting exact clock times."""
 
 
 class CharacterDataBlock(BaseModel):
@@ -53,6 +56,7 @@ class Character:
         self.events: List[GameEvent] = []
         self.chat_history: List[tuple[str, str, str]] = []
         self.has_unread = False
+        self.is_victim = data.is_victim
         self.messages = [
             {"role": "system", "content": CHAR_PROMPT},
             {
@@ -61,7 +65,7 @@ class Character:
             },
             {
                 "role": "system",
-                "content": f"This is what you generaly know: {general_knowledge}",
+                "content": f"This is what you generally know: {general_knowledge}",
             },
         ]
 
@@ -138,6 +142,11 @@ class Character:
                     )
                 )
         self.events = sorted(self.events, key=lambda x: x.time)
+
+        if data.knowledge:
+            self.messages.append(
+                {"role": "system", "content": "knowledge: " + data.knowledge}
+            )
 
     async def speak(self, statement: str, model: str) -> AsyncGenerator[str, None]:
         yield f"[{ME_COLOR}]{ME_INDICATOR}[/{ME_COLOR}] {statement}\n[{RESPONSE_COLOR}]{self.name}[/{RESPONSE_COLOR}] "

@@ -9,7 +9,7 @@ from textual.widgets import Button, Static
 
 from UI.item_inspection import ItemInspectionScreen
 from game.game import Game
-from game.types import GameEffect, GameEffectType, Interactable
+from game.game_types import GameEffect, GameEffectType, Interactable
 from UI.base import AppBase
 
 

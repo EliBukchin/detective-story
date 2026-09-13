@@ -5,7 +5,7 @@ from textual.widgets import Input, Static
 
 from UI.base import AppBase
 from game.game import Game
-from game.types import GameEffect, GameEffectType, Interactable
+from game.game_types import GameEffect, GameEffectType, Interactable
 
 
 class InterrogationRoomScreen(Screen[int]):

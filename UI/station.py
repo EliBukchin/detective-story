@@ -11,7 +11,7 @@ from UI.dialogs import AccuseDialog, EndgameDialog, PauseDialog
 from UI.evidence import EvidenceRoomScreen
 from UI.room import InterrogationRoomScreen
 from game.game import Game
-from game.types import GameEffect, GameEffectType, Interactable
+from game.game_types import GameEffect, GameEffectType, Interactable
 from UI.base import AppBase
 
 
@@ -87,6 +87,8 @@ class StationScreen(Screen[int]):
             with VerticalScroll():
                 with ItemGrid(id="interrogation_rooms"):
                     for ch in self.game.people:
+                        if self.game.people[ch].is_victim:
+                            continue
                         classes = "interrogation_room"
                         if self.game.people[ch].has_unread:
                             classes = "interrogation_room,highlighted"
