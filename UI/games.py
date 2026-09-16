@@ -123,7 +123,7 @@ class GamesScreen(Screen[int]):
                 game = Game(slot, self.settings)
                 err = game.new_game("case01")
                 if err:
-                    # TODO: show error: err
+                    self.app.push_screen(ErrorDialog("Failed to load scenario", err))  # type: ignore
                     return
                 self.games.slots[slot_id] = slot
                 with open(self.save_slot_file, "w") as f:

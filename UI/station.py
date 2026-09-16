@@ -87,8 +87,6 @@ class StationScreen(Screen[int]):
             with VerticalScroll():
                 with ItemGrid(id="interrogation_rooms"):
                     for ch in self.game.people:
-                        if self.game.people[ch].is_victim:
-                            continue
                         classes = "interrogation_room"
                         if self.game.people[ch].has_unread:
                             classes = "interrogation_room,highlighted"

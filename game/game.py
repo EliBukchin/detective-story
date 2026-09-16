@@ -3,7 +3,7 @@ from time import monotonic
 from datetime import datetime, timedelta
 from typing import AsyncGenerator, Callable, Dict, List, Optional
 from pydantic import BaseModel, Field
-from game.level import CaseModel
+from game.level import ScenarioModel
 from game.game_types import GameEffect, GameEffectType, InteractableType, Interactable
 from game.character import Character, CharacterDataBlock
 from game.item import Item, ItemDataBlock
@@ -106,7 +106,7 @@ class Game:
     def _load_level(self, level_id: str) -> Optional[str]:
         with open(f"data/{level_id}.json") as f:
             data = f.read()
-            level_data = CaseModel.model_validate_json(data)
+            level_data = ScenarioModel.model_validate_json(data)
 
         self.general_knowledge: str = level_data.general.knowledge
         self.solution: str = level_data.general.solution
@@ -156,7 +156,7 @@ class Game:
         return self.interacting_with
 
     def speak_to(self, target: str) -> None:
-        if target not in self.people or self.people[target].is_victim:
+        if target not in self.people:
             self.interacting_with = None
             raise Exception("No such speaker!")
         self.interacting_with = Interactable(target, InteractableType.PERSON)

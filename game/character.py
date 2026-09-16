@@ -56,7 +56,6 @@ class Character:
         self.events: List[GameEvent] = []
         self.chat_history: List[tuple[str, str, str]] = []
         self.has_unread = False
-        self.is_victim = data.is_victim
         self.messages = [
             {"role": "system", "content": CHAR_PROMPT},
             {
