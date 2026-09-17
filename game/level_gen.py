@@ -12,6 +12,9 @@ class Narrative(BaseModel):
     characters: Dict[str, str] = Field(
         description="Key-value pairs mapping (minimum 5) character snake_case identifiers (e.g., 'first_last'), excluding the victim, to their narrative role or title (e.g., 'Office Manager', 'Street vendor', 'Consulting Pathologist')."
     )
+    victims: Dict[str, str] = Field(
+        description="Key-value pairs mapping (minimum 1) victims' snake_case identifiers (e.g., 'first_last'), to their narrative role or title (e.g., 'Office Manager', 'Street vendor', 'Consulting Pathologist')."
+    )
 
 
 T = TypeVar("T", bound=BaseModel)
@@ -68,7 +71,7 @@ def generate_narative(
             1. 'start_time': String strictly formatted as 'YYYY-MM-DD HH:MM', set shortly af
             the victim's death or discovery when the detective begins the investigation.
             2. 'knowledge': 2 to 3 paragraphs of PURELY FACTUAL, CONCRETE briefing lore.
-            (DO NOT write literary descriptions, tropes, or novel blurbs
+            (DO NOT write literary descriptions, tropes, or novel blurbs)
                - The setting: specific location name, its purpose, and the reason the relevant people were presen
                - The context of the day: any event, gathering, shift, or activity that was underway
                - The victim: full name, role or relationship to the place, and any relevant personal circumstance
@@ -103,5 +106,5 @@ def generage_scenario(
     progress: Optional[Callable[[str], None]] = None,
 ) -> Optional[ScenarioModel]:
     narrative = generate_narative(setting, model)
-    print(narrative)
+    print(narrative.model_dump_json(indent=2))
     return None

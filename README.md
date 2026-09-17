@@ -20,8 +20,10 @@
  - [x] redesign items, add evidence room
  - [x] multicolor chat
  - [ ] level genenerator, new game
-   - [x] initial generator
-   - [ ] add event generation
+   - [ ] level generator
+   - [ ] add event generation/simpler events
+   - [ ] multiple victims
+   - [ ] add level select on new game
  - [ ] add character description to room
  - [ ] add short item description at chat start
  - [ ] player progress info
