@@ -2,6 +2,8 @@ from typing import Callable, Dict, Optional, List, Type, TypeVar
 from pydantic import BaseModel, Field
 import ollama
 import json
+import os
+import datetime
 
 from .level import (
     DATE_TIME_PATTERN,
@@ -9,7 +11,6 @@ from .level import (
     ScenarioModel,
     GeneralInfo,
 )
-
 
 class Narrative(BaseModel):
     general: GeneralInfo = Field(
@@ -20,7 +21,7 @@ class Narrative(BaseModel):
     )
     victims: Dict[str, str] = Field(
         description="Key-value pairs mapping (minimum 1) victims' snake_case identifiers (e.g., 'first_last'), to their narrative role or title (e.g., 'Office Manager', 'Street vendor', 'Consulting Pathologist')."
-    )
+    )    
 
 
 class FullCharacterModel(BaseModel):
@@ -41,7 +42,14 @@ class FullCharacterModel(BaseModel):
     )
     knowledge: Optional[str] = Field(
         default=None,
+        alias="extra knowledge",
         description="Optional specialized or professional domain findings unique to this character (e.g., initial physical examination findings by a medical examiner or pathologist).",
+    )
+
+
+class AllCharacters(BaseModel):
+    characters: Dict[str, FullCharacterModel] = Field(
+        description="Dictionary mapping character snake_case keys to their complete, detailed character persona models."
     )
 
 
@@ -54,6 +62,12 @@ class TimelineEvent(BaseModel):
         description="A list of character keys (first_last) that are involved in the event"
     )
     description: str = Field(description="A shor description of the intaraction")
+
+
+class Timeline(BaseModel):
+    events: List[TimelineEvent] = Field(
+        description="events happened leading up to the murder and after."
+    )
 
 
 T = TypeVar("T", bound=BaseModel)
@@ -119,6 +133,7 @@ the victim's death or discovery when the detective begins the investigation.
     - The step-by-step account of how the crime was carried out and why it was possible in this settin
     - Where and how incriminating evidence was hidden, discarded, or disguise
     - Why each key suspect appears suspicious but is actually innocent.
+    - Time of death of each victim.
 4. 'introduction': The in-game case briefing read to the detective on arriv
 who is dead, where, the current status of the scene, who is being held for questioning, and what forensic work is pending.
 5. 'character_roles': A dictionary of at least 6 snake_case character keys (format: 'first_last')
@@ -140,7 +155,7 @@ mapped to a short description of each person's role in the story and their conne
 
 def generate_full_characters(
     narrative: Narrative, model: str = "gemma4:e2b"
-) -> Dict[str, FullCharacterModel]:
+) -> AllCharacters:
     system_prompt = """You are an elite character designer and psychological profiler for detective fiction.
 Your goal is to create a deeply realized, multi-dimensional ensemble where every character feels authentic, flawed, and distinctive.
 The characters must feel native to the setting described in the blueprint.
@@ -152,7 +167,7 @@ Key Character Guidelines:
 """
 
     user_prompt = f"""Based on this narrative:
-{narrative.general.model_dump_json(indent=2)}
+{narrative.general.model_dump_json(indent=2, by_alias=True)}
 
 Generate Full character models for these characters:
 {json.dumps(narrative.characters, indent=2)}
@@ -175,27 +190,60 @@ Generate a complete character profile for EVERY defined character key with:
 5. 'knowledge': For specialist/forensic roles (e.g. pathologist, coroner, medical examiner), provide preliminary examination findings relevant to the cause of death. Null for all other characters.
 """
 
-    class CharacterDictWrapper(BaseModel):
-        characters: Dict[str, FullCharacterModel] = Field(
-            description="Dictionary mapping character snake_case keys to their complete, detailed character persona models."
-        )
-
     return _generate(
         model,
         [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ],
-        CharacterDictWrapper,
-    ).characters
+        AllCharacters,
+    )
 
 
 def generate_timeline(
     narrative: Narrative,
-    characters: Dict[str, FullCharacterModel],
+    characters: AllCharacters,
     model: str = "gemma4:e2b",
-) -> List[TimelineEvent]:
-    return []
+) -> Timeline:
+    system_prompt = """You are a timeline designer for detective fiction.
+Your goal is to create a general timeline of interactions and events involving given characters.
+The events must feel native and follow the nerrative of the events including character motives and inner thoughts.
+
+Key Guidelines:
+- First event should be AT LEAST three hours before the investigation starts
+- events MUST be chronologically sound
+- Pay attention to the time the investigation starts and the time of death
+- Pay attention to character plausible locations.
+- separate each action to a distinct event for example: starting a meeting and anding should be two different events.
+- Take into account travel times if characters change locations.
+- all events MUST adhere to the nerrative guidelines and characters' properties.
+- any events after the start of the investigation should involve a single person ( i.e. finished pathology report)
+- generate events AT MOST 15 min apart
+"""
+
+    user_prompt = f"""Based on this narrative:
+{narrative.general.model_dump_json(indent=2, by_alias=True)}
+
+Generate A timeline involving these characters:
+{characters.model_dump_json(indent=2, by_alias=True)}
+
+The timeline should have important character interactions and key events, where several characters had interaction.
+Personal and unrelated events will be filled up in the next phases of the story generation
+"""
+    result = _generate(
+        model,
+        [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        Timeline,
+    )
+
+    result.events = sorted(
+        result.events,
+        key=lambda x: datetime.datetime.strptime(x.time, "%Y-%m-%d %H:%M"),
+    )
+    return result
 
 
 def generage_scenario(
@@ -203,11 +251,35 @@ def generage_scenario(
     model: str = "gemma4:e2b",
     progress: Optional[Callable[[str], None]] = None,
 ) -> Optional[ScenarioModel]:
-    narrative = generate_narative(setting, model)
-    print(narrative.model_dump_json(indent=2))
+    tmp_narative = "tmp_narative.json"
+    tmp_all_characters = "tmp_all_chars.json"
+    tmp_timeline = "tmp_timeline.json"
 
-    full_characters = generate_full_characters(narrative)
-    for ch in full_characters:
-        print(f"======= {ch} ======")
-        print(full_characters[ch].model_dump_json(indent=2))
+    if os.path.exists(tmp_narative):
+        with open(tmp_narative) as f:
+            data = f.read()
+            narrative = Narrative.model_validate_json(data, by_name=True)
+    else:
+        narrative = generate_narative(setting, model)
+        with open(tmp_narative, "w") as f:
+            f.write(narrative.model_dump_json())
+
+    if os.path.exists(tmp_all_characters):
+        with open(tmp_all_characters) as f:
+            data = f.read()
+            all_characters = AllCharacters.model_validate_json(data, by_name=True)
+    else:
+        all_characters = generate_full_characters(narrative, model)
+        with open(tmp_all_characters, "w") as f:
+            f.write(all_characters.model_dump_json())
+
+    if os.path.exists(tmp_timeline):
+        with open(tmp_timeline) as f:
+            data = f.read()
+            timeline = Timeline.model_validate_json(data, by_name=True)
+    else:
+        timeline = generate_timeline(narrative, all_characters, model)
+        with open(tmp_timeline, "w") as f:
+            f.write(timeline.model_dump_json())
+
     return None

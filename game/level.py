@@ -18,13 +18,14 @@ DATE_TIME_PATTERN = r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$"
 class GeneralInfo(BaseModel):
     start_time: str = Field(
         pattern=DATE_TIME_PATTERN,
+        alias="When the investigation starts",
         description="Starting timestamp of the investigation in 'YYYY-MM-DD HH:MM' format, set shortly after the incident occurred.",
     )
     knowledge: str = Field(
         description="Strictly factual, objective background briefing known to all characters and the detective. Must NOT be poetic, literary, or thematic prose. State concrete facts: organization names, victim identity and title, exact timeline of collapse/death, known health conditions/medications, and public rumors or relevant knowledge.",
     )
     solution: str = Field(
-        description="The complete objective truth and canonical solution of the crime: who did it, their motive, the precise physical, chemical, or mechanical chain reaction or method of death/crime, and where key evidence was discarded.",
+        description="The complete objective truth and canonical solution of the crime: who did it, time of death, their motive, the precise physical, chemical, or mechanical chain reaction or method of death/crime, and where key evidence was discarded.",
     )
     introduction: str = Field(
         description="Opening briefing narrative presented to the detective at the start of the investigation, summarizing the setting, the incident, the current state, and initial directives.",
@@ -61,9 +62,11 @@ class GeneralInfo(BaseModel):
 
 class RelationshipModel(BaseModel):
     attitude: str = Field(
+        alias="attitude towards this character",
         description="First-person statement ('I ...') detailing this character's personal feelings, emotional bias, trust level, or grievances toward the other character."
     )
     known_facts: str = Field(
+        alias="what I know about this character",
         description="Objective facts, specific observations, or shared interactions that this character personally knows regarding the other character on the day of the incident (e.g., role, meals, meetings, arguments observed)."
     )
 
