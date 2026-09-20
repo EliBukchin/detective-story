@@ -1,8 +1,9 @@
-
 from datetime import datetime
+import re
 from typing import Dict, List, Optional
 
 from pydantic import BaseModel, Field, field_validator
+
 
 def validate_case_datetime(v: str) -> str:
     try:
@@ -13,13 +14,23 @@ def validate_case_datetime(v: str) -> str:
         )
     return v
 
+
+def validate_key(key: str) -> bool:
+    pattern = r"^[a-z_][a-z0-9_]*$"
+    return bool(re.match(pattern, key))
+
+
 DATE_TIME_PATTERN = r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$"
+
 
 class GeneralInfo(BaseModel):
     start_time: str = Field(
         pattern=DATE_TIME_PATTERN,
         alias="When the investigation starts",
         description="Starting timestamp of the investigation in 'YYYY-MM-DD HH:MM' format, set shortly after the incident occurred.",
+    )
+    title: str = Field(
+        description="A short title to the case, without spoiling the solution or relevant details (e.g. Murder at the Gallagers, The coffee incident etc.).",
     )
     knowledge: str = Field(
         description="Strictly factual, objective background briefing known to all characters and the detective. Must NOT be poetic, literary, or thematic prose. State concrete facts: organization names, victim identity and title, exact timeline of collapse/death, known health conditions/medications, and public rumors or relevant knowledge.",
@@ -63,11 +74,11 @@ class GeneralInfo(BaseModel):
 class RelationshipModel(BaseModel):
     attitude: str = Field(
         alias="attitude towards this character",
-        description="First-person statement ('I ...') detailing this character's personal feelings, emotional bias, trust level, or grievances toward the other character."
+        description="First-person statement ('I ...') detailing this character's personal feelings, emotional bias, trust level, or grievances toward the other character.",
     )
     known_facts: str = Field(
         alias="what I know about this character",
-        description="Objective facts, specific observations, or shared interactions that this character personally knows regarding the other character on the day of the incident (e.g., role, meals, meetings, arguments observed)."
+        description="Objective facts, specific observations, or shared interactions that this character personally knows regarding the other character on the day of the incident (e.g., role, meals, meetings, arguments observed).",
     )
 
 
@@ -77,10 +88,12 @@ class TimelineEntry(BaseModel):
         description="Timestamp in 'YYYY-MM-DD HH:MM' format indicating when the action occurred, strictly chronological throughout the character's day.",
     )
     action: str = Field(
-        description="First-person statement ('I ...') recounting the character's physical action, movement, observation, or conversation at this time."
+        alias="Action performed by the character",
+        description="First-person statement ('I ...') recounting the character's physical action, movement, observation, or conversation at this time.",
     )
     thought: str = Field(
-        description="First-person internal monologue revealing the character's private emotions, anxieties, hidden motives, or reactions to the action."
+        alias="What the character was thinking while performing the action",
+        description="First-person internal monologue revealing the character's private emotions, anxieties, hidden motives, or reactions to the action.",
     )
 
     @field_validator("time")
@@ -113,6 +126,19 @@ class CharacterEvent(BaseModel):
     def check_time(cls, v: str) -> str:
         return validate_case_datetime(v)
 
+    @field_validator("effects")
+    @classmethod
+    def validate_dictionary_keys(
+        cls, v: dict[str, EventContent]
+    ) -> dict[str, EventContent]:
+        for key in v.keys():
+            if not validate_key(key):
+                raise ValueError(
+                    f"Dictionary key '{key}' is not in valid snake_case. "
+                    f"Keys must be lowercase alphanumeric with underscores."
+                )
+        return v
+
 
 class CharacterModel(BaseModel):
     name: str = Field(
@@ -121,7 +147,8 @@ class CharacterModel(BaseModel):
     description: str = Field(
         description="Relevant role (i.e. Secretary, Bystander, Boss etc...)."
     )
-    victim_relationship: RelationshipModel = Field(
+    victim_relationship: Optional[Dict[str, RelationshipModel]] = Field(
+        default=None,
         description=(
             "This character's personal attitude toward and factual knowledge of the victim on the day of the incident. "
             "MUST be filled for every non-victim character. "
@@ -151,6 +178,20 @@ class CharacterModel(BaseModel):
         description="Optional list of scheduled events or timed updates that unlock dynamically for this character at specific future in-game timestamps (e.g., delayed autopsy or lab report results).",
     )
 
+    @field_validator("victim_relationship", "relationships")
+    @classmethod
+    def validate_dictionary_keys(
+        cls, v: Optional[Dict[str, RelationshipModel]]
+    ) -> Optional[Dict[str, RelationshipModel]]:
+        if v:
+            for key in v.keys():
+                if not validate_key(key):
+                    raise ValueError(
+                        f"Dictionary key '{key}' is not in valid snake_case. "
+                        f"Keys must be lowercase alphanumeric with underscores."
+                    )
+        return v
+
 
 # --- Item Model ---
 
@@ -166,6 +207,7 @@ class ItemModel(BaseModel):
         description="Detailed sensory and physical inspection description of the item when examined by the detective, including physical condition, markings, timestamps, handwriting, subtle forensic clues, or plausible red herrings."
     )
 
+
 class ScenarioModel(BaseModel):
     general: GeneralInfo = Field(
         description="General scenario briefing, timeline start, global lore, and canonical solution."
@@ -176,3 +218,27 @@ class ScenarioModel(BaseModel):
     items: Dict[str, ItemModel] = Field(
         description="Dictionary mapping item snake_case identifiers (e.g., 'salami_wrapper', 'stained_napkin') to their detailed item definition."
     )
+
+    @field_validator("characters")
+    @classmethod
+    def validate_char_dictionary_keys(
+        cls, v: dict[str, CharacterModel]
+    ) -> dict[str, CharacterModel]:
+        for key in v.keys():
+            if not validate_key(key):
+                raise ValueError(
+                    f"Dictionary key '{key}' is not in valid snake_case. "
+                    f"Keys must be lowercase alphanumeric with underscores."
+                )
+        return v
+
+    @field_validator("items")
+    @classmethod
+    def validate_item_dictionary_keys(cls, v: dict[str, ItemModel]) -> dict[str, ItemModel]:
+        for key in v.keys():
+            if not validate_key(key):
+                raise ValueError(
+                    f"Dictionary key '{key}' is not in valid snake_case. "
+                    f"Keys must be lowercase alphanumeric with underscores."
+                )
+        return v
