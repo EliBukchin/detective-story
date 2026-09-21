@@ -2,7 +2,7 @@ import asyncio  # type: ignore
 from time import monotonic
 from datetime import datetime, timedelta
 from typing import AsyncGenerator, Callable, Dict, List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from game.level import ScenarioModel
 from game.game_types import GameEffect, GameEffectType, InteractableType, Interactable
 from game.character import Character, CharacterDataBlock
@@ -106,7 +106,10 @@ class Game:
     def _load_level(self, level_id: str) -> Optional[str]:
         with open(f"data/{level_id}.json") as f:
             data = f.read()
-            level_data = ScenarioModel.model_validate_json(data)
+            try:
+                level_data = ScenarioModel.model_validate_json(data,by_name=True)
+            except ValidationError as e:
+                raise ValueError(f"Failed to load case: {e.error_count()} validation errors")
 
         self.general_knowledge: str = level_data.general.knowledge
         self.solution: str = level_data.general.solution

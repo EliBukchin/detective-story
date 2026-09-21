@@ -1,10 +1,8 @@
 import os
-
 from platformdirs import user_data_dir
 
-from pygame import mixer
-
 from game.game import Settings
+from game.mixer import Mixer
 
 
 class AppBase:
@@ -20,12 +18,6 @@ class AppBase:
         else:
             with open(self.settings_file, "w") as f:
                 f.write(Settings.model_dump_json(self.settings))
-        mixer.init()
-        self.audio = {
-            "type": mixer.Sound("data/audio/type.wav"),
-            "new_msg": mixer.Sound("data/audio/new_msg.wav"),
-            "theme": mixer.Sound("data/audio/theme.mp3"),
-        }
-
-        self.audio["type"].set_volume(0.2)       
-        self.audio["theme"].play(-1) 
+        self.mixer = Mixer()
+        self.mixer.start()
+        self.mixer.play("theme")

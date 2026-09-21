@@ -73,7 +73,7 @@ class StationScreen(Screen[int]):
         ):
             raise Exception("not AppBase")
         self.game = game
-        self.audio = self.app.audio
+        self.mixer = self.app.mixer
         self.paused = False
         self.cur_focus: Tuple[int, int] = (0, 0)
         self.max_y = math.floor(len(self.game.people) / 4)
@@ -127,6 +127,7 @@ class StationScreen(Screen[int]):
         if room:
             room.focus()
         self.action_pause()
+        self.mixer.speak(self.game.introduction)
 
     def action_pause(self) -> None:
         def pause_callback(quit: Optional[bool]) -> None:
@@ -190,4 +191,4 @@ class StationScreen(Screen[int]):
                     item = self.query_one(f"#{target.key}", Button)
                     if item:
                         item.add_class("highlighted")
-                        self.audio["new_msg"].play()
+                        self.mixer.play("new_msg")

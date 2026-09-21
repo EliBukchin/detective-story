@@ -53,7 +53,6 @@ class EvidenceRoomScreen(Screen[int]):
         ):
             raise Exception("not AppBase")
         self.game = game
-        self.audio = self.app.audio
         self.cur_focus: Tuple[int, int] = (0, 0)
         self.max_y = math.floor(len(self.game.items) / 4)
 

@@ -38,7 +38,7 @@ class ItemInspectionScreen(Screen[int]):
 
         self.game = game
         self.item_id = item_id
-        self.audio = self.app.audio
+        self.mixer = self.app.mixer
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
@@ -70,7 +70,7 @@ class ItemInspectionScreen(Screen[int]):
         async for part in self.game.interact(question):
             chat.update(chat.content.__str__() + part)
             chat.scroll_end()
-            self.audio["type"].play()
+            self.mixer.play("type")
 
         inp.disabled = False
         inp.focus()

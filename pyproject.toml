@@ -6,7 +6,11 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "appdirs>=1.4.4",
+    "numpy>=2.5.3",
     "ollama>=0.6.2",
-    "pygame>=2.6.1",
+    "piper-tts[alignment]>=1.8.0",
+    "scipy>=1.18.1",
+    "sounddevice>=0.5.6",
+    "soundfile>=0.14.0",
     "textual>=8.2.7",
 ]

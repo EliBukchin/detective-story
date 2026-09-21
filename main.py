@@ -23,6 +23,9 @@ class TheApp(App[int], AppBase):
         self.title = "Detective Story"
         self.push_screen(MainMenu())
 
+    def on_unmount(self) -> None:
+        self.mixer.stop()
+        self.mixer.close()
 
 if __name__ == "__main__":
     app = TheApp()

@@ -20,7 +20,7 @@
  - [x] redesign items, add evidence room
  - [x] multicolor chat
  - [ ] level genenerator, new game
-   - [ ] level generator
+   - [x] level generator
    - [ ] add event generation/simpler events
    - [ ] multiple victims
    - [ ] add level select on new game
@@ -28,10 +28,19 @@
  - [ ] add short item description at chat start
  - [ ] player progress info
  - [ ] adaptive truth
- - [ ] make sfx better
+ - [ ] audio mixer
+   - [x] switch to sounddevice
+   - [ ] tts
+     - [x] basic
+     - [ ] many voices
+     - [ ] add stop-generation
+   - [ ] support stereo
  - [ ] change items to have actions + effect predesigned
+ - [ ] notepad
+ - [ ] speach to text
 
-
+## voices
+https://huggingface.co/rhasspy/piper-voices/tree/main
 
 ## UI
 

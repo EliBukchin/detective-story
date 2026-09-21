@@ -22,7 +22,7 @@ class Narrative(BaseModel):
         description="Core case overview, initial timestamp, background lore, and canonical solution."
     )
     characters: Dict[str, str] = Field(
-        description="Key-value pairs mapping (minimum 5) character snake_case identifiers (e.g., 'first_last'), excluding the victim, to their narrative role or title (e.g., 'Office Manager', 'Street vendor', 'Consulting Pathologist')."
+        description="Key-value pairs mapping (minimum 5) character snake_case identifiers (e.g., 'first_last'), EXCLUDING the victim, to their narrative role or title (e.g., 'Office Manager', 'Street vendor', 'Consulting Pathologist')."
     )
     victims: Dict[str, str] = Field(
         description="Key-value pairs mapping (minimum 1) victims' snake_case identifiers (e.g., 'first_last'), to their narrative role or title (e.g., 'Office Manager', 'Street vendor', 'Consulting Pathologist')."
