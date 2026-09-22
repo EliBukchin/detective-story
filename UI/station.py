@@ -13,6 +13,7 @@ from UI.room import InterrogationRoomScreen
 from game.game import Game
 from game.game_types import GameEffect, GameEffectType, Interactable
 from UI.base import AppBase
+from game.mixer import AudioLane
 
 
 class StationScreen(Screen[int]):
@@ -77,6 +78,7 @@ class StationScreen(Screen[int]):
         self.paused = False
         self.cur_focus: Tuple[int, int] = (0, 0)
         self.max_y = math.floor(len(self.game.people) / 4)
+        self.speaking : Optional[AudioLane] = None
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
@@ -127,10 +129,12 @@ class StationScreen(Screen[int]):
         if room:
             room.focus()
         self.action_pause()
-        self.mixer.speak(self.game.introduction)
+        self.speaking = self.mixer.speak(self.game.introduction)
 
     def action_pause(self) -> None:
         def pause_callback(quit: Optional[bool]) -> None:
+            if self.speaking:
+                self.speaking.destroy()
             if quit:
                 self.game.unsubscribe_from_events(self.event_handler)
                 self.game.save_game()

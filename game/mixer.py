@@ -18,13 +18,14 @@ class AudioLane:
         data: np.ndarray,
         channels: int,
         volume: float = 1.0,
-        streaming: bool = False,
+        keep_open: bool = False,
     ) -> None:
         self.buffer: np.ndarray = data
         self.pos: int = 0
         self.volume = volume
         self.channels = channels
-        self.streaming = streaming
+        self.keep_open = keep_open
+        self.valid = True
 
     def play(self, frames: int) -> Tuple[np.ndarray, bool]:
         to_copy = min(frames, self.buffer.shape[0] - self.pos)
@@ -37,14 +38,15 @@ class AudioLane:
 
         self.pos += to_copy
 
-        return result * self.volume, done and not self.streaming
+        return result * self.volume, done and not self.keep_open
 
     def append(self, data: np.ndarray):
         self.buffer = np.append(self.buffer, data, axis=0)[self.pos : -1, :]
         self.pos = 0
 
     def destroy(self):
-        self.streaming = False
+        self.keep_open = False
+        self.valid = False
 
 
 class Mixer:
@@ -91,19 +93,16 @@ class Mixer:
 
     def start(self):
         self.stream.start()
-        self.running = True
 
     def stop(self):
-        self.running = False
+        for l in self._lanes:
+            l.destroy()
         for th in self.threads:
             th.join()
         self.stream.stop()
 
     def close(self):
         self.stream.close()
-
-    def _is_closed(self) -> bool:
-        return not self.running
 
     def play(self, name: str, volume: float = 1.0) -> Optional[AudioLane]:
         if name in self._preloaded:
@@ -119,12 +118,12 @@ class Mixer:
             np.zeros((0, self.channels)),
             volume=volume,
             channels=self.channels,
-            streaming=True,
+            keep_open=True,
         )
         self._lanes.append(lane)
         my_thread = threading.Thread(
             target=self.generate_speach,
-            args=(self.voice, text, self.sample_rate, lane, self._is_closed),
+            args=(self.voice, text, self.sample_rate, lane),
         )
         my_thread.start()
         return lane
@@ -135,7 +134,6 @@ class Mixer:
         text: str,
         sample_rate: int,
         lane: AudioLane,
-        is_canceled: Optional[Callable[[], bool]],
     ):
         syn_config = SynthesisConfig(
             noise_scale=0.3,
@@ -144,7 +142,7 @@ class Mixer:
             speaker_id=57,
         )
         for chunk in voice.synthesize(text, syn_config, include_alignments=True):
-            if is_canceled and is_canceled():
+            if not lane.valid:
                 break
             lane.append(
                 Mixer._resample(
@@ -168,6 +166,8 @@ class Mixer:
         mixed = np.zeros((frames, self.channels), dtype=np.float32)
         next_lanes: List[AudioLane] = []
         for l in self._lanes:
+            if not l.valid:
+                continue
             data, done = l.play(frames)
             mixed += data[:, : self.channels]
             if not done:

@@ -33,11 +33,16 @@
    - [ ] tts
      - [x] basic
      - [ ] many voices
-     - [ ] add stop-generation
+     - [x] add stop-generation
    - [ ] support stereo
  - [ ] change items to have actions + effect predesigned
  - [ ] notepad
  - [ ] speach to text
+ - [ ] add setup
+   - [ ] ollama
+   - [ ] tts model
+   - [ ] pip dependencies
+
 
 ## voices
 https://huggingface.co/rhasspy/piper-voices/tree/main
