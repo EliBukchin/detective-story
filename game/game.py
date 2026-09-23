@@ -10,6 +10,8 @@ from game.item import Item, ItemDataBlock
 
 import ollama
 
+from game.tts import TTS
+
 GAME_SEC_PER_REAL_SEC = 20
 
 JUDGE_PROMPT = """You are an impartial judge evaluating a detective's final accusation against the canonical case solution.
@@ -103,13 +105,15 @@ class Game:
                 sub(inter, inter, GameEffect(GameEffectType.TIME, click_s, None))
         self.last_frame_time = now
 
-    def _load_level(self, level_id: str) -> Optional[str]:
-        with open(f"data/{level_id}.json") as f:
+    def _load_level(self, level_id: str, tts: TTS) -> Optional[str]:
+        with open(f"data/{level_id}.json", encoding="utf-8") as f:
             data = f.read()
             try:
-                level_data = ScenarioModel.model_validate_json(data,by_name=True)
+                level_data = ScenarioModel.model_validate_json(data, by_name=True)
             except ValidationError as e:
-                raise ValueError(f"Failed to load case: {e.error_count()} validation errors")
+                raise ValueError(
+                    f"Failed to load case: {e.error_count()} validation errors"
+                )
 
         self.general_knowledge: str = level_data.general.knowledge
         self.solution: str = level_data.general.solution
@@ -130,6 +134,7 @@ class Game:
                 self.general_knowledge,
                 names,
                 self.level_start_time,
+                tts,
                 ch,
             )
 
@@ -185,15 +190,15 @@ class Game:
                 ):
                     yield part
 
-    def new_game(self, level_id: str) -> Optional[str]:
-        err = self._load_level(level_id)
+    def new_game(self, level_id: str, tts: TTS) -> Optional[str]:
+        err = self._load_level(level_id, tts)
         if err:
             return err
         self.save_game()
         return None
 
-    def load_game(self) -> Optional[str]:
-        with open(self.slot.file_name) as f:
+    def load_game(self, tts: TTS) -> Optional[str]:
+        with open(self.slot.file_name, encoding="utf-8") as f:
             raw_data = f.read()
             try:
                 data = GameDataBlock.model_validate_json(raw_data)
@@ -202,7 +207,7 @@ class Game:
             if len(data.level) == 0:
                 return "No level is save game"
 
-            err = self._load_level(data.level)
+            err = self._load_level(data.level, tts)
             if err:
                 return err
 
@@ -231,7 +236,7 @@ class Game:
             game_time=self.game_time.strftime("%Y-%m-%d %H:%M:%S"),
             level=self.level_id,
         )
-        with open(self.slot.file_name, "w") as f:
+        with open(self.slot.file_name, "w", encoding="utf-8") as f:
             f.write(data.model_dump_json())
         return True
 

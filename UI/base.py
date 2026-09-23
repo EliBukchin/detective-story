@@ -13,10 +13,10 @@ class AppBase:
         self.settings_file = self.game_dir + "/settings.json"
         self.settings = Settings()
         if os.path.exists(self.settings_file):
-            with open(self.settings_file) as f:
+            with open(self.settings_file, encoding="utf-8") as f:
                 self.settings = Settings.model_validate_json(f.read())
         else:
-            with open(self.settings_file, "w") as f:
+            with open(self.settings_file, "w", encoding="utf-8") as f:
                 f.write(Settings.model_dump_json(self.settings))
         self.mixer = Mixer()
         self.mixer.start()

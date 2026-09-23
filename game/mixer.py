@@ -6,10 +6,12 @@ import threading
 
 import numpy as np
 from _cffi_backend import FFI
-from piper import PiperVoice, SynthesisConfig
+
 from scipy.signal import (  # pyright: ignore[reportMissingTypeStubs]
     resample_poly,  # pyright: ignore[reportUnknownVariableType]
 )
+
+from game.tts import TTS
 
 
 class AudioLane:
@@ -20,6 +22,8 @@ class AudioLane:
         volume: float = 1.0,
         keep_open: bool = False,
     ) -> None:
+        if len(data.shape) < 2:
+            data = data[:, np.newaxis]
         self.buffer: np.ndarray = data
         self.pos: int = 0
         self.volume = volume
@@ -44,8 +48,11 @@ class AudioLane:
         self.buffer = np.append(self.buffer, data, axis=0)[self.pos : -1, :]
         self.pos = 0
 
-    def destroy(self):
+    def finish(self):
         self.keep_open = False
+
+    def destroy(self):
+        self.finish()
         self.valid = False
 
 
@@ -75,13 +82,8 @@ class Mixer:
             *soundfile.read("data/audio/theme.mp3"), target_sample_rate, 0.3
         )
 
-        self.voice = PiperVoice.load(
-            "data/tts/en_US-libritts-high.onnx",
-            config_path="data/tts/en_US-libritts-high.onnx.json",
-            include_alignments=True,
-        )
-
         self._lanes: List[AudioLane] = []
+        self.tts = TTS()
 
         self.stream = sounddevice.OutputStream(
             samplerate=self.sample_rate,
@@ -113,7 +115,9 @@ class Mixer:
             return lane
         return None
 
-    def speak(self, text: str, volume: float = 1.0) -> Optional[AudioLane]:
+    def speak(
+        self, text: str, speaker: int, volume: float = 1.0
+    ) -> Optional[AudioLane]:
         lane = AudioLane(
             np.zeros((0, self.channels)),
             volume=volume,
@@ -123,25 +127,20 @@ class Mixer:
         self._lanes.append(lane)
         my_thread = threading.Thread(
             target=self.generate_speach,
-            args=(self.voice, text, self.sample_rate, lane),
+            args=(self.tts, text, speaker, self.sample_rate, lane),
         )
         my_thread.start()
         return lane
 
     @staticmethod
     def generate_speach(
-        voice: PiperVoice,
+        tts: TTS,
         text: str,
+        speaker: int,
         sample_rate: int,
         lane: AudioLane,
     ):
-        syn_config = SynthesisConfig(
-            noise_scale=0.3,
-            noise_w_scale=0.2,
-            normalize_audio=True,
-            speaker_id=57,
-        )
-        for chunk in voice.synthesize(text, syn_config, include_alignments=True):
+        for chunk in tts.generate(text, speaker):
             if not lane.valid:
                 break
             lane.append(
@@ -151,7 +150,7 @@ class Mixer:
                     sample_rate,
                 )
             )
-        lane.destroy()
+        lane.finish()
 
     def _mixer_callback(
         self,

@@ -21,18 +21,21 @@
  - [x] multicolor chat
  - [ ] level genenerator, new game
    - [x] level generator
+     - [x] character check (chaeck that all keys are present)
+     - [x] tts tone     
    - [ ] add event generation/simpler events
-   - [ ] multiple victims
+   - [x] multiple victims
+   - [ ] multiple murderers
    - [ ] add level select on new game
  - [ ] add character description to room
  - [ ] add short item description at chat start
  - [ ] player progress info
  - [ ] adaptive truth
- - [ ] audio mixer
+ - [x] audio mixer
    - [x] switch to sounddevice
-   - [ ] tts
+   - [x] tts
      - [x] basic
-     - [ ] many voices
+     - [x] many voices
      - [x] add stop-generation
    - [ ] support stereo
  - [ ] change items to have actions + effect predesigned

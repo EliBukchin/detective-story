@@ -4,6 +4,8 @@ from typing import Dict, List, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
+from game.tts import SpeakerTone
+
 
 def validate_case_datetime(v: str) -> str:
     try:
@@ -177,6 +179,10 @@ class CharacterModel(BaseModel):
         default=None,
         description="Optional list of scheduled events or timed updates that unlock dynamically for this character at specific future in-game timestamps (e.g., delayed autopsy or lab report results).",
     )
+    gender: str = Field(description="The character's gender.")
+    voice_tone: SpeakerTone = Field(
+        description="The character's tone of voice to be used for text-to-speach rendering."
+    )
 
     @field_validator("victim_relationship", "relationships")
     @classmethod
@@ -234,7 +240,9 @@ class ScenarioModel(BaseModel):
 
     @field_validator("items")
     @classmethod
-    def validate_item_dictionary_keys(cls, v: dict[str, ItemModel]) -> dict[str, ItemModel]:
+    def validate_item_dictionary_keys(
+        cls, v: dict[str, ItemModel]
+    ) -> dict[str, ItemModel]:
         for key in v.keys():
             if not validate_key(key):
                 raise ValueError(

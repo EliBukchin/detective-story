@@ -1,3 +1,5 @@
+from typing import Optional
+
 from textual.screen import Screen
 from textual.app import ComposeResult
 from textual.containers import Container, VerticalScroll
@@ -6,6 +8,7 @@ from textual.widgets import Input, Static
 from UI.base import AppBase
 from game.game import Game
 from game.game_types import GameEffect, GameEffectType, Interactable
+from game.mixer import AudioLane
 
 
 class InterrogationRoomScreen(Screen[int]):
@@ -39,6 +42,7 @@ class InterrogationRoomScreen(Screen[int]):
         self.game = game
         self.char_key = char_key
         self.mixer = self.app.mixer
+        self.speaking: Optional[AudioLane] = None
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
@@ -53,6 +57,8 @@ class InterrogationRoomScreen(Screen[int]):
         self.query_one("#input-area").focus()
 
     def action_back(self) -> None:
+        if self.speaking:
+            self.speaking.destroy()
         self.game.unsubscribe_from_events(self.event_handler)
         self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
 
@@ -67,10 +73,21 @@ class InterrogationRoomScreen(Screen[int]):
         inp.disabled = True
 
         chat = self.query_one("#chat", Static)
+        response = ""
         async for part in self.game.interact(question):
+            response += part
+            if part == '<<<START>>>':
+                response = ''
+                continue
             chat.update(chat.content.__str__() + part)
             chat.scroll_end()
             self.mixer.play("type")
+
+        if self.speaking:
+            self.speaking.destroy()
+        self.speaking = self.mixer.speak(
+            response, self.game.people[self.char_key].speaker_id
+        )
 
         inp.disabled = False
         inp.focus()

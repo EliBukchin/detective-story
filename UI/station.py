@@ -78,7 +78,7 @@ class StationScreen(Screen[int]):
         self.paused = False
         self.cur_focus: Tuple[int, int] = (0, 0)
         self.max_y = math.floor(len(self.game.people) / 4)
-        self.speaking : Optional[AudioLane] = None
+        self.speaking: Optional[AudioLane] = None
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
@@ -129,7 +129,7 @@ class StationScreen(Screen[int]):
         if room:
             room.focus()
         self.action_pause()
-        self.speaking = self.mixer.speak(self.game.introduction)
+        self.speaking = self.mixer.speak(self.game.introduction, 176)
 
     def action_pause(self) -> None:
         def pause_callback(quit: Optional[bool]) -> None:

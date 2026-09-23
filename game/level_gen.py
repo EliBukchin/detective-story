@@ -1,9 +1,10 @@
-from typing import Callable, Dict, Optional, List, Set, Tuple, Type, TypeVar
+from typing import Callable, Dict, Optional, List, Set, Tuple, Type, TypeVar, Iterable
 from pydantic import BaseModel, Field, field_validator
 import ollama
 import json
 import datetime
-import inspect  # TODO: remove after debug
+
+from game.tts import SpeakerTone  # TODO: remove after debug
 
 from .level import (
     DATE_TIME_PATTERN,
@@ -59,13 +60,17 @@ class FullCharacterModel(BaseModel):
     knowledge: Optional[str] = Field(
         default=None,
         alias="extra knowledge",
-        description="Optional specialized or professional domain findings unique to this character (e.g., initial physical examination findings by a medical examiner or pathologist).",
+        description="OPTIONAL specialized or professional domain findings unique to this character (e.g., initial physical examination findings by a medical examiner or pathologist).",
+    )
+    gender: str = Field(description="The character's gender.")
+    voice_tone: SpeakerTone = Field(
+        description="The character's tone of voice to be used for text-to-speach rendering."
     )
 
 
 class AllCharacters(BaseModel):
     characters: Dict[str, FullCharacterModel] = Field(
-        description="Dictionary mapping character snake_case keys to their complete, detailed character persona models."
+        description="Dictionary mapping ONLY character snake_case keys to their complete, detailed character persona models."
     )
 
     @field_validator("characters")
@@ -101,7 +106,7 @@ class Timeline(BaseModel):
 
 class CharacterEventsAndItems(BaseModel):
     character_entries: Dict[str, List[TimelineEntry]] = Field(
-        description="Dictionary mapping character snake_case keys to a list of events associated with them"
+        description="Dictionary mapping character snake_case keys to a list of events associated with them. ONLY use established characters"
     )
     items: Dict[str, ItemModel] = Field(
         description="Dictionary mapping item snake_case keys to their complete, detailed descriptions"
@@ -134,6 +139,10 @@ class CharacterEventsAndItems(BaseModel):
         return v
 
 
+def validate_characters(a: Iterable[str], b: Iterable[str]) -> bool:
+    return len(set(a).difference(b)) == 0 and len(set(b).difference(a)) == 0
+
+
 T = TypeVar("T", bound=BaseModel)
 
 
@@ -151,17 +160,13 @@ def _generate(
                 messages=messages,
                 format=response_schema.model_json_schema(),
                 think="high",
-                options={"temperature": 0.6, "num_ctx": 65536},
+                options={"temperature": 0.4, "num_ctx": 16384},
             )
 
             input_tokens = res.get("prompt_eval_count")
             output_tokens = res.get("eval_count")
-            caller_name = ""
-            cur_frame = inspect.currentframe()
-            if cur_frame and cur_frame.f_back:
-                caller_name = cur_frame.f_back.f_code.co_name
             if progress:
-                progress(f"{caller_name} :: Tokens {input_tokens} --> {output_tokens}")
+                progress(f":: Tokens {input_tokens} --> {output_tokens}")
             return response_schema.model_validate_json(res["message"]["content"])
         except Exception as e:
             if attempt == retries - 1:
@@ -235,9 +240,8 @@ def generate_full_characters(
     narrative: Narrative,
     model: str = "gemma4:e2b",
     progress: Optional[Callable[[str], None]] = None,
+    max_tries: int = 10,
 ) -> AllCharacters:
-    if progress:
-        progress("Creating character backgrounds...")
     system_prompt = """You are an elite character designer and psychological profiler for detective fiction.
 Your goal is to create a deeply realized, multi-dimensional ensemble where every character feels authentic, flawed, and distinctive.
 The characters must feel native to the setting described in the blueprint.
@@ -257,7 +261,7 @@ Generate Full character models for these characters:
 and these victims:
 {json.dumps(narrative.victims, indent=2)}
 
-Generate a complete character profile for EVERY defined character key with:
+Generate a complete character profile for EVERY defined character (excluding victims) key with:
 1. 'name': Full realistic display name appropriate to the setting.
 2. 'description': Exact role, title, or social position and how they connect to the setting.
 3. 'inner_voice': Rich multi-paragraph internal monologue revealing:
@@ -266,21 +270,84 @@ Generate a complete character profile for EVERY defined character key with:
    - Something they are desperate to hide or are defensive about when questioned.
    - If guilty: their internal panic, rationalization of the act, and plan to deflect suspicion.
 4. 'relationships': Cross-character relationship matrix for non-victim peers:
-   - MUST include an entry for EVERY other character.
+   - relationships MUST include an entry for EVERY other character.
    - 'attitude': First-person ('I ...') emotional stance, shared history, and level of trust or friction.
    - 'known_facts': Concrete, objective observations about that person's behavior or whereabouts on the day of the incident.
 5. 'knowledge': For specialist/forensic roles (e.g. pathologist, coroner, medical examiner), provide preliminary examination findings relevant to the cause of death. Null for all other characters.
 """
 
-    return _generate(
+    tries = 1
+    while tries <= max_tries:
+        if progress:
+            progress(
+                f"Creating character backgrounds ({len(narrative.characters)} characters) [#{tries}]..."
+            )
+        result = _generate(
+            model,
+            [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            AllCharacters,
+            progress,
+        )
+
+        to_delete : List[str] = []
+        for ch in result.characters:
+            if ch not in narrative.characters:
+                to_delete.append(ch)
+        for ch in to_delete:
+            del result.characters[ch]
+        if validate_characters(narrative.characters.keys(), result.characters.keys()):
+            return result
+
+        tries += 1
+    raise ValueError(f"Failed to create character backgrounds after {max_tries} trues")
+
+
+def generate_character_voice(
+    character: FullCharacterModel,
+    model: str = "gemma4:e2b",
+    progress: Optional[Callable[[str], None]] = None,
+) -> bool:
+    if progress:
+        progress(f"Creating character voice '{character.name}' ... ")
+    system_prompt = """You are an elite character designer.
+Your goal is to characterize a voice for a given character.
+Key Guidelines:
+- Pay attention to specific characteristics of te character that will reflect their voice.
+- Pay attention to mental state.
+- Pay attention to age and sex.
+"""
+
+    user_prompt = f"""For this Character:
+{character.model_dump_json(indent=2, by_alias=True, exclude={"voice_tone"})}
+
+characterize a voice tone using these parameters
+- Pitch & Weight (0.0 = Lightest/Thinnest -> 1.0 = Deepest/Thickest)
+- Acoustic Texture (0.0 = Sharp/Pristine -> 1.0 = Heavily Frictioned)
+- Legibility (0.0 = Crisp/Clear -> 1.0 = Muffled)
+- Energy & Dynamics (0.0 = Subdued -> 1.0 = Explosive/High Intensity)
+- Emotional Valence (0.0 = Somber/Dark, 0.3 = Calm, -> 1.0 = Upbeat/Bright)
+- Interpersonal Demeanor (0.0 = Strict/Harsh -> 1.0 = Highly Warm/Nurturing)
+- Speech Cadence (0.0 = Broken/Halting -> 1.0 = Seamlessly Fluent)
+- Intellect & Sophistication (0.0 = Casual/Unrefined -> 1.0 = Refined/Intellectual)
+- Somatic Tension & State (0.0 = Soft/Weak -> 1.0 = Highly Tensed/Rigid)
+- Perceived Age (0.0 = Very Young -> 1.0 = Elderly/Old)
+- Gender Spectrum (0.0 = Strongly Feminine -> 1.0 = Strongly Masculine)
+- Stylistic Affect & Expression (0.0 = Sweet -> 1.0 = Sexy)
+"""
+
+    character.voice_tone = _generate(
         model,
         [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ],
-        AllCharacters,
+        SpeakerTone,
         progress,
     )
+    return True
 
 
 def generate_timeline(
@@ -288,9 +355,8 @@ def generate_timeline(
     characters: AllCharacters,
     model: str = "gemma4:e2b",
     progress: Optional[Callable[[str], None]] = None,
+    max_tries: int = 10,
 ) -> Timeline:
-    if progress:
-        progress("Generating event timeline...")
     system_prompt = """You are a timeline designer for detective fiction.
 Your goal is to create a general timeline of interactions and events involving given characters.
 The events must feel native and follow the nerrative of the events including character motives and inner thoughts.
@@ -316,21 +382,31 @@ Generate A timeline involving these characters:
 The timeline should have important character interactions and key events, where several characters had interaction.
 Personal and unrelated events will be filled up in the next phases of the story generation
 """
-    result = _generate(
-        model,
-        [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-        Timeline,
-        progress,
-    )
+    tries = 1
+    while tries <= max_tries:
+        if progress:
+            progress(f"Generating event timeline [{tries}]...")
+        result = _generate(
+            model,
+            [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            Timeline,
+            progress,
+        )
 
-    result.events = sorted(
-        result.events,
-        key=lambda x: datetime.datetime.strptime(x.time, "%Y-%m-%d %H:%M"),
-    )
-    return result
+        result.events = sorted(
+            result.events,
+            key=lambda x: datetime.datetime.strptime(x.time, "%Y-%m-%d %H:%M"),
+        )
+
+        valid = True
+
+        if valid:
+            return result
+        tries += 1
+    raise ValueError(f"Failed to create a timeline {max_tries} trues")
 
 
 def generate_complete_characters_and_items(
@@ -339,44 +415,53 @@ def generate_complete_characters_and_items(
     timeline: Timeline,
     model: str = "gemma4:e2b",
     progress: Optional[Callable[[str], None]] = None,
+    max_retries: int = 10,
 ) -> Tuple[Dict[str, CharacterModel], Dict[str, ItemModel]]:
-    if progress:
-        progress("Enriching scenario...")
-    characters: Dict[str, CharacterModel] = {}
-    items: Dict[str, ItemModel] = {}
 
-    victims: Set[str] = set(narrative.victims.keys())
+    tries = 1
+    valid = True
+    while tries <= max_retries:
+        if progress:
+            progress(f"Finilizing scenario [{tries}]...")
+        characters: Dict[str, CharacterModel] = {}
+        items: Dict[str, ItemModel] = {}
 
-    for ch in all_characters.characters:
-        ch_m = all_characters.characters[ch]
+        victims: Set[str] = set(narrative.victims.keys())
 
-        victim_relationship: Optional[Dict[str, RelationshipModel]] = None
-        relationships: Optional[Dict[str, RelationshipModel]] = None
-        if ch_m.relationships:
-            victim_relationship = dict(
-                filter(lambda x: x[0] in victims, ch_m.relationships.items())
+        for ch in all_characters.characters:
+            ch_m = all_characters.characters[ch]
+
+            victim_relationship: Optional[Dict[str, RelationshipModel]] = None
+            relationships: Optional[Dict[str, RelationshipModel]] = None
+            if ch_m.relationships:
+                victim_relationship = dict(
+                    filter(lambda x: x[0] in victims, ch_m.relationships.items())
+                )
+                relationships = dict(
+                    filter(lambda x: x[0] not in victims, ch_m.relationships.items())
+                )
+
+            characters[ch] = CharacterModel(
+                name=ch_m.name,
+                description=ch_m.description,
+                victim_relationship=victim_relationship,
+                relationships=relationships,
+                inner_voice=ch_m.inner_voice,
+                timeline=[],
+                knowledge=ch_m.knowledge,
+                events=[],
+                voice_tone=ch_m.voice_tone,
+                gender=ch_m.gender,
             )
-            relationships = dict(
-                filter(lambda x: x[0] not in victims, ch_m.relationships.items())
-            )
 
-        characters[ch] = CharacterModel(
-            name=ch_m.name,
-            description=ch_m.description,
-            victim_relationship=victim_relationship,
-            relationships=relationships,
-            inner_voice=ch_m.inner_voice,
-            timeline=[],
-            knowledge=ch_m.knowledge,
-            events=[],
-        )
+        times = [e.time for e in timeline.events]
+        times.append(narrative.general.start_time)
 
-    times = [e.time for e in timeline.events]
-    times.append(narrative.general.start_time)
-
-    for idx, time in enumerate(times, 1):
-        # TODO: for events after the start of the investigation, create events
-        system_prompt = """You are a master mystery worldbuilder, timeline coordinator, and physical evidence designer.
+        for idx, time in enumerate(times, 1):
+            if progress:
+                progress(f"  generating for: {time}")
+            # TODO: for events after the start of the investigation, create events
+            system_prompt = """You are a master mystery worldbuilder, timeline coordinator, and physical evidence designer.
 Your task is to synthesize synchronized, timestamped character movements and a rich network of tangible physical clues that are appropriate to the specific setting and crime described by the narrative for the provided general timeline.
 - timeline: a Dictionary mapping character snake_case keys to a list of events associated with them.
 - items: a Dictionary mapping item snake_case keys to their complete, detailed descriptions.
@@ -391,23 +476,23 @@ MANDATORY REQUIREMENT FOR TIMELINES:
 - Items should not be reports or summary made by the investigating parties
 """
 
-        last_timeline = ""
-        last_events = dict(
-            [
-                (
-                    ch,
-                    characters[ch]
-                    .timeline[-1]
-                    .model_dump_json(indent=2, by_alias=True),
-                )
-                for ch in characters
-                if len(characters[ch].timeline) > 0
-            ]
-        )
-        if len(last_events) > 0:
-            last_timeline = f"\nThe latest known timeline event for each character is:\n{last_events}\n"
+            last_timeline = ""
+            last_events = dict(
+                [
+                    (
+                        ch,
+                        characters[ch]
+                        .timeline[-1]
+                        .model_dump_json(indent=2, by_alias=True),
+                    )
+                    for ch in characters
+                    if len(characters[ch].timeline) > 0
+                ]
+            )
+            if len(last_events) > 0:
+                last_timeline = f"\nThe latest known timeline event for each character is:\n{last_events}\n"
 
-        user_prompt = f"""Based on this narrative:
+            user_prompt = f"""Based on this narrative:
 {narrative.general.model_dump_json(indent=2, by_alias=True)}
 
 For these characters:
@@ -422,28 +507,38 @@ Having already established the existance of these items:
 Create a timeline from {times[idx-1]} until {time}
 {last_timeline}
 The timeline should have important character interactions and key events, where several characters had interaction.
-Personal and unrelated events will be filled up in the next phases of the story generation
+Personal and unrelated events will be filled up in the next phases of the story generation.
+Pay attention to character keys being snake case: 'first_last'.
 """
-        result = _generate(
-            model,
-            [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-            CharacterEventsAndItems,
-            progress,
-        )
-        items.update(result.items)
-        for ch in result.character_entries:
-            characters[ch].timeline.extend(result.character_entries[ch])
-            characters[ch].timeline = list(
-                sorted(
-                    characters[ch].timeline,
-                    key=lambda x: datetime.datetime.strptime(x.time, "%Y-%m-%d %H:%M"),
-                )
+            result = _generate(
+                model,
+                [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                CharacterEventsAndItems,
+                progress,
             )
+            items.update(result.items)
+            for ch in result.character_entries:
+                if ch not in narrative.characters:
+                    valid = False
+                    break
+            for ch in result.character_entries:
+                characters[ch].timeline.extend(result.character_entries[ch])
+                characters[ch].timeline = list(
+                    sorted(
+                        characters[ch].timeline,
+                        key=lambda x: datetime.datetime.strptime(
+                            x.time, "%Y-%m-%d %H:%M"
+                        ),
+                    )
+                )
 
-    return characters, items
+        if valid:
+            return characters, items
+        tries += 1
+    raise ValueError(f"Failed to detailed scenario {max_retries} tries")
 
 
 def generate_scenario(
@@ -453,6 +548,8 @@ def generate_scenario(
 ) -> Optional[ScenarioModel]:
     narrative = generate_narative(setting, model, progress)
     all_characters = generate_full_characters(narrative, model, progress)
+    for ch in all_characters.characters:
+        generate_character_voice(all_characters.characters[ch], model, progress)
     timeline = generate_timeline(narrative, all_characters, model, progress)
     characters, items = generate_complete_characters_and_items(
         narrative, all_characters, timeline, model, progress

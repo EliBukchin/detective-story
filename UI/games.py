@@ -46,15 +46,16 @@ class GamesScreen(Screen[int]):
             raise Exception("not AppBase")
         self.settings = self.app.settings
         self.games = SavedGamesBlock(slots=[])
+        self.mixer = self.app.mixer
 
         self.save_file_dir = self.app.game_dir + "/saves/"
         os.makedirs(self.save_file_dir, exist_ok=True)
 
         self.save_slot_file = self.app.game_dir + "/games.json"
         if not os.path.exists(self.save_slot_file):
-            with open(self.save_slot_file, "w") as f:
+            with open(self.save_slot_file, "w", encoding="utf-8") as f:
                 f.write(SavedGamesBlock(slots=[None] * NUM_SLOTS).model_dump_json())
-        with open(self.save_slot_file) as f:
+        with open(self.save_slot_file, encoding="utf-8") as f:
             data = f.read()
             try:
                 self.games = SavedGamesBlock.model_validate_json(data)
@@ -121,23 +122,23 @@ class GamesScreen(Screen[int]):
                     file_name=f"{self.save_file_dir}/slot_{slot_id}.json",
                 )
                 game = Game(slot, self.settings)
-                err = game.new_game("case01")
+                err = game.new_game("case01", self.mixer.tts)
                 if err:
                     self.app.push_screen(ErrorDialog("Failed to load scenario", err))  # type: ignore
                     return
                 self.games.slots[slot_id] = slot
-                with open(self.save_slot_file, "w") as f:
+                with open(self.save_slot_file, "w", encoding="utf-8") as f:
                     f.write(self.games.model_dump_json())
             else:
                 if the_type == "delete":
                     if slot and slot.file_name:
                         os.remove(slot.file_name)
                     self.games.slots[slot_id] = None
-                    with open(self.save_slot_file, "w") as f:
+                    with open(self.save_slot_file, "w", encoding="utf-8") as f:
                         f.write(self.games.model_dump_json())
                 else:
                     game = Game(slot, self.settings)
-                    err = game.load_game()
+                    err = game.load_game(self.mixer.tts)
                     if err:
                         self.app.push_screen(ErrorDialog("Failed to load savegame", err))  # type: ignore
                         return

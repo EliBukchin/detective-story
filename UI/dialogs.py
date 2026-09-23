@@ -63,7 +63,7 @@ class SettingsDialog(ModalScreen[bool]):
             )
             if model:
                 self.app.settings.model = model.value
-            with open(self.app.settings_file, "w") as f:
+            with open(self.app.settings_file, "w", encoding="utf-8") as f:
                 f.write(Settings.model_dump_json(self.app.settings))
             self.dismiss(True)
         self.dismiss(False)

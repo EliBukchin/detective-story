@@ -17,8 +17,9 @@ from game.game_types import (
     InteractableType,
     GameEffectType,
 )
+from game.tts import TTS
 
-CHAR_PROMPT = """You are a character in a detective mystery game being questioned by the lead detective.
+CHAR_PROMPT = """IMPORTANT!
 - Stay strictly in character at all times, reflecting your personality, background, emotional state, and personal stakes.
 - Output only spoken dialogue. Do not include meta commentary, stage directions, or narration in asterisks.
 - Respond concisely, naturally, and directly to what was asked. Do not volunteer unsolicited confessions or unprompted details.
@@ -47,6 +48,7 @@ class Character:
         general_knowledge: str,
         character_names: Dict[str, str],
         initial_time: datetime,
+        tts: TTS,
         data: CharacterModel,
     ):
         self.name = data.name
@@ -56,8 +58,12 @@ class Character:
         self.events: List[GameEvent] = []
         self.chat_history: List[tuple[str, str, str]] = []
         self.has_unread = False
+        self.speaker_id = tts.find_speaker(data.voice_tone)
         self.messages = [
-            {"role": "system", "content": CHAR_PROMPT},
+            {
+                "role": "system",
+                "content": "You are a character in a detective mystery game being questioned by the lead detective.",
+            },
             {
                 "role": "system",
                 "content": f"This is you: {self.name},{self.description}.",
@@ -147,8 +153,11 @@ class Character:
                 {"role": "system", "content": "knowledge: " + data.knowledge}
             )
 
+        self.messages.append({"role": "system", "content": CHAR_PROMPT})
+
     async def speak(self, statement: str, model: str) -> AsyncGenerator[str, None]:
         yield f"[{ME_COLOR}]{ME_INDICATOR}[/{ME_COLOR}] {statement}\n[{RESPONSE_COLOR}]{self.name}[/{RESPONSE_COLOR}] "
+        yield '<<<START>>>'
         self.messages.append({"role": "user", "content": statement})
         self.has_unread = False
         entire_msg = ""
