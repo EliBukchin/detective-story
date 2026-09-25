@@ -41,7 +41,7 @@ class GeneralInfo(BaseModel):
         description="The complete objective truth and canonical solution of the crime: who did it, time of death, their motive, the precise physical, chemical, or mechanical chain reaction or method of death/crime, and where key evidence was discarded.",
     )
     introduction: str = Field(
-        description="Opening briefing narrative presented to the detective at the start of the investigation, summarizing the setting, the incident, the current state, and initial directives.",
+        description="A SHORT (5 - 7 sentences) Opening briefing narrative presented to the detective at the start of the investigation, summarizing the setting, the incident, the current state, and initial directives.",
     )
 
     @field_validator("start_time")
@@ -147,7 +147,7 @@ class CharacterModel(BaseModel):
         description="Full display name of the character (e.g., 'Claire Smith')."
     )
     description: str = Field(
-        description="Relevant role (i.e. Secretary, Bystander, Boss etc...)."
+        description="SHORT description, Relevant role (i.e. Secretary, Bystander, Boss etc...),presented to the detective in under 10 words."
     )
     victim_relationship: Optional[Dict[str, RelationshipModel]] = Field(
         default=None,

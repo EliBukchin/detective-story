@@ -27,10 +27,14 @@
    - [x] multiple victims
    - [ ] multiple murderers
    - [ ] add level select on new game
- - [ ] add character description to room
+ - [x] add character description to room
  - [ ] add short item description at chat start
  - [ ] player progress info
  - [ ] adaptive truth
+ - [ ] settings
+   - [ ] model
+   - [ ] inner voice
+   - [ ] tts
  - [x] audio mixer
    - [x] switch to sounddevice
    - [x] tts

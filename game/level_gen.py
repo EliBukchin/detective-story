@@ -46,7 +46,7 @@ class FullCharacterModel(BaseModel):
         description="Full display name of the character (e.g., 'Claire Smith')."
     )
     description: str = Field(
-        description="Relevant role (i.e. Secretary, Bystander, Boss etc...)."
+        description="SHORT description, Relevant role (i.e. Secretary, Bystander, Boss etc...), presented to the detective in under 10 words."
     )
     relationships: Optional[Dict[str, RelationshipModel]] = Field(
         default=None,
@@ -263,7 +263,7 @@ and these victims:
 
 Generate a complete character profile for EVERY defined character (excluding victims) key with:
 1. 'name': Full realistic display name appropriate to the setting.
-2. 'description': Exact role, title, or social position and how they connect to the setting.
+2. 'description': Very short Exact role, title, or social position and how they connect to the settingto be displayed to the detective.
 3. 'inner_voice': Rich multi-paragraph internal monologue revealing:
    - Their genuine personality, personal background, and hidden agenda or secret.
    - Concrete details from the day of the incident: what they were doing, where they were, who they interacted with — specific enough to serve as an alibi or place them under suspicion.
@@ -292,7 +292,7 @@ Generate a complete character profile for EVERY defined character (excluding vic
             progress,
         )
 
-        to_delete : List[str] = []
+        to_delete: List[str] = []
         for ch in result.characters:
             if ch not in narrative.characters:
                 to_delete.append(ch)
@@ -370,7 +370,6 @@ Key Guidelines:
 - Take into account travel times if characters change locations.
 - all events MUST adhere to the nerrative guidelines and characters' properties.
 - any events after the start of the investigation should involve a single person ( i.e. finished pathology report)
-- generate events AT MOST 15 min apart
 """
 
     user_prompt = f"""Based on this narrative:
@@ -525,6 +524,8 @@ Pay attention to character keys being snake case: 'first_last'.
                     valid = False
                     break
             for ch in result.character_entries:
+                if ch not in characters:
+                    continue
                 characters[ch].timeline.extend(result.character_entries[ch])
                 characters[ch].timeline = list(
                     sorted(

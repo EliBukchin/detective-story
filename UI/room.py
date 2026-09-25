@@ -46,7 +46,8 @@ class InterrogationRoomScreen(Screen[int]):
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
-            yield Static(self.game.people[self.char_key].name, id="header-area")
+            tag = f"[bold]{self.game.people[self.char_key].name}[/bold], {self.game.people[self.char_key].description}"
+            yield Static(tag, id="header-area")
             yield Static("22:00", id="clock")
         with VerticalScroll(id="info-holder"):
             yield Static(id="chat", content=self._render_chat(), expand=True)
@@ -76,8 +77,8 @@ class InterrogationRoomScreen(Screen[int]):
         response = ""
         async for part in self.game.interact(question):
             response += part
-            if part == '<<<START>>>':
-                response = ''
+            if part == "<<<START>>>":
+                response = ""
                 continue
             chat.update(chat.content.__str__() + part)
             chat.scroll_end()
