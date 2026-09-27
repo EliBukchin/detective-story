@@ -5,7 +5,7 @@ from textual.widgets import Input, Static
 
 from UI.base import AppBase
 from game.game import Game
-from game.game_types import GameEffect, GameEffectType, Interactable
+from game.game_types import GameEffectType, GameEvent
 
 
 class ItemInspectionScreen(Screen[int]):
@@ -75,12 +75,10 @@ class ItemInspectionScreen(Screen[int]):
         inp.disabled = False
         inp.focus()
 
-    def event_handler(
-        self, src: Interactable, target: Interactable, effect: GameEffect
-    ) -> None:
-        if effect.effect_type == GameEffectType.TIME:
+    def event_handler(self, event: GameEvent) -> None:
+        if event.effect_type == GameEffectType.TIME:
             clock = self.query_one("#clock", Static)
-            clock.update(effect.content)
+            clock.update(event.content)
 
     def _render_chat(self) -> str:
         result = ""

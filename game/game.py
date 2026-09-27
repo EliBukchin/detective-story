@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from typing import AsyncGenerator, Callable, Dict, List, Optional
 from pydantic import BaseModel, Field, ValidationError
 from game.level import ScenarioModel
-from game.game_types import GameEffect, GameEffectType, InteractableType, Interactable
+from game.game_types import GameEffectType, GameEvent, InteractableType, Interactable
 from game.character import Character, CharacterDataBlock
 from game.item import Item, ItemDataBlock
 
@@ -19,8 +19,6 @@ JUDGE_PROMPT = """You are an impartial judge evaluating a detective's final accu
 - Set 'is_correct' to true ONLY if all key elements (perpetrator, motive, and method) are fundamentally accurate; otherwise false.
 - Provide concise, constructive reasoning in 'reasoning'. Detail what parts of the accusation are accurate and what critical elements were missed, mistaken, or unsupported by evidence.
 - Use the true solution and character timelines as reference truth, but do not directly quote secret solution text verbatim if the detective got it wrong."""
-
-JUDGE_PROMT = JUDGE_PROMPT
 
 
 class SavedGame(BaseModel):
@@ -55,29 +53,23 @@ class Judgement(BaseModel):
 class Game:
     def __init__(self, slot: SavedGame, settings: Settings):
         self.people: Dict[str, Character] = {}
-        self.general_knowledge: str = ""
+        self.common_knowledge: str = ""
         self.solution: str = "42"
         self.interacting_with: Interactable | None
         self.items: dict[str, Item] = {}
         self.last_frame_time = monotonic()
         self.level_start_time = datetime(1980, 1, 1)
         self.game_time = self.level_start_time
-        self.event_subscribers: List[
-            Callable[[Interactable, Interactable, GameEffect], None]
-        ] = []
+        self.event_subscribers: List[Callable[[GameEvent], None]] = []
         self.level_id = ""
         self.slot = slot
         self.settings = settings
 
-    def subscribe_to_events(
-        self, handler: Callable[[Interactable, Interactable, GameEffect], None]
-    ):
+    def subscribe_to_events(self, handler: Callable[[GameEvent], None]):
         if handler not in self.event_subscribers:
             self.event_subscribers.append(handler)
 
-    def unsubscribe_from_events(
-        self, handler: Callable[[Interactable, Interactable, GameEffect], None]
-    ):
+    def unsubscribe_from_events(self, handler: Callable[[GameEvent], None]):
         if handler in self.event_subscribers:
             self.event_subscribers.remove(handler)
 
@@ -86,23 +78,19 @@ class Game:
         if not paused:
             seconds = int((now - self.last_frame_time) * GAME_SEC_PER_REAL_SEC)
             self.game_time += timedelta(seconds=seconds)
-            for key, ch in self.people.items():
-                src = Interactable(key, InteractableType.PERSON)
+            for ch in self.people.values():
                 for e in ch.update(self.game_time):
-                    for target in e.effects:
-                        if (
-                            target.type == InteractableType.PERSON
-                            and target.key in self.people
-                        ):
-                            self.people[target.key].add_event(src, e.effects[target])
-                        for sub in self.event_subscribers:
-                            sub(src, target, e.effects[target])
+                    ch.add_event(e)
+                    for sub in self.event_subscribers:
+                        sub(e)
                     e.fired = True
 
             click_s = self.game_time.strftime("%a, %b %d ,%H:%M")
             inter = Interactable("game", InteractableType.SYSTEM)
             for sub in self.event_subscribers:
-                sub(inter, inter, GameEffect(GameEffectType.TIME, click_s, None))
+                sub(
+                    GameEvent(self.game_time, inter, GameEffectType.TIME, click_s, None)
+                )
         self.last_frame_time = now
 
     def _load_level(self, level_id: str, tts: TTS) -> Optional[str]:
@@ -115,7 +103,7 @@ class Game:
                     f"Failed to load case: {e.error_count()} validation errors"
                 )
 
-        self.general_knowledge: str = level_data.general.knowledge
+        self.common_knowledge: str = level_data.general.common_knowledge
         self.solution: str = level_data.general.solution
 
         self.level_start_time = datetime.strptime(
@@ -131,7 +119,7 @@ class Game:
         for key, ch in level_data.characters.items():
             self.people[key] = Character(
                 key,
-                self.general_knowledge,
+                self.common_knowledge,
                 names,
                 self.level_start_time,
                 tts,
@@ -144,7 +132,7 @@ class Game:
                     item.name,
                     item.found_at,
                     item.properties,
-                    self.general_knowledge + "\n" + self.solution,
+                    self.common_knowledge + "\n" + self.solution,
                 )
             except:
                 return f"Failed to Load item: {key}"
@@ -158,7 +146,7 @@ class Game:
     def format_person(self, key: str) -> str:
         if key not in self.people:
             raise Exception("No such person!")
-        return f"{self.people[key].name}, {self.people[key].description}"
+        return f"{self.people[key].name}, {self.people[key].label}"
 
     def get_interacting_with(self) -> Interactable | None:
         return self.interacting_with
@@ -189,6 +177,7 @@ class Game:
                     self.settings.model,
                 ):
                     yield part
+            yield "\n"
 
     def new_game(self, level_id: str, tts: TTS) -> Optional[str]:
         err = self._load_level(level_id, tts)
@@ -248,14 +237,14 @@ class Game:
         response = ollama.chat(  # type: ignore
             model=self.settings.model,
             messages=[
-                {"role": "system", "content": JUDGE_PROMT},
+                {"role": "system", "content": JUDGE_PROMPT},
                 {
                     "role": "system",
                     "content": f"This is the correct solution : {self.solution}",
                 },
                 {
                     "role": "system",
-                    "content": f"This is the timeline of each character :\n{timelines}",
+                    "content": f"This is the timeline of each suspect :\n{timelines}",
                 },
                 {
                     "role": "user",

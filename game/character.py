@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import AsyncGenerator, Dict, List, Optional
+from typing import AsyncGenerator, Dict, List, Literal, Optional
 from datetime import datetime
 import ollama
 
@@ -13,7 +13,6 @@ from game.game_types import (
     RESPONSE_COLOR,
     GameEvent,
     Interactable,
-    GameEffect,
     InteractableType,
     GameEffectType,
 )
@@ -45,7 +44,7 @@ class Character:
     def __init__(
         self,
         key: str,
-        general_knowledge: str,
+        common_knowledge: str,
         character_names: Dict[str, str],
         initial_time: datetime,
         tts: TTS,
@@ -53,24 +52,29 @@ class Character:
     ):
         self.name = data.name
         self.key = key
-        self.description = data.description
-        self.general_knowledge = general_knowledge
+        self.label = data.label
+        self.common_knowledge = common_knowledge
         self.events: List[GameEvent] = []
         self.chat_history: List[tuple[str, str, str]] = []
         self.has_unread = False
         self.speaker_id = tts.find_speaker(data.voice_tone)
+        self.type: Literal["suspect", "official"] = data.character_type
+        if data.character_type == "suspect":
+            role = "You are a suspect/witness in a detective mystery game being questioned by the lead detective."
+        else:
+            role = "You are a person that assists to an investigation in a technical capacity in a detective mystery game being questioned by the lead detective."
         self.messages = [
             {
                 "role": "system",
-                "content": "You are a character in a detective mystery game being questioned by the lead detective.",
+                "content": role,
             },
             {
                 "role": "system",
-                "content": f"This is you: {self.name},{self.description}.",
+                "content": f"This is you: {self.name},{self.label}.",
             },
             {
                 "role": "system",
-                "content": f"This is what you generally know: {general_knowledge}",
+                "content": f"This is what you generally know: {common_knowledge}",
             },
         ]
 
@@ -81,11 +85,11 @@ class Character:
             }
         )
 
-        if data.relationships is not None:
+        if data.relation_towards_suspects is not None:
             self.messages.append(
                 {
                     "role": "system",
-                    "content": f"These are your relationships with other people:\n{'\n'.join([ f"- {character_names[k]}: {r.known_facts} (Thoughts: { r.attitude})" for k,r in data.relationships.items() ])}",
+                    "content": f"These are your relationships towards other people:\n{'\n'.join([ f"- {character_names[k]}: {r.known_facts} (Thoughts: { r.attitude})" for k,r in data.relation_towards_suspects.items() ])}",
                 }
             )
 
@@ -94,7 +98,7 @@ class Character:
                 TimelineItem(
                     datetime.strptime(e.time, "%Y-%m-%d %H:%M"),
                     e.action,
-                    e.thought,
+                    e.thoughts,
                 )
                 for e in data.timeline
             ],
@@ -113,13 +117,9 @@ class Character:
                     GameEvent(
                         e.time,
                         Interactable(self.key, InteractableType.PERSON),
-                        {
-                            Interactable(self.key, InteractableType.PERSON): GameEffect(
-                                GameEffectType.NEW_INFO,
-                                f"{e.action} (Thoughts: {e.thought})",
-                                None,
-                            )
-                        },
+                        GameEffectType.NEW_INFO,
+                        f"{e.action} (Thoughts: {e.thought})",
+                        None,
                     )
                 )
 
@@ -131,20 +131,10 @@ class Character:
                     GameEvent(
                         event_time,
                         src,
-                        dict(
-                            [
-                                (
-                                    Interactable(dst, InteractableType.PERSON),
-                                    GameEffect(
-                                        GameEffectType.NEW_INFO,
-                                        ev.content,
-                                        ev.entry,
-                                    ),
-                                )
-                                for dst, ev in event.effects.items()
-                            ]
-                        ),
-                    )
+                        GameEffectType.NEW_INFO,
+                        event.content,
+                        event.chat_entry,
+                    ),
                 )
         self.events = sorted(self.events, key=lambda x: x.time)
 
@@ -157,7 +147,7 @@ class Character:
 
     async def speak(self, statement: str, model: str) -> AsyncGenerator[str, None]:
         yield f"[{ME_COLOR}]{ME_INDICATOR}[/{ME_COLOR}] {statement}\n[{RESPONSE_COLOR}]{self.name}[/{RESPONSE_COLOR}] "
-        yield '<<<START>>>'
+        yield "<<<START>>>"
         self.messages.append({"role": "user", "content": statement})
         self.has_unread = False
         entire_msg = ""
@@ -185,13 +175,13 @@ class Character:
                 result.append(e)
         return result
 
-    def add_event(self, src: Interactable, effect: GameEffect):
-        if src.key == self.key:
+    def add_event(self, event: GameEvent):
+        if event.source.key == self.key:
             self.messages.append(
-                {"role": "system", "content": "New knowledge: " + effect.content}
+                {"role": "system", "content": "New knowledge: " + event.content}
             )
-            if effect.entry:
-                self.chat_history.append((self.name, EVENT_COLOR, effect.entry))
+            if event.entry:
+                self.chat_history.append((self.name, EVENT_COLOR, event.entry))
                 self.has_unread = True
 
     def serialize(self) -> CharacterDataBlock:
@@ -213,4 +203,4 @@ class Character:
         return None
 
     def __repr__(self) -> str:
-        return f"{self.name},{self.description}."
+        return f"{self.name},{self.label}."

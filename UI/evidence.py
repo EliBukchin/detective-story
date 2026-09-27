@@ -9,7 +9,7 @@ from textual.widgets import Button, Static
 
 from UI.item_inspection import ItemInspectionScreen
 from game.game import Game
-from game.game_types import GameEffect, GameEffectType, Interactable
+from game.game_types import GameEvent, GameEffectType
 from UI.base import AppBase
 
 
@@ -107,10 +107,8 @@ class EvidenceRoomScreen(Screen[int]):
                 ItemInspectionScreen(self.game, key)
             )
 
-    def event_handler(
-        self, src: Interactable, target: Interactable, effect: GameEffect
-    ) -> None:
-        if effect.effect_type == GameEffectType.TIME:
+    def event_handler(self, event: GameEvent) -> None:
+        if event.effect_type == GameEffectType.TIME:
             clock = self.query_one_optional("#clock", Static)
             if clock:
-                clock.update(effect.content)
+                clock.update(event.content)

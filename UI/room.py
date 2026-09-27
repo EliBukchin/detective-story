@@ -7,7 +7,7 @@ from textual.widgets import Input, Static
 
 from UI.base import AppBase
 from game.game import Game
-from game.game_types import GameEffect, GameEffectType, Interactable
+from game.game_types import GameEffectType, GameEvent
 from game.mixer import AudioLane
 
 
@@ -46,7 +46,7 @@ class InterrogationRoomScreen(Screen[int]):
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
-            tag = f"[bold]{self.game.people[self.char_key].name}[/bold], {self.game.people[self.char_key].description}"
+            tag = f"[bold]{self.game.people[self.char_key].name}[/bold], {self.game.people[self.char_key].label}"
             yield Static(tag, id="header-area")
             yield Static("22:00", id="clock")
         with VerticalScroll(id="info-holder"):
@@ -93,14 +93,12 @@ class InterrogationRoomScreen(Screen[int]):
         inp.disabled = False
         inp.focus()
 
-    def event_handler(
-        self, src: Interactable, target: Interactable, effect: GameEffect
-    ) -> None:
-        if effect.effect_type == GameEffectType.TIME:
+    def event_handler(self, event: GameEvent) -> None:
+        if event.effect_type == GameEffectType.TIME:
             clock = self.query_one("#clock", Static)
-            clock.update(effect.content)
-        elif effect.effect_type == GameEffectType.NEW_INFO:
-            if effect.entry and target.key == self.char_key:
+            clock.update(event.content)
+        elif event.effect_type == GameEffectType.NEW_INFO:
+            if event.entry and event.source.key == self.char_key:
                 chat = self.query_one("#chat", Static)
                 if chat:
                     chat.update(self._render_chat())

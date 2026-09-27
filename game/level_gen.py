@@ -1,4 +1,13 @@
-from typing import Callable, Dict, Optional, List, Set, Tuple, Type, TypeVar, Iterable
+from typing import (
+    Callable,
+    Dict,
+    Optional,
+    List,
+    Set,
+    Tuple,
+    Type,
+    TypeVar,
+)
 from pydantic import BaseModel, Field, field_validator
 import ollama
 import json
@@ -22,14 +31,23 @@ class Narrative(BaseModel):
     general: GeneralInfo = Field(
         description="Core case overview, initial timestamp, background lore, and canonical solution."
     )
-    characters: Dict[str, str] = Field(
-        description="Key-value pairs mapping (minimum 5) character snake_case identifiers (e.g., 'first_last'), EXCLUDING the victim, to their narrative role or title (e.g., 'Office Manager', 'Street vendor', 'Consulting Pathologist')."
+    suspects: Dict[str, str] = Field(
+        description="Key-value pairs mapping (minimum 5) suspects' snake_case identifiers (e.g., 'first_last'), to their narrative role or title (e.g., 'Office Manager', 'Street vendor')."
+    )
+    officials: Dict[str, str] = Field(
+        default={},
+        description=(
+            "Key-value pairs mapping official technical/scientific consultants' snake_case identifiers "
+            "(e.g., 'dr_mark_busch') to their technical specialty (e.g., 'Forensic Pathologist', "
+            "'Toxicology Specialist', 'CSI Lead', 'Ballistics Expert'). "
+            "STRICTLY FORBIDDEN: Detectives, police officers, lead investigators, or interrogators."
+        ),
     )
     victims: Dict[str, str] = Field(
-        description="Key-value pairs mapping (minimum 1) victims' snake_case identifiers (e.g., 'first_last'), to their narrative role or title (e.g., 'Office Manager', 'Street vendor', 'Consulting Pathologist')."
+        description="Key-value pairs mapping (minimum 1) victims' snake_case identifiers (e.g., 'first_last'), to their narrative role or title (e.g., 'Shop owner', 'Street vendor')."
     )
 
-    @field_validator("characters", "victims")
+    @field_validator("suspects", "officials", "victims")
     @classmethod
     def validate_dictionary_keys(cls, v: dict[str, str]) -> dict[str, str]:
         for key in v.keys():
@@ -41,43 +59,106 @@ class Narrative(BaseModel):
         return v
 
 
-class FullCharacterModel(BaseModel):
+class SuspectModel(BaseModel):
     name: str = Field(
-        description="Full display name of the character (e.g., 'Claire Smith')."
+        description="Full display name of the suspect (e.g., 'Claire Smith')."
     )
-    description: str = Field(
-        description="SHORT description, Relevant role (i.e. Secretary, Bystander, Boss etc...), presented to the detective in under 10 words."
+    label: str = Field(
+        description="A brief, NO ADJECTIVE ,objective noun phrase describing the suspect's role, profession, or relationship context. Examples: 'Support analyst', 'Next-door neighbor', 'Project manager', 'Eyewitness'."
+    )
+    relationships: Dict[str, RelationshipModel] = Field(
+        description=(
+            "Dictionary mapping another suspects' and victims' snake_case keys to this character's relationship perspectives and known facts about them."
+        ),
+    )
+    inner_voice: str = Field(
+        description="Private internal monologue and thoughts defining the suspects's personality, secrets, hidden guilt or innocence, alibi details (e.g., what they specifically ate, did, or noticed), and what they conceal or focus on during interrogation."
+    )
+    investigative_leads: Optional[str] = Field(
+        default=None,
+        description=(
+            "Key unobserved evidence or factual details this suspect knows regarding the crime scene or timeline "
+            "that could help investigators uncover the truth. "
+            "Strictly objective facts (e.g., 'Noticed the victim's watch was stopped at 9:00', 'Saw a dark sedan leave'). "
+            "DO NOT write personal feelings, inner monologues, or character backstories here."
+        ),
+    )
+    gender: str = Field(description="The suspects's gender.")
+    voice_tone: SpeakerTone = Field(
+        description="The person's tone of voice to be used for text-to-speach rendering.",
+        exclude=True,
+    )
+
+    @field_validator("label")
+    @classmethod
+    def limit_length(cls, v: str) -> str:
+        # Pydantic validation safeguard to catch LLM wordiness
+        if len(v.split()) > 6:
+            raise ValueError("label must be a brief phrase (5 words or fewer)")
+        return v.strip()
+
+
+class OfficialModel(BaseModel):
+    name: str = Field(
+        description="Full display name of the official figure (e.g., 'Claire Smith', 'Dr. Mark Busch')."
+    )
+    label: str = Field(
+        description="A brief, NO ADJECTIVE, objective noun phrase describing the person's role, profession, or relationship context. Examples: 'CSI Expert', 'Medical Examiner', 'Phorensic Pathologist'."
+    )
+    forensic_evidence_findings: str = Field(
+        description=(
+            "Objective, technical, or scientific evidence findings discovered by this official "
+            "(e.g., 'Toxicology report shows presence of water in the lungs', 'Blood spatter analysis indicates a blunt object was used'). "
+            "STRICTLY FORBIDDEN: Personal feelings, backstories, character secrets, inner thoughts, physical descriptions, or relationship drama."
+        )
     )
     relationships: Optional[Dict[str, RelationshipModel]] = Field(
         default=None,
         description=(
-            "Dictionary mapping all character snake_case keys to this character's relationship perspectives and known facts about them. "
+            "Dictionary mapping suspects' and victims' snake_case keys to this character's relationship perspectives and known facts about them, if relevant."
         ),
     )
-    inner_voice: str = Field(
-        description="Private internal monologue and thoughts defining the character's personality, secrets, hidden guilt or innocence, alibi details (e.g., what they specifically ate, did, or noticed), and what they conceal or focus on during interrogation."
-    )
-    knowledge: Optional[str] = Field(
-        default=None,
-        alias="extra knowledge",
-        description="OPTIONAL specialized or professional domain findings unique to this character (e.g., initial physical examination findings by a medical examiner or pathologist).",
-    )
-    gender: str = Field(description="The character's gender.")
+    gender: str = Field(description="The person's gender.")
     voice_tone: SpeakerTone = Field(
-        description="The character's tone of voice to be used for text-to-speach rendering."
+        description="The person's tone of voice to be used for text-to-speach rendering.",
+        exclude=True,
     )
+
+    @field_validator("label")
+    @classmethod
+    def limit_length(cls, v: str) -> str:
+        # Pydantic validation safeguard to catch LLM wordiness
+        if len(v.split()) > 5:
+            raise ValueError("identity_label must be a brief phrase (5 words or fewer)")
+        return v.strip()
 
 
 class AllCharacters(BaseModel):
-    characters: Dict[str, FullCharacterModel] = Field(
-        description="Dictionary mapping ONLY character snake_case keys to their complete, detailed character persona models."
+    suspects: Dict[str, SuspectModel] = Field(
+        description="Dictionary mapping suspects snake_case keys to their complete, detailed persona models."
+    )
+    officials: Dict[str, OfficialModel] = Field(
+        description="Dictionary mapping officials' snake_case keys to their complete, detailed persona models."
     )
 
-    @field_validator("characters")
+    @field_validator("suspects")
     @classmethod
-    def validate_dictionary_keys(
-        cls, v: dict[str, FullCharacterModel]
-    ) -> dict[str, FullCharacterModel]:
+    def validate_suspect_keys(
+        cls, v: dict[str, SuspectModel]
+    ) -> dict[str, SuspectModel]:
+        for key in v.keys():
+            if not validate_key(key):
+                raise ValueError(
+                    f"Dictionary key '{key}' is not in valid snake_case. "
+                    f"Keys must be lowercase alphanumeric with underscores."
+                )
+        return v
+
+    @field_validator("officials")
+    @classmethod
+    def validate_official_keys(
+        cls, v: dict[str, OfficialModel]
+    ) -> dict[str, OfficialModel]:
         for key in v.keys():
             if not validate_key(key):
                 raise ValueError(
@@ -93,26 +174,26 @@ class TimelineEvent(BaseModel):
         description="the exact time of the event 'YYYY-MM-DD HH:MM' format.",
     )
     involved_characters: List[str] = Field(
-        description="A list of character keys (first_last) that are involved in the event"
+        description="A list of suspects' and victims' keys (first_last) that are involved in the event"
     )
     description: str = Field(description="A shor description of the intaraction")
 
 
 class Timeline(BaseModel):
-    events: List[TimelineEvent] = Field(
+    events_timeline: List[TimelineEvent] = Field(
         description="events happened leading up to the murder and after."
     )
 
 
-class CharacterEventsAndItems(BaseModel):
-    character_entries: Dict[str, List[TimelineEntry]] = Field(
-        description="Dictionary mapping character snake_case keys to a list of events associated with them. ONLY use established characters"
+class SuspectActivityAndSceneItems(BaseModel):
+    suspect_activity: Dict[str, List[TimelineEntry]] = Field(
+        description="Dictionary mapping suspect's snake_case keys to a list of events associated with them."
     )
     items: Dict[str, ItemModel] = Field(
-        description="Dictionary mapping item snake_case keys to their complete, detailed descriptions"
+        description="Dictionary mapping item's snake_case keys to their complete, detailed descriptions"
     )
 
-    @field_validator("character_entries", "items")
+    @field_validator("suspect_activity", "items")
     @classmethod
     def validate_char_dictionary_keys(
         cls, v: dict[str, List[TimelineEntry]]
@@ -125,7 +206,7 @@ class CharacterEventsAndItems(BaseModel):
                 )
         return v
 
-    @field_validator("character_entries", "items")
+    @field_validator("items")
     @classmethod
     def validate_item_dictionary_keys(
         cls, v: dict[str, ItemModel]
@@ -137,10 +218,6 @@ class CharacterEventsAndItems(BaseModel):
                     f"Keys must be lowercase alphanumeric with underscores."
                 )
         return v
-
-
-def validate_characters(a: Iterable[str], b: Iterable[str]) -> bool:
-    return len(set(a).difference(b)) == 0 and len(set(b).difference(a)) == 0
 
 
 T = TypeVar("T", bound=BaseModel)
@@ -167,8 +244,11 @@ def _generate(
             output_tokens = res.get("eval_count")
             if progress:
                 progress(f":: Tokens {input_tokens} --> {output_tokens}")
+                # TODO: maybe add context and move some validatin there
             return response_schema.model_validate_json(res["message"]["content"])
         except Exception as e:
+            if progress:
+                progress(f" - {e}")
             if attempt == retries - 1:
                 raise RuntimeError(
                     f"Failed schema generation after {retries} attempts: {e}"
@@ -185,9 +265,9 @@ def generate_narative(
         progress("Generating main nerative...")
     system_prompt = """You are an expert detective mystery author and master puzzle architect.
 Your mission is to construct a sophisticated, multi-layered mystery blueprint with a rich ensemble of characters
-strictly factual lore about the setting, and a fair-play puzzle structure.
-CRITICAL REQUIREMENT FOR 'knowledge':
-- The 'knowledge' field MUST be purely factual, concrete, and objective briefing information
+strictly factual lore about the setting, and a fair-play puzzle structure to be solved by the player.
+CRITICAL REQUIREMENT FOR 'common_knowledge':
+- The 'common_knowledge' field MUST be purely factual, concrete, and objective briefing information
 DO NOT write literary descriptions, atmospheric mood words, poetic tropes, or novelistic prose.
 - Write 2 to 3 substantive paragraphs of hard factual background suited to the chosen setting:
     * The name and nature of the location or institution, and why the people involved were gathered there.
@@ -200,13 +280,13 @@ jealousy, inheritance disputes, blackmail, career sabotage, concealed accidents,
 2. Varied Crime Mechanism: The cause of death or crime must be realistic and plausible.
 3. Ensemble Cast (6 or more roles): Design a believable group of people connected to the victim and the scene
 (family members, colleagues, neighbors, guests, service staff, witnesses) who were detained for questioning
-plus one forensic or medical professional consulted by the detective.
+plus one forensic or medical professional consulted by the player.
 4. Strict Format: All dates and timestamps must strictly adhere to 'YYYY-MM-DD HH:MM' format
 """
     user_prompt = """Construct a detailed mystery plot blueprint with the following comprehensive components:
-1. 'start_time': String strictly formatted as 'YYYY-MM-DD HH:MM', set shortly after the victim's death or discovery when the detective begins the investigation.
+1. 'start_time': String strictly formatted as 'YYYY-MM-DD HH:MM', set shortly after the victim's death or discovery when the player begins the investigation.
 2. 'title': a short title to identify the scenario, without spoliting the solution.
-3. 'knowledge': 2 to 3 paragraphs of PURELY FACTUAL, CONCRETE briefing lore.
+3. 'common_knowledge': 2 to 3 paragraphs of PURELY FACTUAL, CONCRETE briefing lore.
   (DO NOT write literary descriptions, tropes, or novel blurbs)
     - The setting: specific location name, its purpose, and the reason the relevant people were presen
     - The context of the day: any event, gathering, shift, or activity that was underway
@@ -218,8 +298,11 @@ plus one forensic or medical professional consulted by the detective.
     - Where and how incriminating evidence was hidden, discarded, or disguise
     - Why each key suspect appears suspicious but is actually innocent.
     - Time of death of each victim.
-5. 'introduction': The in-game case briefing presented to the detective on arrival: who is dead, where, the current status of the scene, who is being held for questioning, and what forensic work is pending.
-6. 'character_roles': A dictionary of at least 6 snake_case character keys (format: 'first_last') mapped to a short description of each person's role in the story and their connection to the victim or scene.
+5. 'introduction': The in-game case briefing presented to the player on arrival: who is dead, where, the current status of the scene, who is being held for questioning, and what forensic work is pending.
+6. 'suspects': A dictionary of at least 6 snake_case keys (format: 'first_last') mapped to a short description of each suspect's role in the story and their connection to the victim or scene.
+7. 'officials': A dictionary of snake_case keys ('first_last') mapped ONLY to technical or medical specialists assisting the investigation (e.g., 'Forensic Pathologist', 'Toxicologist', 'CSI Technician'). DO NOT generate detectives, police officers, or lead investigators.
+8. 'victims': A dictionary of at least 1 snake_case keys (format: 'first_last') mapped to a short description of each victims's story and role before the murder.
+9. IMPORTANT: do not generate detectives or investigators as officials
 """
 
     if setting:
@@ -245,68 +328,71 @@ def generate_full_characters(
     system_prompt = """You are an elite character designer and psychological profiler for detective fiction.
 Your goal is to create a deeply realized, multi-dimensional ensemble where every character feels authentic, flawed, and distinctive.
 The characters must feel native to the setting described in the blueprint.
-Key Character Guidelines:
-- Distinct Voice & Perspective: Avoid generic personalities. Give each character specific habits, speech patterns, occupational or personal pride, and individual stressors appropriate to the setting.
-- Layered Psychological Stakes: Innocent characters are not saints; they have petty secrets, past mistakes, social tensions, or conflicts of interest that make them anxious or defensive under questioning.
-- The Culprit: Should have believable self-preservation instincts, internal rationalizations, panic, and a calculated strategy to deflect suspicion onto others.
-- 360-Degree Relationships: Every character must have an explicit relationship attitude and known facts toward every other non-victim character in the cast.
+
+Key Guidelines:
+- Distinct Voice & Perspective: Avoid generic personalities. Give suspects and victims specific habits, speech patterns, and personal stressors.
+- Layered Psychological Stakes: Suspects are not saints; they have petty secrets, past mistakes, social tensions, or conflicts of interest.
+- The Culprit: Should have believable self-preservation instincts, internal rationalizations, and a calculated strategy to deflect suspicion.
+- Official/Technical Figures: Officials (e.g., Pathologists, CSI experts) are objective technical consultants. Their primary findings field must contain ONLY factual forensic evidence or lab results—NO personal secrets, internal monologues, or character backstories.
+- Inner Voice: Should be in first person (for suspects/victims).
+- Label: Very short, identifying the main OBJECTIVE distinguishing factor of the character known to the investigator (no subjective or emotional description), max 5 words (e.g., 'Mother of Rick', 'Pathologist on case', 'Local bartender').
+- 360-Degree Relationships: Characters should have explicit relationship attitudes and known facts toward other characters.
 """
 
     user_prompt = f"""Based on this narrative:
 {narrative.general.model_dump_json(indent=2, by_alias=True)}
 
-Generate Full character models for these characters:
-{json.dumps(narrative.characters, indent=2)}
+Generate Full character models for these suspects:
+{json.dumps(narrative.suspects, indent=2)}
+and these officials:
+{json.dumps(narrative.officials, indent=2)}
 
-and these victims:
+These are the victims:
 {json.dumps(narrative.victims, indent=2)}
 
-Generate a complete character profile for EVERY defined character (excluding victims) key with:
-1. 'name': Full realistic display name appropriate to the setting.
-2. 'description': Very short Exact role, title, or social position and how they connect to the settingto be displayed to the detective.
-3. 'inner_voice': Rich multi-paragraph internal monologue revealing:
-   - Their genuine personality, personal background, and hidden agenda or secret.
-   - Concrete details from the day of the incident: what they were doing, where they were, who they interacted with — specific enough to serve as an alibi or place them under suspicion.
-   - Something they are desperate to hide or are defensive about when questioned.
-   - If guilty: their internal panic, rationalization of the act, and plan to deflect suspicion.
-4. 'relationships': Cross-character relationship matrix for non-victim peers:
-   - relationships MUST include an entry for EVERY other character.
-   - 'attitude': First-person ('I ...') emotional stance, shared history, and level of trust or friction.
-   - 'known_facts': Concrete, objective observations about that person's behavior or whereabouts on the day of the incident.
-5. 'knowledge': For specialist/forensic roles (e.g. pathologist, coroner, medical examiner), provide preliminary examination findings relevant to the cause of death. Null for all other characters.
+Generate a complete profile for EVERY defined character (excluding victims).
 """
 
     tries = 1
     while tries <= max_tries:
         if progress:
             progress(
-                f"Creating character backgrounds ({len(narrative.characters)} characters) [#{tries}]..."
+                f"Creating character backgrounds ({len(narrative.suspects)} suspects and {len(narrative.officials)} official figures) [#{tries}]..."
             )
-        result = _generate(
-            model,
-            [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-            AllCharacters,
-            progress,
-        )
+        try:
+            result = _generate(
+                model,
+                [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                AllCharacters,
+                progress,
+            )
 
-        to_delete: List[str] = []
-        for ch in result.characters:
-            if ch not in narrative.characters:
-                to_delete.append(ch)
-        for ch in to_delete:
-            del result.characters[ch]
-        if validate_characters(narrative.characters.keys(), result.characters.keys()):
+            to_delete: List[str] = []
+            for ch in result.suspects:
+                if ch not in narrative.suspects:
+                    to_delete.append(ch)
+            for ch in to_delete:
+                del result.suspects[ch]
+
+            to_delete: List[str] = []
+            for ch in result.officials:
+                if ch not in narrative.officials:
+                    to_delete.append(ch)
+            for ch in to_delete:
+                del result.officials[ch]
+
             return result
-
+        except:
+            pass
         tries += 1
     raise ValueError(f"Failed to create character backgrounds after {max_tries} trues")
 
 
 def generate_character_voice(
-    character: FullCharacterModel,
+    character: SuspectModel | OfficialModel,
     model: str = "gemma4:e2b",
     progress: Optional[Callable[[str], None]] = None,
 ) -> bool:
@@ -350,7 +436,7 @@ characterize a voice tone using these parameters
     return True
 
 
-def generate_timeline(
+def generate_timeline_up_to_investigation_start(
     narrative: Narrative,
     characters: AllCharacters,
     model: str = "gemma4:e2b",
@@ -369,13 +455,12 @@ Key Guidelines:
 - separate each action to a distinct event for example: starting a meeting and anding should be two different events.
 - Take into account travel times if characters change locations.
 - all events MUST adhere to the nerrative guidelines and characters' properties.
-- any events after the start of the investigation should involve a single person ( i.e. finished pathology report)
 """
 
     user_prompt = f"""Based on this narrative:
 {narrative.general.model_dump_json(indent=2, by_alias=True)}
 
-Generate A timeline involving these characters:
+Generate A timeline involving these characters leading up to the investigation start and including the murder:
 {characters.model_dump_json(indent=2, by_alias=True)}
 
 The timeline should have important character interactions and key events, where several characters had interaction.
@@ -395,8 +480,8 @@ Personal and unrelated events will be filled up in the next phases of the story 
             progress,
         )
 
-        result.events = sorted(
-            result.events,
+        result.events_timeline = sorted(
+            result.events_timeline,
             key=lambda x: datetime.datetime.strptime(x.time, "%Y-%m-%d %H:%M"),
         )
 
@@ -427,33 +512,34 @@ def generate_complete_characters_and_items(
 
         victims: Set[str] = set(narrative.victims.keys())
 
-        for ch in all_characters.characters:
-            ch_m = all_characters.characters[ch]
+        for k in all_characters.suspects:
+            suspect = all_characters.suspects[k]
 
             victim_relationship: Optional[Dict[str, RelationshipModel]] = None
-            relationships: Optional[Dict[str, RelationshipModel]] = None
-            if ch_m.relationships:
+            suspect_relationships: Optional[Dict[str, RelationshipModel]] = None
+            if suspect.relationships:
                 victim_relationship = dict(
-                    filter(lambda x: x[0] in victims, ch_m.relationships.items())
+                    filter(lambda x: x[0] in victims, suspect.relationships.items())
                 )
-                relationships = dict(
-                    filter(lambda x: x[0] not in victims, ch_m.relationships.items())
+                suspect_relationships = dict(
+                    filter(lambda x: x[0] not in victims, suspect.relationships.items())
                 )
 
-            characters[ch] = CharacterModel(
-                name=ch_m.name,
-                description=ch_m.description,
-                victim_relationship=victim_relationship,
-                relationships=relationships,
-                inner_voice=ch_m.inner_voice,
+            characters[k] = CharacterModel(
+                name=suspect.name,
+                character_type="suspect",
+                label=suspect.label,
+                relation_towards_victims=victim_relationship,
+                relation_towards_suspects=suspect_relationships,
+                inner_voice=suspect.inner_voice,
                 timeline=[],
-                knowledge=ch_m.knowledge,
+                knowledge=suspect.investigative_leads,
                 events=[],
-                voice_tone=ch_m.voice_tone,
-                gender=ch_m.gender,
+                voice_tone=suspect.voice_tone,
+                gender=suspect.gender,
             )
 
-        times = [e.time for e in timeline.events]
+        times = [e.time for e in timeline.events_timeline]
         times.append(narrative.general.start_time)
 
         for idx, time in enumerate(times, 1):
@@ -462,17 +548,17 @@ def generate_complete_characters_and_items(
             # TODO: for events after the start of the investigation, create events
             system_prompt = """You are a master mystery worldbuilder, timeline coordinator, and physical evidence designer.
 Your task is to synthesize synchronized, timestamped character movements and a rich network of tangible physical clues that are appropriate to the specific setting and crime described by the narrative for the provided general timeline.
-- timeline: a Dictionary mapping character snake_case keys to a list of events associated with them.
+- suspect_activity: a Dictionary mapping suspects' snake_case keys to a list of events associated with them.
 - items: a Dictionary mapping item snake_case keys to their complete, detailed descriptions.
 
-You will be provided with the events lates events of each character and a timeframe to generate for.
+You will be provided with the events lates events of each suspect and a timeframe to generate for.
 You will also be provided with a list of items that will be discovered during the investigation, you MAY add, if relevant, additional items.
 MANDATORY REQUIREMENT FOR TIMELINES:
 - Every single timestamp must strictly follow 'YYYY-MM-DD HH:MM' format matching the scenario date.
-- Actions and locations across characters must be synchronized: if Character A meets Character B at a specific place and time, BOTH timelines must reflect that encounter.
+- Actions and locations across suspects must be synchronized: if Character A meets Character B at a specific place and time, BOTH timelines must reflect that encounter.
 - Items can be empty for a particular timeframe.
 - ONLY add items that are relevant to be considered as relevant items to inspect during an investigation, add some red herrings to make the investigation interesting.
-- Items should not be reports or summary made by the investigating parties
+- Items should not be reports or summary made by the authorities and other officials
 """
 
             last_timeline = ""
@@ -494,8 +580,8 @@ MANDATORY REQUIREMENT FOR TIMELINES:
             user_prompt = f"""Based on this narrative:
 {narrative.general.model_dump_json(indent=2, by_alias=True)}
 
-For these characters:
-{all_characters.model_dump_json(indent=2, by_alias=True)}
+For these suspects:
+{dict([ (k,all_characters.suspects[k].model_dump_json(indent=4, by_alias=True)) for k in all_characters.suspects])}
 
 With this general timeline:
 {timeline.model_dump_json(indent=2, by_alias=True)}
@@ -503,11 +589,12 @@ With this general timeline:
 Having already established the existance of these items:
 {dict([(item,items[item].model_dump_json(indent=2, by_alias=True)) for item in items])}
 
-Create a timeline from {times[idx-1]} until {time}
+Create a timeline from after {times[idx-1]} until {time}
 {last_timeline}
 The timeline should have important character interactions and key events, where several characters had interaction.
 Personal and unrelated events will be filled up in the next phases of the story generation.
 Pay attention to character keys being snake case: 'first_last'.
+DO NOT REPEAT events that already happened!
 """
             result = _generate(
                 model,
@@ -515,18 +602,18 @@ Pay attention to character keys being snake case: 'first_last'.
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
                 ],
-                CharacterEventsAndItems,
+                SuspectActivityAndSceneItems,
                 progress,
             )
             items.update(result.items)
-            for ch in result.character_entries:
-                if ch not in narrative.characters:
+            for ch in result.suspect_activity:
+                if ch not in narrative.suspects:
                     valid = False
                     break
-            for ch in result.character_entries:
+            for ch in result.suspect_activity:
                 if ch not in characters:
                     continue
-                characters[ch].timeline.extend(result.character_entries[ch])
+                characters[ch].timeline.extend(result.suspect_activity[ch])
                 characters[ch].timeline = list(
                     sorted(
                         characters[ch].timeline,
@@ -535,6 +622,35 @@ Pay attention to character keys being snake case: 'first_last'.
                         ),
                     )
                 )
+
+        for k in all_characters.officials:
+            official = all_characters.officials[k]
+
+            victim_relationship: Optional[Dict[str, RelationshipModel]] = None
+            suspect_relationships: Optional[Dict[str, RelationshipModel]] = None
+            if official.relationships:
+                victim_relationship = dict(
+                    filter(lambda x: x[0] in victims, official.relationships.items())
+                )
+                suspect_relationships = dict(
+                    filter(
+                        lambda x: x[0] not in victims, official.relationships.items()
+                    )
+                )
+
+            characters[k] = CharacterModel(
+                name=official.name,
+                character_type="official",
+                label=official.label,
+                relation_towards_victims=victim_relationship,
+                relation_towards_suspects=suspect_relationships,
+                inner_voice="I am a professional and performing my duty in this investigation",
+                timeline=[],
+                knowledge=official.forensic_evidence_findings,
+                events=[],
+                voice_tone=official.voice_tone,
+                gender=official.gender,
+            )
 
         if valid:
             return characters, items
@@ -549,9 +665,13 @@ def generate_scenario(
 ) -> Optional[ScenarioModel]:
     narrative = generate_narative(setting, model, progress)
     all_characters = generate_full_characters(narrative, model, progress)
-    for ch in all_characters.characters:
-        generate_character_voice(all_characters.characters[ch], model, progress)
-    timeline = generate_timeline(narrative, all_characters, model, progress)
+    for ch in all_characters.suspects:
+        generate_character_voice(all_characters.suspects[ch], model, progress)
+    for ch in all_characters.officials:
+        generate_character_voice(all_characters.officials[ch], model, progress)
+    timeline = generate_timeline_up_to_investigation_start(
+        narrative, all_characters, model, progress
+    )
     characters, items = generate_complete_characters_and_items(
         narrative, all_characters, timeline, model, progress
     )

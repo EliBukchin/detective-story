@@ -5,6 +5,21 @@ from piper import AudioChunk, PiperVoice, SynthesisConfig
 import numpy as np
 import json
 
+TONE_WEIGHT = {
+    "pitch_weight": 1.0,
+    "texture": 1.0,
+    "legibility": 1.0,
+    "dynamics": 1.0,
+    "emotion": 2.0,
+    "demeanor": 1.0,
+    "cadance": 1.0,
+    "intellect": 2.0,
+    "tension": 1.0,
+    "age": 4.0,
+    "gender": 10.0,
+    "style": 1.0,
+}
+
 
 class SpeakerTone(BaseModel):
     pitch_weight: float = Field(
@@ -44,11 +59,9 @@ class SpeakerTone(BaseModel):
         description="Somatic Tension & State (0.0 = Soft/Weak -> 1.0 = Highly Tensed/Rigid)",
     )
     age: float = Field(
-        default=-1,
         description="Perceived Age (0.0 = Very Young -> 1.0 = Elderly/Old)",
     )
     gender: float = Field(
-        default=-1,
         description="Gender Spectrum (0.0 = Strongly Feminine -> 1.0 = Strongly Masculine)",
     )
     style: float = Field(
@@ -217,6 +230,10 @@ class TTS:
                         bp[cat] = []
                     bp[cat].append(val)
                 tones = dict([(k, float(np.average(bp[k]))) for k in bp])
+                if "age" not in tones:
+                    tones["age"] = 0.5
+                if "gender" not in tones:
+                    tones["gender"] = 0.5
                 if key in speaker_map:
                     self.speakers[speaker_map[key]] = SpeakerTone(**tones)
 
@@ -230,11 +247,11 @@ class TTS:
                 t_val = float(tone.__dict__[k])
                 s_val = float(speaker.__dict__[k])
                 if t_val > -0.5 and s_val > -0.5:
-                    diffs.append(abs(t_val - s_val))
-                score = 1 / (np.average(diffs) + 0.1)
-                if score > best_score:
-                    best_score = score
-                    result = s
+                    diffs.append(TONE_WEIGHT[k] * abs(t_val - s_val))
+            score = len(diffs) / (np.sum(diffs) + 1)
+            if score > best_score:
+                best_score = score
+                result = s
         return result
 
     def generate(self, text: str, speaker: int) -> Iterable[AudioChunk]:

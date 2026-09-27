@@ -11,7 +11,7 @@ from UI.dialogs import AccuseDialog, EndgameDialog, PauseDialog
 from UI.evidence import EvidenceRoomScreen
 from UI.room import InterrogationRoomScreen
 from game.game import Game
-from game.game_types import GameEffect, GameEffectType, Interactable
+from game.game_types import GameEffectType, GameEvent
 from UI.base import AppBase
 from game.mixer import AudioLane
 
@@ -129,7 +129,7 @@ class StationScreen(Screen[int]):
         if room:
             room.focus()
         self.action_pause()
-        self.speaking = self.mixer.speak(self.game.introduction, 176)
+        self.speaking = self.mixer.speak(self.game.introduction, 139)
 
     def action_pause(self) -> None:
         def pause_callback(quit: Optional[bool]) -> None:
@@ -182,17 +182,15 @@ class StationScreen(Screen[int]):
     async def update(self):
         self.game.update(self.paused)
 
-    def event_handler(
-        self, src: Interactable, target: Interactable, effect: GameEffect
-    ) -> None:
-        if effect.effect_type == GameEffectType.TIME:
+    def event_handler(self, event: GameEvent) -> None:
+        if event.effect_type == GameEffectType.TIME:
             clock = self.query_one_optional("#clock", Static)
             if clock:
-                clock.update(effect.content)
-        elif effect.effect_type == GameEffectType.NEW_INFO:
-            if target.key in self.game.people:
-                if self.game.people[target.key].has_unread:
-                    item = self.query_one(f"#{target.key}", Button)
+                clock.update(event.content)
+        elif event.effect_type == GameEffectType.NEW_INFO:
+            if event.source.key in self.game.people:
+                if self.game.people[event.source.key].has_unread:
+                    item = self.query_one(f"#{event.source.key}", Button)
                     if item:
                         item.add_class("highlighted")
                         self.mixer.play("new_msg")

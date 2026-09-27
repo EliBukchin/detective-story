@@ -1,6 +1,6 @@
 from datetime import datetime
 import re
-from typing import Dict, List, Optional
+from typing import Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -34,14 +34,14 @@ class GeneralInfo(BaseModel):
     title: str = Field(
         description="A short title to the case, without spoiling the solution or relevant details (e.g. Murder at the Gallagers, The coffee incident etc.).",
     )
-    knowledge: str = Field(
-        description="Strictly factual, objective background briefing known to all characters and the detective. Must NOT be poetic, literary, or thematic prose. State concrete facts: organization names, victim identity and title, exact timeline of collapse/death, known health conditions/medications, and public rumors or relevant knowledge.",
+    common_knowledge: str = Field(
+        description="Strictly factual, objective knowledge known to all characters and the detective. Must NOT be poetic, literary, or thematic prose. State concrete facts: organization names, victim identity and title, exact timeline of collapse/death, known health conditions/medications, and public rumors or relevant knowledge.",
     )
     solution: str = Field(
         description="The complete objective truth and canonical solution of the crime: who did it, time of death, their motive, the precise physical, chemical, or mechanical chain reaction or method of death/crime, and where key evidence was discarded.",
     )
     introduction: str = Field(
-        description="A SHORT (5 - 7 sentences) Opening briefing narrative presented to the detective at the start of the investigation, summarizing the setting, the incident, the current state, and initial directives.",
+        description="A SHORT (5 - 7 sentences) Opening briefing narrative presented to the detective at the start of the investigation, summarizing the setting, the incident and the current state.",
     )
 
     @field_validator("start_time")
@@ -49,7 +49,7 @@ class GeneralInfo(BaseModel):
     def check_start_time(cls, v: str) -> str:
         return validate_case_datetime(v)
 
-    @field_validator("knowledge")
+    @field_validator("common_knowledge")
     @classmethod
     def check_knowledge_factual(cls, v: str) -> str:
         words = v.strip().split()
@@ -68,9 +68,6 @@ class GeneralInfo(BaseModel):
                 "Solution must be a detailed explanation of the true culprit, motive, mechanism of death/crime, and evidence disposal."
             )
         return v
-
-
-# --- Character Sub-Models ---
 
 
 class RelationshipModel(BaseModel):
@@ -93,7 +90,7 @@ class TimelineEntry(BaseModel):
         alias="Action performed by the character",
         description="First-person statement ('I ...') recounting the character's physical action, movement, observation, or conversation at this time.",
     )
-    thought: str = Field(
+    thoughts: str = Field(
         alias="What the character was thinking while performing the action",
         description="First-person internal monologue revealing the character's private emotions, anxieties, hidden motives, or reactions to the action.",
     )
@@ -104,23 +101,17 @@ class TimelineEntry(BaseModel):
         return validate_case_datetime(v)
 
 
-class EventContent(BaseModel):
-    entry: Optional[str] = Field(
-        default=None,
-        description="Short notification headline or alert message displayed to the detective when this update triggers during gameplay (e.g., 'I have the autopsy results').",
-    )
-    content: str = Field(
-        description="Detailed narrative revelation, forensic report, or dialogue update delivered when the event triggers."
-    )
-
-
 class CharacterEvent(BaseModel):
     time: str = Field(
         pattern=DATE_TIME_PATTERN,
         description="Scheduled in-game timestamp in 'YYYY-MM-DD HH:MM' format when this narrative event triggers during the investigation (must occur after start_time).",
     )
-    effects: Dict[str, EventContent] = Field(
-        description="Dictionary mapping character snake_case keys (e.g., 'first_last') to the EventContent delivered to them when the event fires. Events can be delivered to self (e.g. 'the CSI team got a match for the fingerprints')."
+    chat_entry: Optional[str] = Field(
+        default=None,
+        description="Short notification headline or alert message displayed to the detective when this update triggers during gameplay (e.g., 'I have the autopsy results').",
+    )
+    content: str = Field(
+        description="Detailed narrative revelation, forensic report, or dialogue update delivered when the event triggers that will be added to the character's knowledge."
     )
 
     @field_validator("time")
@@ -128,40 +119,29 @@ class CharacterEvent(BaseModel):
     def check_time(cls, v: str) -> str:
         return validate_case_datetime(v)
 
-    @field_validator("effects")
-    @classmethod
-    def validate_dictionary_keys(
-        cls, v: dict[str, EventContent]
-    ) -> dict[str, EventContent]:
-        for key in v.keys():
-            if not validate_key(key):
-                raise ValueError(
-                    f"Dictionary key '{key}' is not in valid snake_case. "
-                    f"Keys must be lowercase alphanumeric with underscores."
-                )
-        return v
-
 
 class CharacterModel(BaseModel):
     name: str = Field(
         description="Full display name of the character (e.g., 'Claire Smith')."
     )
-    description: str = Field(
-        description="SHORT description, Relevant role (i.e. Secretary, Bystander, Boss etc...),presented to the detective in under 10 words."
+    label: str = Field(
+        description="A brief, objective noun phrase describing the person's role, profession, or relationship context. Examples: 'victims boss', 'Medical Examiner', 'Sister'."
     )
-    victim_relationship: Optional[Dict[str, RelationshipModel]] = Field(
+    character_type: Literal["suspect", "official"] = Field(
+        description="Type of character. 'suspect' ->for suspects or bystanders, 'official' -> for personell assisting with the investigation"
+    )
+    relation_towards_victims: Optional[Dict[str, RelationshipModel]] = Field(
         default=None,
         description=(
             "This character's personal attitude toward and factual knowledge of the victim on the day of the incident. "
             "MUST be filled for every non-victim character. "
-            "Do NOT include the victim as an entry in 'relationships'; put that info here instead."
         ),
     )
-    relationships: Optional[Dict[str, RelationshipModel]] = Field(
+    relation_towards_suspects: Optional[Dict[str, RelationshipModel]] = Field(
         default=None,
         description=(
-            "Dictionary mapping OTHER (non-victim) character snake_case keys to this character's relationship perspectives and known facts about them. "
-            "Do NOT include the victim's key here — use 'victim_relationship' for that."
+            "Dictionary mapping suspects' character snake_case keys to this character's relationship perspectives and known facts about them. "
+            "Do NOT include the victim's key here — use 'relation_towards_victims' for that."
         ),
     )
     inner_voice: str = Field(
@@ -184,7 +164,7 @@ class CharacterModel(BaseModel):
         description="The character's tone of voice to be used for text-to-speach rendering."
     )
 
-    @field_validator("victim_relationship", "relationships")
+    @field_validator("relation_towards_victims", "relation_towards_suspects")
     @classmethod
     def validate_dictionary_keys(
         cls, v: Optional[Dict[str, RelationshipModel]]
