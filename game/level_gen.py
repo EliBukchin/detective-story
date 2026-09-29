@@ -17,14 +17,34 @@ from game.tts import SpeakerTone  # TODO: remove after debug
 
 from .level import (
     DATE_TIME_PATTERN,
+    CharacterEvent,
     CharacterModel,
     ItemModel,
     RelationshipModel,
     ScenarioModel,
     GeneralInfo,
     TimelineEntry,
+    validate_case_datetime,
     validate_key,
 )
+
+
+class Victim(BaseModel):
+    name: str = Field(
+        description="Full display name of the suspect (e.g., 'Claire Smith')."
+    )
+    label: str = Field(
+        description="A brief, NO ADJECTIVE ,objective noun phrase describing the victims's role, profession, or relationship context. Examples: 'Father', 'Bystander', 'Cheating husband'."
+    )
+    time_of_death: str = Field(
+        pattern=DATE_TIME_PATTERN,
+        description="Time of death in 'YYYY-MM-DD HH:MM' format.",
+    )
+
+    @field_validator("time_of_death")
+    @classmethod
+    def check_start_time(cls, v: str) -> str:
+        return validate_case_datetime(v)
 
 
 class Narrative(BaseModel):
@@ -43,13 +63,24 @@ class Narrative(BaseModel):
             "STRICTLY FORBIDDEN: Detectives, police officers, lead investigators, or interrogators."
         ),
     )
-    victims: Dict[str, str] = Field(
-        description="Key-value pairs mapping (minimum 1) victims' snake_case identifiers (e.g., 'first_last'), to their narrative role or title (e.g., 'Shop owner', 'Street vendor')."
+    victims: Dict[str, Victim] = Field(
+        description="Key-value pairs mapping (minimum 1) victims' snake_case identifiers (e.g., 'first_last'), to their name, narrative label and time of death in 'YYYY-MM-DD HH:MM' format."
     )
 
-    @field_validator("suspects", "officials", "victims")
+    @field_validator("suspects", "officials")
     @classmethod
     def validate_dictionary_keys(cls, v: dict[str, str]) -> dict[str, str]:
+        for key in v.keys():
+            if not validate_key(key):
+                raise ValueError(
+                    f"Dictionary key '{key}' is not in valid snake_case. "
+                    f"Keys must be lowercase alphanumeric with underscores."
+                )
+        return v
+
+    @field_validator("victims")
+    @classmethod
+    def validate_victim_dictionary_keys(cls, v: dict[str, Victim]) -> dict[str, Victim]:
         for key in v.keys():
             if not validate_key(key):
                 raise ValueError(
@@ -86,7 +117,6 @@ class SuspectModel(BaseModel):
     gender: str = Field(description="The suspects's gender.")
     voice_tone: SpeakerTone = Field(
         description="The person's tone of voice to be used for text-to-speach rendering.",
-        exclude=True,
     )
 
     @field_validator("label")
@@ -103,7 +133,7 @@ class OfficialModel(BaseModel):
         description="Full display name of the official figure (e.g., 'Claire Smith', 'Dr. Mark Busch')."
     )
     label: str = Field(
-        description="A brief, NO ADJECTIVE, objective noun phrase describing the person's role, profession, or relationship context. Examples: 'CSI Expert', 'Medical Examiner', 'Phorensic Pathologist'."
+        description="A brief, NO ADJECTIVE, objective noun phrase describing the person's role, profession, or relationship context. Examples: 'CSI Expert', 'Medical Examiner', 'Forensic Pathologist'."
     )
     forensic_evidence_findings: str = Field(
         description=(
@@ -121,7 +151,6 @@ class OfficialModel(BaseModel):
     gender: str = Field(description="The person's gender.")
     voice_tone: SpeakerTone = Field(
         description="The person's tone of voice to be used for text-to-speach rendering.",
-        exclude=True,
     )
 
     @field_validator("label")
@@ -218,6 +247,12 @@ class SuspectActivityAndSceneItems(BaseModel):
                     f"Keys must be lowercase alphanumeric with underscores."
                 )
         return v
+
+
+class TimedEvents(BaseModel):
+    events: List[CharacterEvent] = Field(
+        description="A list of event fired after the investigation started."
+    )
 
 
 T = TypeVar("T", bound=BaseModel)
@@ -348,7 +383,7 @@ and these officials:
 {json.dumps(narrative.officials, indent=2)}
 
 These are the victims:
-{json.dumps(narrative.victims, indent=2)}
+{dict([(item,narrative.victims[item].model_dump_json(indent=2, by_alias=True)) for item in narrative.victims])}
 
 Generate a complete profile for EVERY defined character (excluding victims).
 """
@@ -388,7 +423,7 @@ Generate a complete profile for EVERY defined character (excluding victims).
         except:
             pass
         tries += 1
-    raise ValueError(f"Failed to create character backgrounds after {max_tries} trues")
+    raise ValueError(f"Failed to create character backgrounds after {max_tries} tries")
 
 
 def generate_character_voice(
@@ -445,23 +480,24 @@ def generate_timeline_up_to_investigation_start(
 ) -> Timeline:
     system_prompt = """You are a timeline designer for detective fiction.
 Your goal is to create a general timeline of interactions and events involving given characters.
-The events must feel native and follow the nerrative of the events including character motives and inner thoughts.
+The events must feel native and follow the narrative of the events including character motives and inner thoughts.
+
+CRITICAL TIME BOUNDARY:
+- All events MUST occur strictly BEFORE the investigation start time!
+- Events MUST be chronologically sound.
+- Account for plausible travel times if characters change locations.
+- Separate distinct actions into separate events.
 
 Key Guidelines:
-- First event should be AT LEAST three hours before the investigation starts
-- events MUST be chronologically sound
-- Pay attention to the time the investigation starts and the time of death
-- Pay attention to character plausible locations.
-- separate each action to a distinct event for example: starting a meeting and anding should be two different events.
-- Take into account travel times if characters change locations.
-- all events MUST adhere to the nerrative guidelines and characters' properties.
+- separate each action to a distinct event for example: starting a meeting and the ending should be two different events.
+- all events MUST adhere to the narrative guidelines and characters' properties.
 """
 
     user_prompt = f"""Based on this narrative:
-{narrative.general.model_dump_json(indent=2, by_alias=True)}
+{narrative.general.model_dump(by_alias=True)}
 
 Generate A timeline involving these characters leading up to the investigation start and including the murder:
-{characters.model_dump_json(indent=2, by_alias=True)}
+{characters.model_dump(by_alias=True)}
 
 The timeline should have important character interactions and key events, where several characters had interaction.
 Personal and unrelated events will be filled up in the next phases of the story generation
@@ -485,12 +521,23 @@ Personal and unrelated events will be filled up in the next phases of the story 
             key=lambda x: datetime.datetime.strptime(x.time, "%Y-%m-%d %H:%M"),
         )
 
-        valid = True
-
+        valid = (
+            len(
+                [
+                    e
+                    for e in result.events_timeline
+                    if datetime.datetime.strptime(e.time, "%Y-%m-%d %H:%M")
+                    > datetime.datetime.strptime(
+                        narrative.general.investigation_start_time, "%Y-%m-%d %H:%M"
+                    )
+                ]
+            )
+            == 0
+        )
         if valid:
             return result
         tries += 1
-    raise ValueError(f"Failed to create a timeline {max_tries} trues")
+    raise ValueError(f"Failed to create a timeline {max_tries} tries")
 
 
 def generate_complete_characters_and_items(
@@ -503,8 +550,8 @@ def generate_complete_characters_and_items(
 ) -> Tuple[Dict[str, CharacterModel], Dict[str, ItemModel]]:
 
     tries = 1
-    valid = True
     while tries <= max_retries:
+        valid = True
         if progress:
             progress(f"Finilizing scenario [{tries}]...")
         characters: Dict[str, CharacterModel] = {}
@@ -540,7 +587,7 @@ def generate_complete_characters_and_items(
             )
 
         times = [e.time for e in timeline.events_timeline]
-        times.append(narrative.general.start_time)
+        times.append(narrative.general.investigation_start_time)
 
         for idx, time in enumerate(times, 1):
             if progress:
@@ -555,10 +602,14 @@ You will be provided with the events lates events of each suspect and a timefram
 You will also be provided with a list of items that will be discovered during the investigation, you MAY add, if relevant, additional items.
 MANDATORY REQUIREMENT FOR TIMELINES:
 - Every single timestamp must strictly follow 'YYYY-MM-DD HH:MM' format matching the scenario date.
+- Each suspect CANOT have two events on the same time!
 - Actions and locations across suspects must be synchronized: if Character A meets Character B at a specific place and time, BOTH timelines must reflect that encounter.
+
+MANDATORY REQUIREMENT FOR ITEMS
 - Items can be empty for a particular timeframe.
 - ONLY add items that are relevant to be considered as relevant items to inspect during an investigation, add some red herrings to make the investigation interesting.
-- Items should not be reports or summary made by the authorities and other officials
+- Items should not be reports or summary made by the officials
+- do not repeat items
 """
 
             last_timeline = ""
@@ -594,7 +645,6 @@ Create a timeline from after {times[idx-1]} until {time}
 The timeline should have important character interactions and key events, where several characters had interaction.
 Personal and unrelated events will be filled up in the next phases of the story generation.
 Pay attention to character keys being snake case: 'first_last'.
-DO NOT REPEAT events that already happened!
 """
             result = _generate(
                 model,
@@ -626,6 +676,9 @@ DO NOT REPEAT events that already happened!
         for k in all_characters.officials:
             official = all_characters.officials[k]
 
+            if progress:
+                progress(f"Generating official events for :{official.name}")
+
             victim_relationship: Optional[Dict[str, RelationshipModel]] = None
             suspect_relationships: Optional[Dict[str, RelationshipModel]] = None
             if official.relationships:
@@ -638,6 +691,37 @@ DO NOT REPEAT events that already happened!
                     )
                 )
 
+            system_prompt = """You are a master mystery worldbuilder, and physical evidence designer.
+Your task is to synthesize synchronized, timestamped discoveries that will be made by officials investigating a murder case.
+These discoveries will be in the form of timed events, signaling progress in investigative forensic processes such as substance ananysis, pathology report etc...
+
+You will be provided with the general narrative, a timeline of events and information about the officeils' plans.
+Events MUST be set for a reasonable time 2-5 hours after investigation start."""
+            user_prompt = f"""Based on this narrative:
+{narrative.general.model_dump_json(indent=2, by_alias=True)}
+
+For these suspects:
+{dict([ (k,all_characters.suspects[k].model_dump_json(indent=4, by_alias=True, exclude={"suspects": {"voice_tone"}, "officials": {"voice_tone"}})) for k in all_characters.suspects])}
+
+With this general timeline:
+{timeline.model_dump_json(indent=2, by_alias=True)}
+
+Having established the existance of these items:
+{dict([(item,items[item].model_dump_json(indent=2, by_alias=True)) for item in items])}
+
+Create findings for these officials:
+{dict([ (k,all_characters.officials[k].model_dump_json(indent=4, by_alias=True, exclude={"suspects": {"voice_tone"}, "officials": {"voice_tone"}})) for k in all_characters.officials])}
+"""
+            result = _generate(
+                model,
+                [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                TimedEvents,
+                progress,
+            )
+
             characters[k] = CharacterModel(
                 name=official.name,
                 character_type="official",
@@ -647,7 +731,7 @@ DO NOT REPEAT events that already happened!
                 inner_voice="I am a professional and performing my duty in this investigation",
                 timeline=[],
                 knowledge=official.forensic_evidence_findings,
-                events=[],
+                events=result.events,
                 voice_tone=official.voice_tone,
                 gender=official.gender,
             )
@@ -663,15 +747,38 @@ def generate_scenario(
     model: str = "gemma4:e2b",
     progress: Optional[Callable[[str], None]] = None,
 ) -> Optional[ScenarioModel]:
-    narrative = generate_narative(setting, model, progress)
-    all_characters = generate_full_characters(narrative, model, progress)
-    for ch in all_characters.suspects:
-        generate_character_voice(all_characters.suspects[ch], model, progress)
-    for ch in all_characters.officials:
-        generate_character_voice(all_characters.officials[ch], model, progress)
-    timeline = generate_timeline_up_to_investigation_start(
-        narrative, all_characters, model, progress
-    )
+    import os
+
+    if os.path.exists("data/_narrative.json"):
+        with open("data/_narrative.json", encoding="utf-8") as f:
+            narrative = Narrative.model_validate_json(f.read(), by_name=True)
+    else:
+        narrative = generate_narative(setting, model, progress)
+        with open("data/_narrative.json", "w", encoding="utf-8") as f:
+            f.write(narrative.model_dump_json())
+
+    if os.path.exists("data/_all_chars.json"):
+        with open("data/_all_chars.json", encoding="utf-8") as f:
+            all_characters = AllCharacters.model_validate_json(f.read(), by_name=True)
+    else:
+        all_characters = generate_full_characters(narrative, model, progress)
+        for ch in all_characters.suspects:
+            generate_character_voice(all_characters.suspects[ch], model, progress)
+        for ch in all_characters.officials:
+            generate_character_voice(all_characters.officials[ch], model, progress)
+        with open("data/_all_chars.json", "w", encoding="utf-8") as f:
+            f.write(all_characters.model_dump_json())
+
+    if os.path.exists("data/_timeline.json"):
+        with open("data/_timeline.json", encoding="utf-8") as f:
+            timeline = Timeline.model_validate_json(f.read(), by_name=True)
+    else:
+        timeline = generate_timeline_up_to_investigation_start(
+            narrative, all_characters, model, progress
+        )
+        with open("data/_timeline.json", "w", encoding="utf-8") as f:
+            f.write(timeline.model_dump_json())
+
     characters, items = generate_complete_characters_and_items(
         narrative, all_characters, timeline, model, progress
     )

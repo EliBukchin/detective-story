@@ -107,7 +107,7 @@ class Game:
         self.solution: str = level_data.general.solution
 
         self.level_start_time = datetime.strptime(
-            level_data.general.start_time, "%Y-%m-%d %H:%M"
+            level_data.general.investigation_start_time, "%Y-%m-%d %H:%M"
         )
         self.game_time = self.level_start_time
 

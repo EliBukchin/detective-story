@@ -23,9 +23,10 @@
    - [x] level generator
      - [x] character check (chaeck that all keys are present)
      - [x] tts tone     
-   - [ ] add event generation/simpler events
+   - [x] add event generation/simpler events
+     - [ ] events that create evidence?
    - [x] multiple victims
-   - [ ] multiple murderers
+   - [x] multiple murderers
    - [ ] add level select on new game
  - [x] add character description to room
  - [ ] add short item description at chat start
@@ -42,8 +43,11 @@
      - [x] many voices
      - [x] add stop-generation
    - [ ] support stereo
+ - [ ] make characters more talkative, but in short
  - [ ] change items to have actions + effect predesigned
  - [ ] notepad
+   - [ ] on command
+ - [ ] chat summary
  - [ ] speach to text
  - [ ] add setup
    - [ ] ollama

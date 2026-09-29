@@ -26,7 +26,7 @@ DATE_TIME_PATTERN = r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$"
 
 
 class GeneralInfo(BaseModel):
-    start_time: str = Field(
+    investigation_start_time: str = Field(
         pattern=DATE_TIME_PATTERN,
         alias="When the investigation starts",
         description="Starting timestamp of the investigation in 'YYYY-MM-DD HH:MM' format, set shortly after the incident occurred.",
@@ -44,7 +44,7 @@ class GeneralInfo(BaseModel):
         description="A SHORT (5 - 7 sentences) Opening briefing narrative presented to the detective at the start of the investigation, summarizing the setting, the incident and the current state.",
     )
 
-    @field_validator("start_time")
+    @field_validator("investigation_start_time")
     @classmethod
     def check_start_time(cls, v: str) -> str:
         return validate_case_datetime(v)
@@ -111,7 +111,7 @@ class CharacterEvent(BaseModel):
         description="Short notification headline or alert message displayed to the detective when this update triggers during gameplay (e.g., 'I have the autopsy results').",
     )
     content: str = Field(
-        description="Detailed narrative revelation, forensic report, or dialogue update delivered when the event triggers that will be added to the character's knowledge."
+        description="Detailed narrative revelation, forensic report, or dialogue update delivered to the character when the event triggers that will be added to the character's knowledge."
     )
 
     @field_validator("time")
