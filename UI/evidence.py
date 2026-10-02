@@ -35,6 +35,10 @@ class EvidenceRoomScreen(Screen[int]):
         margin: 1;
     }
 
+    .highlighted {
+        color: $primary;
+    }
+
     """
 
     BINDINGS = [("escape", "back", "Back")]
@@ -55,6 +59,7 @@ class EvidenceRoomScreen(Screen[int]):
         self.game = game
         self.cur_focus: Tuple[int, int] = (0, 0)
         self.max_y = math.floor(len(self.game.items) / 4)
+        self.mixer = self.app.mixer
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
@@ -63,7 +68,10 @@ class EvidenceRoomScreen(Screen[int]):
         with VerticalScroll():
             with ItemGrid(id="evidence_items"):
                 for i in self.game.items:
-                    yield Button(self.game.items[i].name, id=i)
+                    classes = None
+                    if self.game.items[i].has_unread:
+                        classes = "highlighted"
+                    yield Button(self.game.items[i].name, id=i, classes=classes)
 
     def on_key(self, event: events.Key) -> None:
         x = self.cur_focus[0]
@@ -74,7 +82,7 @@ class EvidenceRoomScreen(Screen[int]):
         elif event.key == "left":
             x = max(0, x - 1)
         elif event.key == "down":
-            y = min(self.max_y - 1, y + 1)
+            y = min(self.max_y, y + 1)
         elif event.key == "up":
             y = max(0, y - 1)
 
@@ -102,6 +110,7 @@ class EvidenceRoomScreen(Screen[int]):
     def on_button_pressed(self, event: Button.Pressed) -> None:
         key = event.button.id
         if key in self.game.items:
+            event.button.remove_class("highlighted")
             self.game.inspect_item(key)
             self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
                 ItemInspectionScreen(self.game, key)
@@ -112,3 +121,10 @@ class EvidenceRoomScreen(Screen[int]):
             clock = self.query_one_optional("#clock", Static)
             if clock:
                 clock.update(event.content)
+        elif event.effect_type == GameEffectType.NEW_INFO:
+            if event.affected_item in self.game.items:
+                if self.game.items[event.affected_item].has_unread:
+                    item = self.query_one(f"#{event.affected_item}", Button)
+                    if item:
+                        item.add_class("highlighted")
+                        self.mixer.play("new_msg")

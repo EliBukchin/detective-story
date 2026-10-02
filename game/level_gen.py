@@ -338,6 +338,7 @@ plus one forensic or medical professional consulted by the player.
 7. 'officials': A dictionary of snake_case keys ('first_last') mapped ONLY to technical or medical specialists assisting the investigation (e.g., 'Forensic Pathologist', 'Toxicologist', 'CSI Technician'). DO NOT generate detectives, police officers, or lead investigators.
 8. 'victims': A dictionary of at least 1 snake_case keys (format: 'first_last') mapped to a short description of each victims's story and role before the murder.
 9. IMPORTANT: do not generate detectives or investigators as officials
+10. Do not use formatting characters in the introduction as it will be read out lout by a TTS engine.
 """
 
     if setting:
@@ -610,6 +611,7 @@ MANDATORY REQUIREMENT FOR ITEMS
 - ONLY add items that are relevant to be considered as relevant items to inspect during an investigation, add some red herrings to make the investigation interesting.
 - Items should not be reports or summary made by the officials
 - do not repeat items
+- do not place information in the items that will point at the killer explicitly (that might be added later. for example: a cup with unkown residue)
 """
 
             last_timeline = ""
@@ -696,7 +698,10 @@ Your task is to synthesize synchronized, timestamped discoveries that will be ma
 These discoveries will be in the form of timed events, signaling progress in investigative forensic processes such as substance ananysis, pathology report etc...
 
 You will be provided with the general narrative, a timeline of events and information about the officeils' plans.
-Events MUST be set for a reasonable time 2-5 hours after investigation start."""
+Event 'chat_entry' must be short, up to 6 wordsm to hint towards the event.
+Event 'content' must be in first person as internal monologue.
+Events MUST be set for a reasonable time 1-5 hours after investigation start.
+Events can contain a reference to an item. doing so, the content of an event will be appended to the description of the item."""
             user_prompt = f"""Based on this narrative:
 {narrative.general.model_dump_json(indent=2, by_alias=True)}
 

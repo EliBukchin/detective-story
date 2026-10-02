@@ -106,13 +106,22 @@ class CharacterEvent(BaseModel):
         pattern=DATE_TIME_PATTERN,
         description="Scheduled in-game timestamp in 'YYYY-MM-DD HH:MM' format when this narrative event triggers during the investigation (must occur after start_time).",
     )
-    chat_entry: Optional[str] = Field(
-        default=None,
-        description="Short notification headline or alert message displayed to the detective when this update triggers during gameplay (e.g., 'I have the autopsy results').",
+    chat_entry: str = Field(
+        description="Short (up to 6 words) notification headline or alert message displayed to the detective when this update triggers during gameplay (e.g., 'I have the autopsy results').",
     )
     content: str = Field(
-        description="Detailed narrative revelation, forensic report, or dialogue update delivered to the character when the event triggers that will be added to the character's knowledge."
+        description="the factual details of the revelation, forensic report, or dialogue update delivered to the character when the event triggers that will be added to the character's knowledge. In first person"
     )
+    affected_item: Optional[str] = Field(
+        description="item's name snake_case key, that is affected by this event. the content will be added to the item description."
+    )
+
+    @field_validator("chat_entry")
+    @classmethod
+    def check_entry(cls, v: str) -> str:
+        if len(v.split()) > 6:
+            raise ValueError("'chat_entry' must be under 6 words!")
+        return v
 
     @field_validator("time")
     @classmethod
@@ -190,7 +199,7 @@ class ItemModel(BaseModel):
         description="Specific physical location, container, or room where the item can be discovered and examined (e.g., 'Bathroom trashcan', 'CEO's Desk Drawer', 'Kitchen Floor Bin')."
     )
     properties: str = Field(
-        description="Detailed sensory and physical inspection description of the item when examined by the detective, including physical condition, markings, timestamps, handwriting, subtle forensic clues, or plausible red herrings."
+        description="Detailed sensory and physical inspection description of the item when examined by the detective, including physical condition, markings, timestamps, handwriting, subtle forensic clues, or plausible red herrings. NOTE: events might add additional data to items."
     )
 
 

@@ -81,6 +81,14 @@ class Game:
             for ch in self.people.values():
                 for e in ch.update(self.game_time):
                     ch.add_event(e)
+                    if e.affected_item and e.affected_item in self.items:
+                        self.items[e.affected_item].add_event(e)
+                    for sub in self.event_subscribers:
+                        sub(e)
+                    e.fired = True
+            for it in self.items.values():
+                for e in it.update(self.game_time):
+                    it.add_event(e)
                     for sub in self.event_subscribers:
                         sub(e)
                     e.fired = True
@@ -129,6 +137,7 @@ class Game:
         for key, item in level_data.items.items():
             try:
                 self.items[key] = Item(
+                    key,
                     item.name,
                     item.found_at,
                     item.properties,

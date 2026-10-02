@@ -1,9 +1,17 @@
+from datetime import datetime
 from typing import AsyncGenerator, List, Optional
 from pydantic import BaseModel
 
 import ollama
 
-from game.game_types import INTERACTION_INDICATOR, ME_COLOR, ME_INDICATOR, RESPONSE_COLOR
+from game.game_types import (
+    INTERACTION_INDICATOR,
+    ME_COLOR,
+    ME_INDICATOR,
+    RESPONSE_COLOR,
+    GameEffectType,
+    GameEvent,
+)
 
 ITEM_PROMPT = """You are the analytical inner voice of a detective closely inspecting physical evidence.
 - Respond with sensory descriptions and close-up observations resulting from the detective's inspection or physical interaction with the item.
@@ -15,21 +23,25 @@ ITEM_PROMPT = """You are the analytical inner voice of a detective closely inspe
 class ItemDataBlock(BaseModel):
     messages: list[dict[str, str]]
     history: List[tuple[str, str, str]]
+    has_new_info: bool
 
 
 class Item:
     def __init__(
         self,
+        key: str,
         name: str,
         found_at: str,
         properties: str,
         world_knowledge: str,
     ):
+        self.key = key
         self.name = name
         self.found_at = found_at
         self.properties = properties
         self.world_knowledge = world_knowledge
         self.chat_history: List[tuple[str, str, str]] = []
+        self.has_unread = False
         self.messages = [
             {"role": "system", "content": ITEM_PROMPT},
             {
@@ -43,6 +55,7 @@ class Item:
         ]
 
     async def interact(self, statement: str, model: str) -> AsyncGenerator[str, None]:
+        self.has_unread = False
         yield f"[{ME_COLOR}]{ME_INDICATOR}[/{ME_COLOR}] {statement}\n[{RESPONSE_COLOR}]{INTERACTION_INDICATOR}[/{RESPONSE_COLOR}] "
         self.messages.append({"role": "user", "content": statement})
         entire_msg = ""
@@ -64,12 +77,30 @@ class Item:
         self.chat_history.append((INTERACTION_INDICATOR, RESPONSE_COLOR, entire_msg))
 
     def serialize(self) -> ItemDataBlock:
-        return ItemDataBlock(messages=self.messages, history=self.chat_history)
+        return ItemDataBlock(
+            messages=self.messages,
+            history=self.chat_history,
+            has_new_info=self.has_unread,
+        )
 
     def deserialize(self, data: ItemDataBlock) -> Optional[str]:
         self.messages = data.messages
         self.chat_history = data.history
+        self.has_unread = data.has_new_info
         return None
+
+    def update(self, _: datetime) -> List[GameEvent]:
+        return []
+
+    def add_event(self, event: GameEvent):
+        if (
+            event.affected_item == self.key
+            and event.effect_type == GameEffectType.NEW_INFO
+        ):
+            self.messages.append(
+                {"role": "system", "content": "New finding: " + event.content}
+            )
+            self.has_unread = True
 
     def __repr__(self) -> str:
         return self.name

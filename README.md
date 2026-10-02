@@ -44,11 +44,12 @@
      - [x] add stop-generation
    - [ ] support stereo
  - [ ] make characters more talkative, but in short
- - [ ] change items to have actions + effect predesigned
+ - [x] change items to have actions + effect predesigned
  - [ ] notepad
    - [ ] on command
  - [ ] chat summary
  - [ ] speach to text
+ - [ ] loading screen
  - [ ] add setup
    - [ ] ollama
    - [ ] tts model

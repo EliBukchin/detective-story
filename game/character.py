@@ -134,6 +134,7 @@ class Character:
                         GameEffectType.NEW_INFO,
                         event.content,
                         event.chat_entry,
+                        event.affected_item,
                     ),
                 )
         self.events = sorted(self.events, key=lambda x: x.time)

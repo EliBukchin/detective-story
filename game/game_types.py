@@ -31,6 +31,7 @@ class GameEvent:
     effect_type: GameEffectType
     content: str
     entry: Optional[str]
+    affected_item: Optional[str] = None
     fired: bool = False
 
 
