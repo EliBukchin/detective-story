@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import AsyncGenerator, List, Optional
+from typing import AsyncGenerator, Dict, List, Optional
 from pydantic import BaseModel
 
 import ollama
@@ -13,11 +13,27 @@ from game.game_types import (
     GameEvent,
 )
 
-ITEM_PROMPT = """You are the analytical inner voice of a detective closely inspecting physical evidence.
-- Respond with sensory descriptions and close-up observations resulting from the detective's inspection or physical interaction with the item.
-- Focus strictly on tangible physical details: condition, wear, markings, text, serial numbers, timestamps, residue, textures, or subtle physical clues.
-- Do not state final conclusions, identify the culprit, or make speculative leaps beyond what is physically visible.
-- Remain consistent with the object's established properties and known background lore without contradiction."""
+ITEM_PROMPT = """You are the sensory inner voice of a detective inspecting physical evidence. 
+
+STRICT OUTPUT FORMAT RULES:
+1. Output MUST be 1 to 2 sentences maximum (STRICT LIMIT: under 25 words).
+2. End your output immediately after 1-2 sensory details. Do NOT summarize or add concluding thoughts.
+3. NEVER answer questions, state final conclusions, identify culprits, or solve the mystery.
+
+CONTENT GUIDELINES:
+- Focus exclusively on immediate, tangible sensory data: texture, weight, wear patterns, residue, serial numbers, smudges, smell, or temperature.
+- Describe physical close-up observations only as the item is examined or manipulated.
+- Leave room for the detective to ask follow-up questions.
+- Keep observations strictly consistent with the item's physical properties."""
+
+SUMMARY_PROMPT = """
+You are a summary tool for a detective. your role is to go over an inspection of an item and summarise it.
+Create a short (up to 3 sentences) list of points representing interesting knowledge gained from this inspection.
+response as a short internal monologue, be factual.
+refine the previous summay if presented.
+ONLY summarize knowledge from the inspection, be very very short! just a few facts.
+Do note use titles or formatting.
+"""
 
 
 class ItemDataBlock(BaseModel):
@@ -42,14 +58,15 @@ class Item:
         self.world_knowledge = world_knowledge
         self.chat_history: List[tuple[str, str, str]] = []
         self.has_unread = False
+        self.prev_summary: Optional[str] = None
         self.messages = [
             {"role": "system", "content": ITEM_PROMPT},
             {
-                "role": "system",
+                "role": "assistant",
                 "content": f"This is the general knowledge about the environment that this object is from: {world_knowledge}.",
             },
             {
-                "role": "system",
+                "role": "assistant",
                 "content": f"This is a small description on the object:\n- name: {name}\n- found at: {found_at}\n- description: {properties}",
             },
         ]
@@ -98,9 +115,33 @@ class Item:
             and event.effect_type == GameEffectType.NEW_INFO
         ):
             self.messages.append(
-                {"role": "system", "content": "New finding: " + event.content}
+                {"role": "assistant", "content": "New finding: " + event.content}
             )
             self.has_unread = True
+
+    async def summary(self, model: str) -> Optional[str]:
+        messages: List[Dict[str, str]] = []
+        messages.append({"role": "system", "content": SUMMARY_PROMPT})
+
+        if self.prev_summary:
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": f"Previous summary: {self.prev_summary}",
+                }
+            )
+        messages.extend(
+            [m for m in self.messages if m.get("role") in ["user", "assistant"]]
+        )
+        result = await ollama.AsyncClient().chat(  # type: ignore
+            model=model,
+            messages=messages,
+            # think="medium",
+            keep_alive="30m",
+            options={"temperature": 0.2},
+        )
+        self.prev_summary = result.message.content
+        return result.message.content
 
     def __repr__(self) -> str:
         return self.name

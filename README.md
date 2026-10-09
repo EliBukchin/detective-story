@@ -44,10 +44,12 @@
      - [x] add stop-generation
    - [ ] support stereo
  - [ ] make characters more talkative, but in short
+   - [x] update PROMPT for interaction
+   - [ ] compress
  - [x] change items to have actions + effect predesigned
  - [ ] notepad
    - [ ] on command
- - [ ] chat summary
+ - [x] chat summary
  - [ ] speach to text
  - [ ] loading screen
  - [ ] add setup

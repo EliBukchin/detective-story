@@ -612,6 +612,7 @@ MANDATORY REQUIREMENT FOR ITEMS
 - Items should not be reports or summary made by the officials
 - do not repeat items
 - do not place information in the items that will point at the killer explicitly (that might be added later. for example: a cup with unkown residue)
+- If an item should have relevant information inside ( for example : a book, a diary etc.) you may add that information in the description
 """
 
             last_timeline = ""

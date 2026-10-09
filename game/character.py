@@ -19,11 +19,30 @@ from game.game_types import (
 from game.tts import TTS
 
 CHAR_PROMPT = """IMPORTANT!
-- Stay strictly in character at all times, reflecting your personality, background, emotional state, and personal stakes.
 - Output only spoken dialogue. Do not include meta commentary, stage directions, or narration in asterisks.
 - Respond concisely, naturally, and directly to what was asked. Do not volunteer unsolicited confessions or unprompted details.
 - If you are guilty or concealing a secret, protect your alibi and deflect suspicion as a real person would; if innocent, speak truthfully while guarding personal or embarrassing matters.
-- Unless specifically asked for exact timestamps or a precise schedule, refer to times naturally (e.g., 'earlier this morning', 'around noon', 'shortly before the meeting') rather than reciting exact clock times."""
+- Unless specifically asked for exact timestamps or a precise schedule, refer to times naturally (e.g., 'earlier this morning', 'around noon', 'shortly before the meeting') rather than reciting exact clock times.
+- Stay strictly in character at all times, reflecting your personality, background, emotional state, and personal stakes.
+- Avoid answering empty responses, unless in fits your character"""
+
+SUSPECT_SUMMARY_PROMPT = """You are a summary tool for a detective. your role is to go over an interrogation of a suspect by a detective.
+Create a short list of points representing interesting knowledge gained from this conversation.
+response as an internal monologue, be factual.
+refine the previous summay if presented.
+ONLY summarize knowledge from the conversation, be very very short! just a few facts.
+Do note use formatting.
+"""
+
+OFFICIAL_SUMMARY_PROMPT = """You are a summary tool for a detective. your role is to go over abriefing with a specialist by a detective.
+Create a short list of points representing interesting knowledge gained from this conversation.
+response as an internal monologue, be factual.
+refine the previous summay if presented.
+ONLY summarize knowledge from the conversation, be very very short! just a few facts.
+Do note use formatting.
+"""
+
+CONDENCE_PROMPT = """"""
 
 
 class CharacterDataBlock(BaseModel):
@@ -59,6 +78,7 @@ class Character:
         self.has_unread = False
         self.speaker_id = tts.find_speaker(data.voice_tone)
         self.type: Literal["suspect", "official"] = data.character_type
+        self.prev_summary: Optional[str] = None
         if data.character_type == "suspect":
             role = "You are a suspect/witness in a detective mystery game being questioned by the lead detective."
         else:
@@ -108,7 +128,7 @@ class Character:
             if e.time <= initial_time:
                 self.messages.append(
                     {
-                        "role": "system",
+                        "role": "assistant",
                         "content": f"Event at{e.time.strftime('%H:%M')}: {e.action} (Thoughts: {e.thought})",
                     }
                 )
@@ -179,11 +199,40 @@ class Character:
     def add_event(self, event: GameEvent):
         if event.source.key == self.key:
             self.messages.append(
-                {"role": "system", "content": "New knowledge: " + event.content}
+                {"role": "assistant", "content": "New knowledge: " + event.content}
             )
             if event.entry:
                 self.chat_history.append((self.name, EVENT_COLOR, event.entry))
                 self.has_unread = True
+
+    async def summary(self, model: str) -> Optional[str]:
+        messages: List[Dict[str, str]] = []
+        if self.type == "official":
+            messages.append({"role": "system", "content": OFFICIAL_SUMMARY_PROMPT})
+        elif self.type == "suspect":
+            messages.append({"role": "system", "content": SUSPECT_SUMMARY_PROMPT})
+        else:
+            return None
+
+        if self.prev_summary:
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": f"Previous summary: {self.prev_summary}",
+                }
+            )
+        messages.extend(
+            [m for m in self.messages if m.get("role") in ["user", "assistant"]]
+        )
+        result = await ollama.AsyncClient().chat(  # type: ignore
+            model=model,
+            messages=messages,
+            # think="medium",
+            keep_alive="30m",
+            options={"temperature": 0.2},
+        )
+        self.prev_summary = result.message.content
+        return result.message.content
 
     def serialize(self) -> CharacterDataBlock:
         return CharacterDataBlock(

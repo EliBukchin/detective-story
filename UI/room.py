@@ -2,7 +2,7 @@ from typing import Optional
 
 from textual.screen import Screen
 from textual.app import ComposeResult
-from textual.containers import Container, VerticalScroll
+from textual.containers import Container, Vertical, VerticalScroll
 from textual.widgets import Input, Static
 
 from UI.base import AppBase
@@ -13,19 +13,43 @@ from game.mixer import AudioLane
 
 class InterrogationRoomScreen(Screen[int]):
     CSS = """
+    #InterrogationRoomScreen {
+        layout: grid;
+        grid-size: 1 3;
+        grid-rows: 1fr 6fr 1fr;
+    }
     #top-container {
         layout: grid;
         grid-size: 2 1;
         grid-columns: 3fr 1fr;
-        height: 3;
     }
     #header-area { height: 3; content-align: center middle; }
     #clock { height: 3; content-align: center middle;  border: round lightblue; }
+
+    #middle-container {
+        layout: grid;
+        grid-size: 2 1;
+        grid-columns: 3fr 1fr;
+        height: 75%;
+    }
 
     #chat {
         border: tall $primary;
         background: $surface;
         padding: 0 1;
+        height: 100%;
+    }
+    #summary-title {
+        width: 100%;
+        text-align: center;
+        background: $panel;
+        border: tall $primary;
+    }
+    #summary {
+        border: tall $primary;
+        background: $surface;
+        padding: 0 1;
+        height: 100%;
     }
     """
 
@@ -49,8 +73,15 @@ class InterrogationRoomScreen(Screen[int]):
             tag = f"[bold]{self.game.people[self.char_key].name}[/bold], {self.game.people[self.char_key].label}"
             yield Static(tag, id="header-area")
             yield Static("22:00", id="clock")
-        with VerticalScroll(id="info-holder"):
-            yield Static(id="chat", content=self._render_chat(), expand=True)
+        with Container(id="middle-container"):
+            with VerticalScroll(id="chat-holder"):
+                yield Static(id="chat", content=self._render_chat(), expand=True)
+            with Vertical():
+                yield Static(content="Summary", id="summary-title")
+                with VerticalScroll(
+                    id="summary-holder",
+                ):
+                    yield Static(id="summary", content="", expand=True)
         yield Input(placeholder="Type message...", id="input-area")
 
     def on_mount(self) -> None:
@@ -90,6 +121,10 @@ class InterrogationRoomScreen(Screen[int]):
             response, self.game.people[self.char_key].speaker_id
         )
 
+        summary = self.query_one("#summary", Static)
+        if summary:
+            summary.update(await self.game.interaction_summary())
+
         inp.disabled = False
         inp.focus()
 
@@ -106,5 +141,5 @@ class InterrogationRoomScreen(Screen[int]):
     def _render_chat(self) -> str:
         result = ""
         for msg in self.game.people[self.char_key].chat_history:
-            result += f"\n[{msg[1]}]{msg[0]}[/{msg[1]}] {msg[2]}"
-        return result[1:]
+            result += f"[{msg[1]}]{msg[0]}[/{msg[1]}] {msg[2]}\n"
+        return result

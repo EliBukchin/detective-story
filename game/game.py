@@ -186,7 +186,25 @@ class Game:
                     self.settings.model,
                 ):
                     yield part
-            yield "\n"
+            yield "\n\n"
+
+    async def interaction_summary(self) -> str:
+        if self.interacting_with:
+            if self.interacting_with.type == InteractableType.PERSON:
+                return (
+                    await self.people[self.interacting_with.key].summary(
+                        self.settings.model
+                    )
+                    or ""
+                )
+            elif self.interacting_with.type == InteractableType.ITEM:
+                return (
+                    await self.items[self.interacting_with.key].summary(
+                        self.settings.model
+                    )
+                    or ""
+                )
+        return ""
 
     def new_game(self, level_id: str, tts: TTS) -> Optional[str]:
         err = self._load_level(level_id, tts)
@@ -248,11 +266,11 @@ class Game:
             messages=[
                 {"role": "system", "content": JUDGE_PROMPT},
                 {
-                    "role": "system",
+                    "role": "assistant",
                     "content": f"This is the correct solution : {self.solution}",
                 },
                 {
-                    "role": "system",
+                    "role": "assistant",
                     "content": f"This is the timeline of each suspect :\n{timelines}",
                 },
                 {
