@@ -30,6 +30,7 @@
    - [ ] add level select on new game
  - [x] add character description to room
  - [ ] add short item description at chat start
+ - [ ] output sanitation (snake_case -> name)
  - [ ] player progress info
  - [ ] adaptive truth
  - [ ] settings
