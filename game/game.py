@@ -64,6 +64,7 @@ class Game:
         self.level_id = ""
         self.slot = slot
         self.settings = settings
+        self.sanitation_dict: Dict[str, str] = {}
 
     def subscribe_to_events(self, handler: Callable[[GameEvent], None]):
         if handler not in self.event_subscribers:
@@ -119,16 +120,18 @@ class Game:
         )
         self.game_time = self.level_start_time
 
-        names: Dict[str, str] = {}
         for key, ch in level_data.characters.items():
-            names[key] = ch.name
+            self.sanitation_dict[key] = ch.name
+
+        for key, it in level_data.items.items():
+            self.sanitation_dict[key] = it.name
 
         self.people = {}
         for key, ch in level_data.characters.items():
             self.people[key] = Character(
                 key,
                 self.common_knowledge,
-                names,
+                self.sanitize,
                 self.level_start_time,
                 tts,
                 ch,
@@ -142,6 +145,7 @@ class Game:
                     item.found_at,
                     item.properties,
                     self.common_knowledge + "\n" + self.solution,
+                    self.sanitize,
                 )
             except:
                 return f"Failed to Load item: {key}"
@@ -172,7 +176,7 @@ class Game:
             raise Exception("No such item!")
         self.interacting_with = Interactable(target, InteractableType.ITEM)
 
-    async def interact(self, question: str) -> AsyncGenerator[str, None]:
+    async def tmp_interact(self, question: str) -> AsyncGenerator[str, None]:
         if self.interacting_with:
             if self.interacting_with.type == InteractableType.PERSON:
                 async for part in self.people[self.interacting_with.key].speak(
@@ -188,7 +192,7 @@ class Game:
                     yield part
             yield "\n\n"
 
-    async def interaction_summary(self) -> str:
+    async def tmp_interaction_summary(self) -> str:
         if self.interacting_with:
             if self.interacting_with.type == InteractableType.PERSON:
                 return (
@@ -285,3 +289,8 @@ class Game:
         )
 
         return Judgement.model_validate_json(response["message"]["content"])
+
+    def sanitize(self, text: str) -> str:
+        for s in self.sanitation_dict:
+            text.replace(s, self.sanitation_dict[s])
+        return text

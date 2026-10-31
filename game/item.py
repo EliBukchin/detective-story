@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import AsyncGenerator, Dict, List, Optional
+from typing import AsyncGenerator, Callable, Dict, List, Optional
 from pydantic import BaseModel
 
 import ollama
@@ -50,6 +50,7 @@ class Item:
         found_at: str,
         properties: str,
         world_knowledge: str,
+        sanitize: Callable[[str], str],
     ):
         self.key = key
         self.name = name
@@ -67,7 +68,7 @@ class Item:
             },
             {
                 "role": "assistant",
-                "content": f"This is a small description on the object:\n- name: {name}\n- found at: {found_at}\n- description: {properties}",
+                "content": sanitize(f"This is a small description on the object:\n- name: {name}\n- found at: {found_at}\n- description: {properties}"),
             },
         ]
 

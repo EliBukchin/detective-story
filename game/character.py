@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import AsyncGenerator, Dict, List, Literal, Optional
+from typing import AsyncGenerator, Callable, Dict, List, Literal, Optional
 from datetime import datetime
 import ollama
 
@@ -64,7 +64,7 @@ class Character:
         self,
         key: str,
         common_knowledge: str,
-        character_names: Dict[str, str],
+        sanitize: Callable[[str], str],
         initial_time: datetime,
         tts: TTS,
         data: CharacterModel,
@@ -109,7 +109,9 @@ class Character:
             self.messages.append(
                 {
                     "role": "system",
-                    "content": f"These are your relationships towards other people:\n{'\n'.join([ f"- {character_names[k]}: {r.known_facts} (Thoughts: { r.attitude})" for k,r in data.relation_towards_suspects.items() ])}",
+                    "content": sanitize(
+                        f"These are your relationships towards other people:\n{'\n'.join([ f"- {k}: {r.known_facts} (Thoughts: { r.attitude})" for k,r in data.relation_towards_suspects.items() ])}"
+                    ),
                 }
             )
 

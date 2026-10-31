@@ -97,14 +97,17 @@ class ItemInspectionScreen(Screen[int]):
         inp.disabled = True
 
         chat = self.query_one("#chat", Static)
-        async for part in self.game.interact(question):
-            chat.update(chat.content.__str__() + part)
+        async for part in self.game.tmp_interact(question):
+            new_content = self.game.sanitize(chat.content.__str__() + part)
+            chat.update(new_content)
             chat.scroll_end()
             self.mixer.play("type")
 
         summary = self.query_one("#summary", Static)
         if summary:
-            summary.update(await self.game.interaction_summary())
+            summary.update(
+                self.game.sanitize(await self.game.tmp_interaction_summary())
+            )
 
         inp.disabled = False
         inp.focus()
