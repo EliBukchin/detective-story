@@ -7,6 +7,7 @@ from textual.app import ComposeResult
 from textual.containers import Container, ItemGrid, VerticalScroll
 from textual.widgets import Button, Static
 
+from UI.dialogs import NotesDialog
 from UI.item_inspection import ItemInspectionScreen
 from game.game import Game
 from game.game_types import GameEvent, GameEffectType
@@ -17,8 +18,8 @@ class EvidenceRoomScreen(Screen[int]):
     CSS = """
     #top-container {
         layout: grid;
-        grid-size: 2 1;
-        grid-columns: 3fr 1fr;
+        grid-size: 3 1;
+        grid-columns: 1fr 2fr 1fr;
         height: 3;
     }
     #header-area { height: 3; content-align: center middle; }
@@ -41,7 +42,7 @@ class EvidenceRoomScreen(Screen[int]):
 
     """
 
-    BINDINGS = [("escape", "back", "Back")]
+    BINDINGS = [("escape", "back", "Back"), ("ctrl+n", "notes", "Notepad")]
 
     def __init__(
         self,
@@ -63,6 +64,7 @@ class EvidenceRoomScreen(Screen[int]):
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
+            yield Button("Notepad", id="notes", variant="success")
             yield Static("Evidence Locker", id="header-area")
             yield Static(self.game.game_time.strftime("%a, %b %d ,%H:%M"), id="clock")
         with VerticalScroll():
@@ -76,7 +78,7 @@ class EvidenceRoomScreen(Screen[int]):
     def on_key(self, event: events.Key) -> None:
         x = self.cur_focus[0]
         y = self.cur_focus[1]
-
+        # TODO: navigate to notes
         if event.key == "right":
             x = min(x + 1, 3)
         elif event.key == "left":
@@ -103,13 +105,27 @@ class EvidenceRoomScreen(Screen[int]):
         if item:
             item.focus()
 
+    def show_notes(self):
+        def notes_done(new_notes: str | None):
+            if new_notes:
+                self.game.notes = new_notes
+
+        self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
+            NotesDialog(self.game.notes), notes_done
+        )
+
     def action_back(self) -> None:
         self.game.unsubscribe_from_events(self.event_handler)
         self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
 
+    def action_notes(self) -> None:
+        self.show_notes()
+
     def on_button_pressed(self, event: Button.Pressed) -> None:
         key = event.button.id
-        if key in self.game.items:
+        if key == "notes":
+            self.show_notes()
+        elif key in self.game.items:
             event.button.remove_class("highlighted")
             self.game.inspect_item(key)
             self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]

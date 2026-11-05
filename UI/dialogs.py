@@ -101,7 +101,7 @@ class PauseDialog(ModalScreen[bool]):
         }
     """
 
-    BINDINGS = [("escape", "back", "Quit Application")]
+    BINDINGS = [("escape", "back", "Back")]
 
     def __init__(
         self,
@@ -239,12 +239,12 @@ class AccuseDialog(ModalScreen[str]):
                 yield Button("Accuse", variant="error", id="accuse")
 
     def on_key(self, event: events.Key) -> None:
-            if event.key == "right":
-                self.screen.focus_next()
-                event.prevent_default()
-            elif event.key == "left":
-                self.screen.focus_previous()
-                event.prevent_default()
+        if event.key == "right":
+            self.screen.focus_next()
+            event.prevent_default()
+        elif event.key == "left":
+            self.screen.focus_previous()
+            event.prevent_default()
 
     def on_mount(self):
         self.query_one("#accusation").focus()
@@ -289,7 +289,7 @@ class EndgameDialog(ModalScreen[bool]):
         }
     """
 
-    BINDINGS = [("escape", "back", "Quit Application")]
+    BINDINGS = [("escape", "back", "Back")]
 
     def __init__(
         self,
@@ -326,3 +326,59 @@ class EndgameDialog(ModalScreen[bool]):
                 "solid",
                 "green",
             )
+
+
+class NotesDialog(ModalScreen[str]):
+    CSS = """
+        NotesDialog {
+            layout: vertical; 
+            align: center middle;             
+        }
+
+        #menu-container {
+            width: 100%;
+            align: center middle; 
+        }
+
+        #menu-container > Vertical {
+            width: 50%; 
+            height: 0.5fr;
+        }
+
+        Button {
+            margin-bottom: 1;
+            width: 50%; 
+        }
+
+        #the_notes {
+            width: 100%;
+            margin-bottom: 1;
+        }
+    """
+
+    BINDINGS = [("escape", "back", "Back")]
+
+    def __init__(
+        self,
+        notes: str,
+        name: str | None = None,
+        id: str | None = None,
+        classes: str | None = None,
+    ) -> None:
+        self.notes = notes
+        super().__init__(name, id, classes)
+
+    def compose(self) -> ComposeResult:
+        with Container(id="menu-container"):
+            with Vertical():
+                yield TextArea(self.notes, id="the_notes")
+            yield Button("Resume", id="resume")
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        self.dismiss(self.query_one("#the_notes", TextArea).text)
+
+    def action_back(self) -> None:
+        self.dismiss(self.query_one("#the_notes", TextArea).text)
+
+    def on_mount(self) -> None:
+        self.query_one("#the_notes").focus()

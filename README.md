@@ -47,8 +47,8 @@
    - [x] update PROMPT for interaction
    - [ ] compress
  - [x] change items to have actions + effect predesigned
- - [ ] notepad
-   - [ ] on command
+ - [x] notepad
+   - [x] on command
  - [x] chat summary
  - [ ] speach to text
  - [ ] loading screen

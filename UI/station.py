@@ -7,7 +7,7 @@ from textual.app import ComposeResult
 from textual.containers import Container, ItemGrid, VerticalScroll
 from textual.widgets import Button, Static
 
-from UI.dialogs import AccuseDialog, EndgameDialog, PauseDialog
+from UI.dialogs import AccuseDialog, EndgameDialog, NotesDialog, PauseDialog
 from UI.evidence import EvidenceRoomScreen
 from UI.room import InterrogationRoomScreen
 from game.game import Game
@@ -20,9 +20,11 @@ class StationScreen(Screen[int]):
     CSS = """
     #top-container {
         layout: grid;
-        grid-size: 3 1;
-        grid-columns: 1fr 2fr 1fr;
+        grid-size: 4 1;
+        grid-columns: 1fr 2fr 3fr 2fr;
         height: 3;
+        content-align: center middle;
+        align: center middle;
     }
     #header-area { height: 3; content-align: center middle; }
     #clock { height: 3; content-align: center middle;  border: round lightblue; }
@@ -58,7 +60,7 @@ class StationScreen(Screen[int]):
 
     """
 
-    BINDINGS = [("escape", "pause", "Pause game")]
+    BINDINGS = [("escape", "pause", "Pause game"), ("ctrl+n", "notes", "Notepad")]
 
     def __init__(
         self,
@@ -82,6 +84,7 @@ class StationScreen(Screen[int]):
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
+            yield Button("Notepad", id="notes", variant="success")
             yield Button("I know who did it!", id="accuse", variant="error")
             yield Static("Interrigation Rooms", id="header-area")
             yield Static(self.game.game_time.strftime("%a, %b %d ,%H:%M"), id="clock")
@@ -98,7 +101,7 @@ class StationScreen(Screen[int]):
     def on_key(self, event: events.Key) -> None:
         x = self.cur_focus[0]
         y = self.cur_focus[1]
-
+        # TODO: navigate to notes
         if event.key == "right":
             x = min(x + 1, 4)
         elif event.key == "left":
@@ -131,6 +134,15 @@ class StationScreen(Screen[int]):
         self.action_pause()
         self.speaking = self.mixer.speak(self.game.introduction, 139)
 
+    def show_notes(self):
+        def notes_done(new_notes: str | None):
+            if new_notes:
+                self.game.notes = new_notes
+
+        self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
+            NotesDialog(self.game.notes), notes_done
+        )
+
     def action_pause(self) -> None:
         def pause_callback(quit: Optional[bool]) -> None:
             if self.speaking:
@@ -147,6 +159,9 @@ class StationScreen(Screen[int]):
         self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
             PauseDialog(message=self.game.introduction), pause_callback
         )
+
+    def action_notes(self) -> None:
+        self.show_notes()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         key = event.button.id
@@ -171,6 +186,8 @@ class StationScreen(Screen[int]):
             self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
                 EvidenceRoomScreen(self.game)
             )
+        elif key == "notes":
+            self.show_notes()
 
         elif key in self.game.people:
             event.button.remove_class("highlighted")

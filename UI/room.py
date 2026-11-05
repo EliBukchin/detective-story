@@ -3,9 +3,10 @@ from typing import Optional
 from textual.screen import Screen
 from textual.app import ComposeResult
 from textual.containers import Container, Vertical, VerticalScroll
-from textual.widgets import Input, Static
+from textual.widgets import Button, Input, Static
 
 from UI.base import AppBase
+from UI.dialogs import NotesDialog
 from game.game import Game
 from game.game_types import GameEffectType, GameEvent
 from game.mixer import AudioLane
@@ -20,8 +21,8 @@ class InterrogationRoomScreen(Screen[int]):
     }
     #top-container {
         layout: grid;
-        grid-size: 2 1;
-        grid-columns: 3fr 1fr;
+        grid-size: 3 1;
+        grid-columns: 1fr 2fr 1fr;
     }
     #header-area { height: 3; content-align: center middle; }
     #clock { height: 3; content-align: center middle;  border: round lightblue; }
@@ -53,7 +54,7 @@ class InterrogationRoomScreen(Screen[int]):
     }
     """
 
-    BINDINGS = [("escape", "back", "Back")]
+    BINDINGS = [("escape", "back", "Back"), ("ctrl+n", "notes", "Notepad")]
 
     def __init__(self, game: Game, char_key: str):
         super().__init__()
@@ -71,6 +72,7 @@ class InterrogationRoomScreen(Screen[int]):
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
             tag = f"[bold]{self.game.people[self.char_key].name}[/bold], {self.game.people[self.char_key].label}"
+            yield Button("Notepad", id="notes", variant="success")
             yield Static(tag, id="header-area")
             yield Static("22:00", id="clock")
         with Container(id="middle-container"):
@@ -88,17 +90,34 @@ class InterrogationRoomScreen(Screen[int]):
         self.game.subscribe_to_events(self.event_handler)
         self.query_one("#input-area").focus()
 
+    def show_notes(self):
+        def notes_done(new_notes: str | None):
+            if new_notes:
+                self.game.notes = new_notes
+
+        self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
+            NotesDialog(self.game.notes), notes_done
+        )
+
     def action_back(self) -> None:
         if self.speaking:
             self.speaking.destroy()
         self.game.unsubscribe_from_events(self.event_handler)
         self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
 
+    def action_notes(self) -> None:
+        self.show_notes()
+
     async def on_input_submitted(self, event: Input.Submitted):
         if event.value.strip():
             question = event.value
             event.input.value = ""
             self.run_worker(self.task_interact(question), exclusive=True)
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        key = event.button.id
+        if key == "notes":
+            self.show_notes()
 
     async def task_interact(self, question: str):
         inp = self.query_one("#input-area", Input)

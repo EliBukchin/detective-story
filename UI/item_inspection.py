@@ -1,9 +1,10 @@
 from textual.screen import Screen
 from textual.app import ComposeResult
 from textual.containers import Container, Vertical, VerticalScroll
-from textual.widgets import Input, Static
+from textual.widgets import Button, Input, Static
 
 from UI.base import AppBase
+from UI.dialogs import NotesDialog
 from game.game import Game
 from game.game_types import GameEffectType, GameEvent
 
@@ -17,8 +18,8 @@ class ItemInspectionScreen(Screen[int]):
     }
     #top-container {
         layout: grid;
-        grid-size: 2 1;
-        grid-columns: 3fr 1fr;
+        grid-size: 3 1;
+        grid-columns: 1fr 2fr 1fr;
     }
     #header-area { height: 3; content-align: center middle; }
     #clock { height: 3; content-align: center middle;  border: round lightblue; }
@@ -49,7 +50,7 @@ class ItemInspectionScreen(Screen[int]):
     }
     """
 
-    BINDINGS = [("escape", "back", "Back")]
+    BINDINGS = [("escape", "back", "Back"), ("ctrl+n", "notes", "Notepad")]
 
     def __init__(self, game: Game, item_id: str):
         super().__init__()
@@ -65,6 +66,7 @@ class ItemInspectionScreen(Screen[int]):
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
+            yield Button("Notepad", id="notes", variant="success")
             yield Static(self.game.items[self.item_id].name, id="header-area")
             yield Static("22:00", id="clock")
         with Container(id="middle-container"):
@@ -82,9 +84,21 @@ class ItemInspectionScreen(Screen[int]):
         self.game.subscribe_to_events(self.event_handler)
         self.query_one("#input-area").focus()
 
+    def show_notes(self):
+        def notes_done(new_notes: str | None):
+            if new_notes:
+                self.game.notes = new_notes
+
+        self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
+            NotesDialog(self.game.notes), notes_done
+        )
+
     def action_back(self) -> None:
         self.game.unsubscribe_from_events(self.event_handler)
         self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
+
+    def action_notes(self) -> None:
+        self.show_notes()
 
     async def on_input_submitted(self, event: Input.Submitted):
         if event.value.strip():
@@ -111,6 +125,11 @@ class ItemInspectionScreen(Screen[int]):
 
         inp.disabled = False
         inp.focus()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        key = event.button.id
+        if key == "notes":
+            self.show_notes()
 
     def event_handler(self, event: GameEvent) -> None:
         if event.effect_type == GameEffectType.TIME:

@@ -65,6 +65,7 @@ class Game:
         self.slot = slot
         self.settings = settings
         self.sanitation_dict: Dict[str, str] = {}
+        self.notes: str = ""
 
     def subscribe_to_events(self, handler: Callable[[GameEvent], None]):
         if handler not in self.event_subscribers:
