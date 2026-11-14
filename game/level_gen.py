@@ -9,6 +9,7 @@ from typing import (
     TypeVar,
 )
 from pydantic import BaseModel, Field, field_validator
+from itertools import groupby
 import ollama
 import json
 import datetime
@@ -272,7 +273,7 @@ def _generate(
                 messages=messages,
                 format=response_schema.model_json_schema(),
                 think="high",
-                options={"temperature": 0.4, "num_ctx": 16384},
+                options={"temperature": 0.6, "num_ctx": 16384},
             )
 
             input_tokens = res.get("prompt_eval_count")
@@ -486,6 +487,7 @@ The events must feel native and follow the narrative of the events including cha
 CRITICAL TIME BOUNDARY:
 - All events MUST occur strictly BEFORE the investigation start time!
 - Events MUST be chronologically sound.
+- Include Characters arrival at the location.
 - Account for plausible travel times if characters change locations.
 - Separate distinct actions into separate events.
 
@@ -541,6 +543,64 @@ Personal and unrelated events will be filled up in the next phases of the story 
     raise ValueError(f"Failed to create a timeline {max_tries} tries")
 
 
+def aggrgate_items(
+    items: Dict[str, ItemModel],
+    model: str = "gemma4:e2b",
+    progress: Optional[Callable[[str], None]] = None,
+) -> Dict[str, ItemModel]:
+    if progress:
+        progress("Aggrgating items")
+    system_prompt = """You are an item aggrgator.
+You are given a list of items found at a crime scene (in a detective game).
+Some of those items are duplicates under different keys or with slightly different name or fields.
+You task is to aggrgate those discriptions and names to create a consistent non repeating item list.
+"""
+
+    class AggregatedItems(BaseModel):
+        items: Dict[str, ItemModel] = Field(
+            description="Dictionary mapping item's snake_case keys to their complete, detailed descriptions"
+        )
+
+    user_prompt = (
+        f"The items: \n{dict([(i,items[i].model_dump_json(indent=4)) for i in items])}"
+    )
+    return _generate(
+        model,
+        [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        AggregatedItems,
+        progress,
+    ).items
+
+
+def aggrgate_events(
+    events: List[TimelineEntry],
+    model: str = "gemma4:e2b",
+    progress: Optional[Callable[[str], None]] = None,
+) -> TimelineEntry:
+    if progress:
+        progress(f"Aggrgating event cluster at {events[0].time}")
+    system_prompt = """You are an event time aggrgator.
+You are given duplicate event entries and you need to generate an aggrgated version of these events.
+Use strict date format: All dates and timestamps must strictly adhere to 'YYYY-MM-DD HH:MM' format
+"""
+
+    user_prompt = "The events: \n" + "\n".join(
+        [e.model_dump_json(indent=4) for e in events]
+    )
+    return _generate(
+        model,
+        [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        TimelineEntry,
+        progress,
+    )
+
+
 def generate_complete_characters_and_items(
     narrative: Narrative,
     all_characters: AllCharacters,
@@ -561,6 +621,8 @@ def generate_complete_characters_and_items(
         victims: Set[str] = set(narrative.victims.keys())
 
         for k in all_characters.suspects:
+            if not valid:
+                break
             suspect = all_characters.suspects[k]
 
             victim_relationship: Optional[Dict[str, RelationshipModel]] = None
@@ -591,9 +653,10 @@ def generate_complete_characters_and_items(
         times.append(narrative.general.investigation_start_time)
 
         for idx, time in enumerate(times, 1):
+            if not valid:
+                break
             if progress:
                 progress(f"  generating for: {time}")
-            # TODO: for events after the start of the investigation, create events
             system_prompt = """You are a master mystery worldbuilder, timeline coordinator, and physical evidence designer.
 Your task is to synthesize synchronized, timestamped character movements and a rich network of tangible physical clues that are appropriate to the specific setting and crime described by the narrative for the provided general timeline.
 - suspect_activity: a Dictionary mapping suspects' snake_case keys to a list of events associated with them.
@@ -603,8 +666,9 @@ You will be provided with the events lates events of each suspect and a timefram
 You will also be provided with a list of items that will be discovered during the investigation, you MAY add, if relevant, additional items.
 MANDATORY REQUIREMENT FOR TIMELINES:
 - Every single timestamp must strictly follow 'YYYY-MM-DD HH:MM' format matching the scenario date.
-- Each suspect CANOT have two events on the same time!
 - Actions and locations across suspects must be synchronized: if Character A meets Character B at a specific place and time, BOTH timelines must reflect that encounter.
+- Each suspect CANOT have two events on the same time!
+- Do not generate copies of events.
 
 MANDATORY REQUIREMENT FOR ITEMS
 - Items can be empty for a particular timeframe.
@@ -643,7 +707,7 @@ With this general timeline:
 Having already established the existance of these items:
 {dict([(item,items[item].model_dump_json(indent=2, by_alias=True)) for item in items])}
 
-Create a timeline from after {times[idx-1]} until {time}
+Create a timeline from {times[idx-1]} and up until (not including) {time}.
 {last_timeline}
 The timeline should have important character interactions and key events, where several characters had interaction.
 Personal and unrelated events will be filled up in the next phases of the story generation.
@@ -663,6 +727,8 @@ Pay attention to character keys being snake case: 'first_last'.
                 if ch not in narrative.suspects:
                     valid = False
                     break
+            if not valid:
+                break
             for ch in result.suspect_activity:
                 if ch not in characters:
                     continue
@@ -675,8 +741,19 @@ Pay attention to character keys being snake case: 'first_last'.
                         ),
                     )
                 )
+                if datetime.datetime.strptime(
+                    characters[ch].timeline[-1].time, "%Y-%m-%d %H:%M"
+                ) >= datetime.datetime.strptime(
+                    narrative.general.investigation_start_time, "%Y-%m-%d %H:%M"
+                ):
+                    valid = False
+                    break
+
+        items = aggrgate_items(items, model, progress)
 
         for k in all_characters.officials:
+            if not valid:
+                break
             official = all_characters.officials[k]
 
             if progress:
@@ -741,6 +818,19 @@ Create findings for these officials:
                 voice_tone=official.voice_tone,
                 gender=official.gender,
             )
+
+        for ch in characters:
+            new_timeline: List[TimelineEntry] = []
+            for time, timeline_events in groupby(
+                characters[ch].timeline, key=lambda x: x.time
+            ):
+                event_list = list(timeline_events)
+                if len(event_list) > 1:
+                    new_timeline.append(aggrgate_events(event_list, model, progress))
+                elif len(event_list) == 1:
+                    new_timeline.append(event_list[0])
+
+            characters[ch].timeline = new_timeline
 
         if valid:
             return characters, items
