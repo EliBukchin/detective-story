@@ -38,7 +38,6 @@ class InterrogationRoomScreen(Screen[int]):
         border: tall $primary;
         background: $surface;
         padding: 0 1;
-        height: 100%;
     }
     #summary-title {
         width: 100%;

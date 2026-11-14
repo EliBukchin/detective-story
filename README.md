@@ -45,7 +45,7 @@
    - [ ] support stereo
  - [ ] make characters more talkative, but in short
    - [x] update PROMPT for interaction
-   - [ ] compress
+   - [x] compress
  - [x] change items to have actions + effect predesigned
  - [x] notepad
    - [x] on command

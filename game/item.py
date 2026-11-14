@@ -59,7 +59,6 @@ class Item:
         self.world_knowledge = world_knowledge
         self.chat_history: List[tuple[str, str, str]] = []
         self.has_unread = False
-        self.prev_summary: Optional[str] = None
         self.messages = [
             {"role": "system", "content": ITEM_PROMPT},
             {
@@ -124,13 +123,6 @@ class Item:
         messages: List[Dict[str, str]] = []
         messages.append({"role": "system", "content": SUMMARY_PROMPT})
 
-        if self.prev_summary:
-            messages.append(
-                {
-                    "role": "assistant",
-                    "content": f"Previous summary: {self.prev_summary}",
-                }
-            )
         messages.extend(
             [m for m in self.messages if m.get("role") in ["user", "assistant"]]
         )
@@ -141,7 +133,6 @@ class Item:
             keep_alive="30m",
             options={"temperature": 0.2},
         )
-        self.prev_summary = result.message.content
         return result.message.content
 
     def __repr__(self) -> str:

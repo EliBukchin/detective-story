@@ -42,7 +42,26 @@ ONLY summarize knowledge from the conversation, be very very short! just a few f
 Do note use formatting.
 """
 
-CONDENCE_PROMPT = """"""
+COMPACT_PROMPT = """You are a compaction tool for a conversation between a you and a detective.
+summarize the following conversation. leave the key statements and takaways from this conversation.
+The summary should be similar to how people will remember a conversation.
+Do not format the result, use just text.
+ONLY summarize the conversation!
+
+For example:
+  detective: hello
+  you: hello
+  detective: where have you been on the night of the murder
+  you: sleeping at home
+  detective: did you hear anything unusual outside
+  you: no, I was sound asleep
+
+Should be summarised as: "I was asked if I heard anything thet night, I said I was asleep".
+"""
+
+COMPACT_TAIL = 8
+COMPACT_THRESHOLD = 20
+COMPACT_MAP = {"user": "detective", "assistant": "you"}
 
 
 class CharacterDataBlock(BaseModel):
@@ -78,7 +97,8 @@ class Character:
         self.has_unread = False
         self.speaker_id = tts.find_speaker(data.voice_tone)
         self.type: Literal["suspect", "official"] = data.character_type
-        self.prev_summary: Optional[str] = None
+        self.initial_message_length = 0
+
         if data.character_type == "suspect":
             role = "You are a suspect/witness in a detective mystery game being questioned by the lead detective."
         else:
@@ -167,6 +187,7 @@ class Character:
             )
 
         self.messages.append({"role": "system", "content": CHAR_PROMPT})
+        self.initial_message_length = len(self.messages)
 
     async def speak(self, statement: str, model: str) -> AsyncGenerator[str, None]:
         yield f"[{ME_COLOR}]{ME_INDICATOR}[/{ME_COLOR}] {statement}\n[{RESPONSE_COLOR}]{self.name}[/{RESPONSE_COLOR}] "
@@ -190,6 +211,9 @@ class Character:
         self.messages.append({"role": "assistant", "content": entire_msg})
         self.chat_history.append((ME_INDICATOR, ME_COLOR, statement))
         self.chat_history.append((self.name, RESPONSE_COLOR, entire_msg))
+
+        if len(self.messages) > self.initial_message_length + COMPACT_THRESHOLD:
+            await self.compact(model)
 
     def update(self, time: datetime) -> List[GameEvent]:
         result: List[GameEvent] = []
@@ -216,13 +240,6 @@ class Character:
         else:
             return None
 
-        if self.prev_summary:
-            messages.append(
-                {
-                    "role": "assistant",
-                    "content": f"Previous summary: {self.prev_summary}",
-                }
-            )
         messages.extend(
             [m for m in self.messages if m.get("role") in ["user", "assistant"]]
         )
@@ -233,8 +250,37 @@ class Character:
             keep_alive="30m",
             options={"temperature": 0.2},
         )
-        self.prev_summary = result.message.content
         return result.message.content
+
+    async def compact(self, model: str):
+        messages: List[Dict[str, str]] = []
+        messages.append({"role": "system", "content": COMPACT_PROMPT})
+        convo = "\n".join(
+            [
+                f"{COMPACT_MAP[m['role']]}:{m['content']}"
+                for m in self.messages[self.initial_message_length : -COMPACT_TAIL]
+            ]
+        )
+
+        if len(convo.strip()) > 0:
+
+            messages.append(
+                {"role": "assistant", "content": f"This is the conversation: {convo}"}
+            )
+            result = await ollama.AsyncClient().chat(  # type: ignore
+                model=model,
+                messages=messages,
+                # think="medium",
+                keep_alive="30m",
+                options={"temperature": 0.2},
+            )
+
+            new_messages = self.messages[: self.initial_message_length]
+            new_messages.append(
+                {"role": "assistant", "content": f"What you remember from this conversation up to the explicit messages: {result.message.content}"}
+            )
+            new_messages.extend(self.messages[-COMPACT_TAIL:])
+            self.messages = new_messages
 
     def serialize(self) -> CharacterDataBlock:
         return CharacterDataBlock(
