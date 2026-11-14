@@ -17,6 +17,7 @@ from game.game_types import (
     GameEffectType,
 )
 from game.tts import TTS
+from game.voice2text import transcribe_audio
 
 CHAR_PROMPT = """IMPORTANT!
 - Output only spoken dialogue. Do not include meta commentary, stage directions, or narration in asterisks.
@@ -189,7 +190,12 @@ class Character:
         self.messages.append({"role": "system", "content": CHAR_PROMPT})
         self.initial_message_length = len(self.messages)
 
-    async def speak(self, statement: str, model: str) -> AsyncGenerator[str, None]:
+    async def speak(
+        self, statement: str | bytes, model: str
+    ) -> AsyncGenerator[str, None]:
+        if isinstance(statement, bytes):
+            statement = await transcribe_audio(statement, model)
+
         yield f"[{ME_COLOR}]{ME_INDICATOR}[/{ME_COLOR}] {statement}\n[{RESPONSE_COLOR}]{self.name}[/{RESPONSE_COLOR}] "
         yield "<<<START>>>"
         self.messages.append({"role": "user", "content": statement})
@@ -277,7 +283,10 @@ class Character:
 
             new_messages = self.messages[: self.initial_message_length]
             new_messages.append(
-                {"role": "assistant", "content": f"What you remember from this conversation up to the explicit messages: {result.message.content}"}
+                {
+                    "role": "assistant",
+                    "content": f"What you remember from this conversation up to the explicit messages: {result.message.content}",
+                }
             )
             new_messages.extend(self.messages[-COMPACT_TAIL:])
             self.messages = new_messages

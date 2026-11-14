@@ -177,7 +177,7 @@ class Game:
             raise Exception("No such item!")
         self.interacting_with = Interactable(target, InteractableType.ITEM)
 
-    async def tmp_interact(self, question: str) -> AsyncGenerator[str, None]:
+    async def interact(self, question: str | bytes ) -> AsyncGenerator[str, None]:
         if self.interacting_with:
             if self.interacting_with.type == InteractableType.PERSON:
                 async for part in self.people[self.interacting_with.key].speak(
@@ -193,7 +193,7 @@ class Game:
                     yield part
             yield "\n\n"
 
-    async def tmp_interaction_summary(self) -> str:
+    async def interaction_summary(self) -> str:
         if self.interacting_with:
             if self.interacting_with.type == InteractableType.PERSON:
                 return (

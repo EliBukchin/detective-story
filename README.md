@@ -50,12 +50,13 @@
  - [x] notepad
    - [x] on command
  - [x] chat summary
- - [ ] speach to text
+ - [x] speach to text
  - [ ] loading screen
  - [ ] add setup
    - [ ] ollama
    - [ ] tts model
    - [ ] pip dependencies
+   - [ ] microphone device
 
 
 ## voices

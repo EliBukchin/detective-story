@@ -34,6 +34,14 @@ class InterrogationRoomScreen(Screen[int]):
         height: 75%;
     }
 
+    #input-container {
+        layout: grid;
+        grid-size: 2 1;
+        grid-columns: 19fr 1fr;
+        content-align: center bottom;
+        height: 3;
+    }
+
     #chat {
         border: tall $primary;
         background: $surface;
@@ -53,7 +61,11 @@ class InterrogationRoomScreen(Screen[int]):
     }
     """
 
-    BINDINGS = [("escape", "back", "Back"), ("ctrl+n", "notes", "Notepad")]
+    BINDINGS = [
+        ("escape", "back", "Back"),
+        ("ctrl+n", "notes", "Notepad"),
+        ("ctrl+space", "record", "Record"),
+    ]
 
     def __init__(self, game: Game, char_key: str):
         super().__init__()
@@ -83,7 +95,9 @@ class InterrogationRoomScreen(Screen[int]):
                     id="summary-holder",
                 ):
                     yield Static(id="summary", content="", expand=True)
-        yield Input(placeholder="Type message...", id="input-area")
+        with Container(id="input-container"):
+            yield Input(placeholder="Type message...", id="input-area")
+            yield Button("🎙️", id="record")
 
     def on_mount(self) -> None:
         self.game.subscribe_to_events(self.event_handler)
@@ -98,6 +112,17 @@ class InterrogationRoomScreen(Screen[int]):
             NotesDialog(self.game.notes), notes_done
         )
 
+    def toggle_record(self) -> None:
+        record_button = self.query_one("#record", Button)
+        if self.mixer.is_recording():
+            audio = self.mixer.stop_recording()
+            if isinstance(audio, bytes):
+                self.run_worker(self.task_interact(audio), exclusive=True)
+                record_button.variant = "default"
+        else:
+            if self.mixer.start_recording():
+                record_button.variant = "error"
+
     def action_back(self) -> None:
         if self.speaking:
             self.speaking.destroy()
@@ -106,6 +131,9 @@ class InterrogationRoomScreen(Screen[int]):
 
     def action_notes(self) -> None:
         self.show_notes()
+
+    def action_record(self) -> None:
+        self.toggle_record()
 
     async def on_input_submitted(self, event: Input.Submitted):
         if event.value.strip():
@@ -117,14 +145,16 @@ class InterrogationRoomScreen(Screen[int]):
         key = event.button.id
         if key == "notes":
             self.show_notes()
+        elif key == "record":
+            self.toggle_record()
 
-    async def task_interact(self, question: str):
+    async def task_interact(self, question: str | bytes):
         inp = self.query_one("#input-area", Input)
         inp.disabled = True
 
         chat = self.query_one("#chat", Static)
         response = ""
-        async for part in self.game.tmp_interact(question):
+        async for part in self.game.interact(question):
             response += part
             if part == "<<<START>>>":
                 response = ""
@@ -142,9 +172,7 @@ class InterrogationRoomScreen(Screen[int]):
 
         summary = self.query_one("#summary", Static)
         if summary:
-            summary.update(
-                self.game.sanitize(await self.game.tmp_interaction_summary())
-            )
+            summary.update(self.game.sanitize(await self.game.interaction_summary()))
 
         inp.disabled = False
         inp.focus()

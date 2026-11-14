@@ -12,6 +12,7 @@ from game.game_types import (
     GameEffectType,
     GameEvent,
 )
+from game.voice2text import transcribe_audio
 
 ITEM_PROMPT = """You are the sensory inner voice of a detective inspecting physical evidence. 
 
@@ -67,11 +68,17 @@ class Item:
             },
             {
                 "role": "assistant",
-                "content": sanitize(f"This is a small description on the object:\n- name: {name}\n- found at: {found_at}\n- description: {properties}"),
+                "content": sanitize(
+                    f"This is a small description on the object:\n- name: {name}\n- found at: {found_at}\n- description: {properties}"
+                ),
             },
         ]
 
-    async def interact(self, statement: str, model: str) -> AsyncGenerator[str, None]:
+    async def interact(
+        self, statement: str | bytes, model: str
+    ) -> AsyncGenerator[str, None]:
+        if isinstance(statement, bytes):
+            statement = await transcribe_audio(statement, model)
         self.has_unread = False
         yield f"[{ME_COLOR}]{ME_INDICATOR}[/{ME_COLOR}] {statement}\n[{RESPONSE_COLOR}]{INTERACTION_INDICATOR}[/{RESPONSE_COLOR}] "
         self.messages.append({"role": "user", "content": statement})

@@ -1,10 +1,14 @@
+import io
 from typing import Callable, Dict, List, Optional, Tuple, cast
+import wave
 
+from pydantic import BaseModel
 import sounddevice  # pyright: ignore[reportMissingTypeStubs]
 import soundfile  # pyright: ignore[reportMissingTypeStubs]
 import threading
 
 import numpy as np
+import queue
 from _cffi_backend import FFI
 
 from scipy.signal import (  # pyright: ignore[reportMissingTypeStubs]
@@ -12,6 +16,23 @@ from scipy.signal import (  # pyright: ignore[reportMissingTypeStubs]
 )
 
 from game.tts import TTS
+
+RECORD_SAMPLE_RATE = 16000  # 44100
+
+
+class AudioDevice(BaseModel):
+    host_api_index: int
+    name: str
+    input_channels: int
+    output_channels: int
+    native_sample_rate: int
+
+
+class AudioAPI(BaseModel):
+    name: str
+    devices: Dict[int, AudioDevice]
+    default_input: int
+    default_output: int
 
 
 class AudioLane:
@@ -70,7 +91,14 @@ class Mixer:
         self._preloaded: Dict[str, np.ndarray] = {}
         self.message_callback = message_callback
         self.threads: List[threading.Thread] = []
-        self.running = False
+        self.input_stream = sounddevice.InputStream(
+            samplerate=RECORD_SAMPLE_RATE,
+            channels=1,
+            dtype="float32",
+            callback=self._record_callback,
+            device=3,  # TODO: add to configuration
+        )
+        self.input_chunks: queue.Queue[np.ndarray] = queue.Queue()
 
         self._preloaded["new_msg"] = self._resample(
             *soundfile.read("data/audio/new_msg.wav"), target_sample_rate, 0.3
@@ -92,6 +120,34 @@ class Mixer:
             callback=self._mixer_callback,
             dtype="float32",
         )
+
+    @staticmethod
+    def get_devices() -> Dict[int, AudioAPI]:
+        devices: Dict[int, AudioDevice] = {}
+        for idx, dev in enumerate(
+            sounddevice.query_devices()  # pyright: ignore[reportUnknownMemberType]
+        ):
+            devices[idx] = AudioDevice(
+                host_api_index=dev["hostapi"],
+                name=dev["name"],
+                input_channels=dev["max_input_channels"],
+                output_channels=dev["max_output_channels"],
+                native_sample_rate=dev["default_samplerate"],
+            )
+
+        result: Dict[int, AudioAPI] = {}
+
+        for idx, api in enumerate(
+            sounddevice.query_hostapis()  # pyright: ignore[reportUnknownMemberType]
+        ):
+            result[idx] = AudioAPI(
+                name=api["name"],
+                default_input=api["default_input_device"],
+                default_output=api["default_output_device"],
+                devices={k: devices[k] for k in devices if k in api["devices"]},
+            )
+
+        return result
 
     def start(self):
         self.stream.start()
@@ -131,6 +187,50 @@ class Mixer:
         )
         my_thread.start()
         return lane
+
+    def _record_callback(
+        self,
+        indata: np.ndarray,
+        frames: int,
+        time: FFI.CData,
+        status: sounddevice.CallbackFlags,
+    ) -> None:
+        if status and self.message_callback:
+            self.message_callback(str(status))
+        self.input_chunks.put(indata.copy())
+
+    def start_recording(self) -> bool:
+        if self.input_stream.active:
+            return False
+
+        self.input_stream.start()
+        return True
+
+    def stop_recording(self) -> Optional[bytes]:
+        if self.input_stream.active:
+            self.input_stream.stop()
+            audio = np.concatenate(list(self.input_chunks.queue), axis=0)
+            self.input_chunks.queue.clear()
+            if audio.ndim > 1:
+                if audio.shape[0] < audio.shape[1]:
+                    audio = audio.mean(axis=0)
+                else:
+                    audio = audio.mean(axis=1)
+
+            audio = np.clip(audio, -1.0, 1.0)
+            audio = (audio * 32767).astype(np.int16)
+
+            wav_buffer = io.BytesIO()
+            with wave.open(wav_buffer, "wb") as wav_file:
+                wav_file.setnchannels(1)  # Mono
+                wav_file.setsampwidth(2)  # 2 bytes = 16-bit
+                wav_file.setframerate(RECORD_SAMPLE_RATE)  # 16kHz
+                wav_file.writeframes(audio.tobytes())
+
+            return wav_buffer.getvalue()
+
+    def is_recording(self) -> bool:
+        return self.input_stream.active
 
     @staticmethod
     def generate_speach(
