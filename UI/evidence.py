@@ -143,4 +143,4 @@ class EvidenceRoomScreen(Screen[int]):
                     item = self.query_one(f"#{event.affected_item}", Button)
                     if item:
                         item.add_class("highlighted")
-                        self.mixer.play("new_msg")
+                        self.mixer.play("sfx", "new_msg")

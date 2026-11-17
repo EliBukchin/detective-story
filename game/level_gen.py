@@ -293,8 +293,8 @@ def _generate(
 
 
 def generate_narative(
-    setting: Optional[str] = None,
-    model: str = "gemma4:e2b",
+    setting: str,
+    model: str,
     progress: Optional[Callable[[str], None]] = None,
 ) -> Narrative:
     if progress:
@@ -358,7 +358,7 @@ plus one forensic or medical professional consulted by the player.
 
 def generate_full_characters(
     narrative: Narrative,
-    model: str = "gemma4:e2b",
+    model: str,
     progress: Optional[Callable[[str], None]] = None,
     max_tries: int = 10,
 ) -> AllCharacters:
@@ -430,7 +430,7 @@ Generate a complete profile for EVERY defined character (excluding victims).
 
 def generate_character_voice(
     character: SuspectModel | OfficialModel,
-    model: str = "gemma4:e2b",
+    model: str,
     progress: Optional[Callable[[str], None]] = None,
 ) -> bool:
     if progress:
@@ -476,7 +476,7 @@ characterize a voice tone using these parameters
 def generate_timeline_up_to_investigation_start(
     narrative: Narrative,
     characters: AllCharacters,
-    model: str = "gemma4:e2b",
+    model: str,
     progress: Optional[Callable[[str], None]] = None,
     max_tries: int = 10,
 ) -> Timeline:
@@ -545,7 +545,7 @@ Personal and unrelated events will be filled up in the next phases of the story 
 
 def aggrgate_items(
     items: Dict[str, ItemModel],
-    model: str = "gemma4:e2b",
+    model: str,
     progress: Optional[Callable[[str], None]] = None,
 ) -> Dict[str, ItemModel]:
     if progress:
@@ -577,7 +577,7 @@ You task is to aggrgate those discriptions and names to create a consistent non 
 
 def aggrgate_events(
     events: List[TimelineEntry],
-    model: str = "gemma4:e2b",
+    model: str,
     progress: Optional[Callable[[str], None]] = None,
 ) -> TimelineEntry:
     if progress:
@@ -605,7 +605,7 @@ def generate_complete_characters_and_items(
     narrative: Narrative,
     all_characters: AllCharacters,
     timeline: Timeline,
-    model: str = "gemma4:e2b",
+    model: str,
     progress: Optional[Callable[[str], None]] = None,
     max_retries: int = 10,
 ) -> Tuple[Dict[str, CharacterModel], Dict[str, ItemModel]]:
@@ -840,7 +840,7 @@ Create findings for these officials:
 
 def generate_scenario(
     setting: str,
-    model: str = "gemma4:e2b",
+    model: str,
     progress: Optional[Callable[[str], None]] = None,
 ) -> Optional[ScenarioModel]:
     import os

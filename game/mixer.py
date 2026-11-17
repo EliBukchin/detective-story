@@ -1,5 +1,5 @@
 import io
-from typing import Callable, Dict, List, Optional, Tuple, cast
+from typing import Callable, Dict, List, Literal, Optional, Tuple, cast
 import wave
 
 from pydantic import BaseModel
@@ -15,6 +15,7 @@ from scipy.signal import (  # pyright: ignore[reportMissingTypeStubs]
     resample_poly,  # pyright: ignore[reportUnknownVariableType]
 )
 
+from game.settings import Settings
 from game.tts import TTS
 
 RECORD_SAMPLE_RATE = 16000  # 44100
@@ -38,6 +39,7 @@ class AudioAPI(BaseModel):
 class AudioLane:
     def __init__(
         self,
+        type: Literal["music", "sfx", "speach"],
         data: np.ndarray,
         channels: int,
         volume: float = 1.0,
@@ -45,6 +47,7 @@ class AudioLane:
     ) -> None:
         if len(data.shape) < 2:
             data = data[:, np.newaxis]
+        self.type: Literal["music", "sfx", "speach"] = type
         self.buffer: np.ndarray = data
         self.pos: int = 0
         self.volume = volume
@@ -52,7 +55,7 @@ class AudioLane:
         self.keep_open = keep_open
         self.valid = True
 
-    def play(self, frames: int) -> Tuple[np.ndarray, bool]:
+    def play(self, frames: int, general_volume: float) -> Tuple[np.ndarray, bool]:
         to_copy = min(frames, self.buffer.shape[0] - self.pos)
 
         result = self.buffer[self.pos : self.pos + to_copy, :]
@@ -63,7 +66,7 @@ class AudioLane:
 
         self.pos += to_copy
 
-        return result * self.volume, done and not self.keep_open
+        return result * self.volume * general_volume, done and not self.keep_open
 
     def append(self, data: np.ndarray):
         self.buffer = np.append(self.buffer, data, axis=0)[self.pos : -1, :]
@@ -80,6 +83,7 @@ class AudioLane:
 class Mixer:
     def __init__(
         self,
+        settings: Settings,
         target_sample_rate: int = 44100,
         channels: int = 1,
         block_size: int = 512,
@@ -96,7 +100,7 @@ class Mixer:
             channels=1,
             dtype="float32",
             callback=self._record_callback,
-            device=3,  # TODO: add to configuration
+            device=settings.audio_input_device,
         )
         self.input_chunks: queue.Queue[np.ndarray] = queue.Queue()
 
@@ -118,8 +122,18 @@ class Mixer:
             channels=self.channels,
             blocksize=self.block_size,
             callback=self._mixer_callback,
+            device=settings.audio_output_device,
             dtype="float32",
         )
+        self.settings = settings
+
+    @staticmethod
+    def get_default_input_device() -> int:
+        return sounddevice.default.device[0]
+
+    @staticmethod
+    def get_default_output_device() -> int:
+        return sounddevice.default.device[1]
 
     @staticmethod
     def get_devices() -> Dict[int, AudioAPI]:
@@ -162,19 +176,28 @@ class Mixer:
     def close(self):
         self.stream.close()
 
-    def play(self, name: str, volume: float = 1.0) -> Optional[AudioLane]:
+    def play(
+        self, type: Literal["music", "sfx", "speach"], name: str, volume: float = 1.0
+    ) -> Optional[AudioLane]:
         if name in self._preloaded:
             lane = AudioLane(
-                self._preloaded[name], volume=volume, channels=self.channels
+                type,
+                self._preloaded[name],
+                volume=volume,
+                channels=self.channels,
             )
             self._lanes.append(lane)
             return lane
         return None
 
     def speak(
-        self, text: str, speaker: int, volume: float = 1.0
+        self,
+        text: str,
+        speaker: int,
+        volume: float = 1.0,
     ) -> Optional[AudioLane]:
         lane = AudioLane(
+            "speach",
             np.zeros((0, self.channels)),
             volume=volume,
             channels=self.channels,
@@ -197,7 +220,7 @@ class Mixer:
     ) -> None:
         if status and self.message_callback:
             self.message_callback(str(status))
-        self.input_chunks.put(indata.copy())
+        self.input_chunks.put(indata.copy() * self.settings.audio_input_level)
 
     def start_recording(self) -> bool:
         if self.input_stream.active:
@@ -267,7 +290,12 @@ class Mixer:
         for l in self._lanes:
             if not l.valid:
                 continue
-            data, done = l.play(frames)
+            vol = self.settings.audio_sfx_output_level
+            if l.type == "music":
+                vol = self.settings.audio_music_output_level
+            elif l.type == "speach":
+                vol = self.settings.audio_speach_output_level
+            data, done = l.play(frames, vol)
             mixed += data[:, : self.channels]
             if not done:
                 next_lanes.append(l)

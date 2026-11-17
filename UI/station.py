@@ -132,7 +132,10 @@ class StationScreen(Screen[int]):
         if room:
             room.focus()
         self.action_pause()
-        self.speaking = self.mixer.speak(self.game.introduction, 139)
+        if isinstance(self.app, AppBase):  # pyright: ignore[reportUnknownMemberType]
+            self.speaking = self.mixer.speak(
+                self.game.introduction, self.app.narrator_voice_id
+            )
 
     def show_notes(self):
         def notes_done(new_notes: str | None):
@@ -210,4 +213,4 @@ class StationScreen(Screen[int]):
                     item = self.query_one(f"#{event.source.key}", Button)
                     if item:
                         item.add_class("highlighted")
-                        self.mixer.play("new_msg")
+                        self.mixer.play("sfx", "new_msg")

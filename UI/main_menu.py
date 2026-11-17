@@ -4,6 +4,7 @@ from textual.app import ComposeResult
 from textual.containers import Container, Vertical
 from textual.widgets import Button, Label
 
+from UI.dialogs import SettingsDialog
 from UI.games import GamesScreen
 
 
@@ -46,6 +47,7 @@ class MainMenu(Screen[int]):
         with Container(id="menu-container"):
             with Vertical():
                 yield Button("Solve A case!", id="play")
+                yield Button("Settings", id="settings")
                 yield Button("Exit", id="exit")
 
     def on_key(self, event: events.Key) -> None:
@@ -60,6 +62,10 @@ class MainMenu(Screen[int]):
         if event.button.id == "play":
             self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
                 GamesScreen()
+            )
+        elif event.button.id == "settings":
+            self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
+                SettingsDialog()
             )
         elif event.button.id == "exit":
             self.app.exit(0)  # pyright: ignore[reportUnknownMemberType]

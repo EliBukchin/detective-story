@@ -1,52 +1,136 @@
-from textual import events
+from typing import List, Tuple
+
+from textual import events, on
 from textual.screen import ModalScreen
 from textual.app import ComposeResult
-from textual.containers import Container, Horizontal, Vertical, Grid
-from textual.widgets import Button, Label, Input, Static, TextArea
+from textual.containers import Container, Horizontal, Vertical, Grid, VerticalScroll
+from textual.widgets import Button, Label, Input, Select, Static, TextArea
 
+from UI.widgets import Slider
 from game.game import Settings
 from UI.base import AppBase
+from game.game_types import SpeakerTone
+from game.mixer import Mixer
 
 
 class SettingsDialog(ModalScreen[bool]):
     CSS = """SettingsDialog {
                 align: center middle;
+                content-align: center middle;
+                height: auto;
             }
 
             #dialog {
                 grid-size: 2;
-                grid-gutter: 1 2;
-                grid-rows: 1fr 3;
+                grid-columns: 1fr 5fr;
                 padding: 0 1;
-                width: 40;
-                height: 11;
                 border: thick $background 80%;
                 background: $surface;
+                content-align: center bottom;      
+                height: auto;      
             }
 
-            #label {
-                height: 1fr;
-                width: 1fr;
-                content-align: center middle;
+            .subsection {
+                column-span: 2;
+                content-align: center bottom;
+                align: center bottom;
+                width:100%;
+                border: round $primary;
             }
 
-            Input {
+            .label {
+                height: auto;
+                content-align: right middle;
+                align: right middle;
                 width: 100%;
             }
 
-            Button {
-                column-span: 2;
+            Slider {
+                padding: 0 2 0 2;
+            }
+
+            .narrator {
+                padding: 0 6 0 4;
+            }
+
+            #voice_params {
+                border: round black;
+                padding: 1 2;
+                margin: 1;
             }
     """
 
     BINDINGS = [("escape", "back", "Back")]
 
+    def __init__(
+        self,
+        name: str | None = None,
+        id: str | None = None,
+        classes: str | None = None,
+    ) -> None:
+        super().__init__(name, id, classes)
+
+        self.models = Settings.list_models()
+        self.audio = Mixer.get_devices()
+        self.flat_inputs: List[Tuple[str, int]] = []
+        self.flat_outputs: List[Tuple[str, int]] = []
+        for host_idx in self.audio:
+            for idx in self.audio[host_idx].devices:
+                name = f"{self.audio[host_idx].devices[idx].name} [{self.audio[host_idx].name}]"
+                if self.audio[host_idx].devices[idx].input_channels > 0:
+                    self.flat_inputs.append((name, idx))
+                if self.audio[host_idx].devices[idx].output_channels > 0:
+                    self.flat_outputs.append((name, idx))
+
     def compose(self) -> ComposeResult:
         if isinstance(self.app, AppBase):  # type: ignore
-            with Grid(id="dialog"):
-                yield Label("Model:", id="label")
-                yield Input(self.app.settings.model, id="model_name")
-                yield Button("Apply")
+            with VerticalScroll():
+                with Grid(id="dialog"):
+                    yield Label("LLM Model", classes="subsection")
+                    yield Label("Variant", classes="label")
+                    yield Select(
+                        [(m, idx) for idx, m in enumerate(self.models)],
+                        id="model_name",
+                        value=self.models.index(self.app.settings.preffered_model),
+                    )
+                    yield Label("Audio", classes="subsection")
+                    yield Label("Input", classes="label")
+                    yield Select(
+                        self.flat_inputs,
+                        id="audio_input",
+                        value=self.app.settings.audio_input_device,
+                    )
+                    yield Label("Microphone", classes="label")
+                    yield Slider(
+                        value=self.app.settings.audio_input_level, id="inp_vol"
+                    )
+                    yield Label("Output", classes="label")
+                    yield Select(
+                        self.flat_outputs,
+                        id="audio_output",
+                        value=self.app.settings.audio_output_device,
+                    )
+                    yield Label("Music", classes="label")
+                    yield Slider(
+                        value=self.app.settings.audio_music_output_level, id="mus_vol"
+                    )
+                    yield Label("Sfx", classes="label")
+                    yield Slider(
+                        value=self.app.settings.audio_sfx_output_level, id="sfx_vol"
+                    )
+                    yield Label("Speach", classes="label")
+                    yield Slider(
+                        value=self.app.settings.audio_sfx_output_level, id="speach_vol"
+                    )
+                    yield Label("Narrator", classes="subsection")
+                    yield Label("", classes="label")
+                    with Container(id="voice_params"):
+                        for field_name, info in SpeakerTone.model_fields.items():
+                            yield Label(str(info.description))
+                            val = getattr(self.app.settings.narrator_voice, field_name)
+                            yield Slider(value=val, id=f"narrator_{field_name}", classes="narrator")
+                            yield Label("")
+                yield Button("Apply", classes="label")
 
     def on_key(self, event: events.Key) -> None:
         if event.key == "down":
@@ -56,17 +140,36 @@ class SettingsDialog(ModalScreen[bool]):
             self.screen.focus_previous()
             event.prevent_default()
 
-    def on_button_pressed(self, event: Button.Pressed) -> None:
+    @on(Select.Changed)
+    def select_changed(self, event: Select.Changed) -> None:
+        # = str(event.value)
+        pass
+
+    @on(Slider.Changed)
+    def handle_track_changed(self, event: Slider.Changed) -> None:
+        event.stop()
         if isinstance(self.app, AppBase):  # type: ignore
-            model = self.app.query_one(  # pyright: ignore[reportUnknownMemberType]
-                "#model_name", Input
-            )
-            if model:
-                self.app.settings.model = model.value
-            with open(self.app.settings_file, "w", encoding="utf-8") as f:
-                f.write(Settings.model_dump_json(self.app.settings))
-            self.dismiss(True)
-        self.dismiss(False)
+            if event.slider.id == "inp_vol":
+                self.app.settings.audio_input_level = event.value
+            elif event.slider.id == "mus_vol":
+                self.app.settings.audio_music_output_level = event.value
+            elif event.slider.id == "sfx_vol":
+                self.app.settings.audio_sfx_output_level = event.value
+            elif event.slider.id == "speach_vol":
+                self.app.settings.audio_speach_output_level = event.value
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "apply":
+            if isinstance(self.app, AppBase):  # type: ignore
+                model = self.app.query_one(  # pyright: ignore[reportUnknownMemberType]
+                    "#model_name", Input
+                )
+                if model:
+                    self.app.settings.preffered_model = model.value
+                with open(self.app.settings_file, "w", encoding="utf-8") as f:
+                    f.write(Settings.model_dump_json(self.app.settings))
+                self.dismiss(True)
+            self.dismiss(False)
 
     def action_back(self) -> None:
         self.dismiss(False)

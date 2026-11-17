@@ -162,7 +162,7 @@ class InterrogationRoomScreen(Screen[int]):
             new_content = self.game.sanitize(chat.content.__str__() + part)
             chat.update(new_content)
             chat.scroll_end()
-            self.mixer.play("type")
+            self.mixer.play("sfx","type")
 
         if self.speaking:
             self.speaking.destroy()

@@ -33,9 +33,12 @@
  - [x] output sanitation (snake_case -> name)
  - [ ] player progress info
  - [ ] settings
-   - [ ] model
-   - [ ] inner voice
-   - [ ] tts
+   - [-] microphone device
+   - [-] playback device
+   - [-] audio levels
+     - [ ] add -2 for input/outpur devices to denote disabled
+   - [-] narrator voice
+   - [x] working model
  - [x] audio mixer
    - [x] switch to sounddevice
    - [x] tts
@@ -56,7 +59,7 @@
    - [ ] ollama
    - [ ] tts model
    - [ ] pip dependencies
-   - [ ] microphone device
+
 
 
 ## voices

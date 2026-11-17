@@ -4,12 +4,18 @@ from datetime import datetime, timedelta
 from typing import AsyncGenerator, Callable, Dict, List, Optional
 from pydantic import BaseModel, Field, ValidationError
 from game.level import ScenarioModel
-from game.game_types import GameEffectType, GameEvent, InteractableType, Interactable
+from game.game_types import (
+    GameEffectType,
+    GameEvent,
+    InteractableType,
+    Interactable,
+)
 from game.character import Character, CharacterDataBlock
 from game.item import Item, ItemDataBlock
 
 import ollama
 
+from game.settings import Settings
 from game.tts import TTS
 
 GAME_SEC_PER_REAL_SEC = 20
@@ -28,10 +34,6 @@ class SavedGame(BaseModel):
 
 class SavedGamesBlock(BaseModel):
     slots: list[Optional[SavedGame]]
-
-
-class Settings(BaseModel):
-    model: str = "gemma4:e2b"
 
 
 class GameDataBlock(BaseModel):
@@ -177,18 +179,18 @@ class Game:
             raise Exception("No such item!")
         self.interacting_with = Interactable(target, InteractableType.ITEM)
 
-    async def interact(self, question: str | bytes ) -> AsyncGenerator[str, None]:
+    async def interact(self, question: str | bytes) -> AsyncGenerator[str, None]:
         if self.interacting_with:
             if self.interacting_with.type == InteractableType.PERSON:
                 async for part in self.people[self.interacting_with.key].speak(
                     question,
-                    self.settings.model,
+                    self.settings.preffered_model,
                 ):
                     yield part
             elif self.interacting_with.type == InteractableType.ITEM:
                 async for part in self.items[self.interacting_with.key].interact(
                     question,
-                    self.settings.model,
+                    self.settings.preffered_model,
                 ):
                     yield part
             yield "\n\n"
@@ -198,14 +200,14 @@ class Game:
             if self.interacting_with.type == InteractableType.PERSON:
                 return (
                     await self.people[self.interacting_with.key].summary(
-                        self.settings.model
+                        self.settings.preffered_model
                     )
                     or ""
                 )
             elif self.interacting_with.type == InteractableType.ITEM:
                 return (
                     await self.items[self.interacting_with.key].summary(
-                        self.settings.model
+                        self.settings.preffered_model
                     )
                     or ""
                 )
@@ -267,7 +269,7 @@ class Game:
                 for e in ch.timeline
             ]) }" for ch in self.people.values()])
         response = ollama.chat(  # type: ignore
-            model=self.settings.model,
+            model=self.settings.preffered_model,
             messages=[
                 {"role": "system", "content": JUDGE_PROMPT},
                 {
