@@ -94,14 +94,6 @@ class Mixer:
         self.block_size = block_size
         self._preloaded: Dict[str, np.ndarray] = {}
         self.message_callback = message_callback
-        self.threads: List[threading.Thread] = []
-        self.input_stream = sounddevice.InputStream(
-            samplerate=RECORD_SAMPLE_RATE,
-            channels=1,
-            dtype="float32",
-            callback=self._record_callback,
-            device=settings.audio_input_device,
-        )
         self.input_chunks: queue.Queue[np.ndarray] = queue.Queue()
 
         self._preloaded["new_msg"] = self._resample(
@@ -117,15 +109,10 @@ class Mixer:
         self._lanes: List[AudioLane] = []
         self.tts = TTS()
 
-        self.stream = sounddevice.OutputStream(
-            samplerate=self.sample_rate,
-            channels=self.channels,
-            blocksize=self.block_size,
-            callback=self._mixer_callback,
-            device=settings.audio_output_device,
-            dtype="float32",
-        )
-        self.settings = settings
+        self.stream : sounddevice.OutputStream | None = None
+        self.input_stream : sounddevice.InputStream | None = None
+
+        self.reset(settings)
 
     @staticmethod
     def get_default_input_device() -> int:
@@ -163,18 +150,39 @@ class Mixer:
 
         return result
 
-    def start(self):
+    def reset(self, settings: Settings):
+        self.input_chunks.queue.clear()
+        
+        if self.stream and self.stream.active:
+            self.stream.stop()
+        self.stream = sounddevice.OutputStream(
+            samplerate=self.sample_rate,
+            channels=self.channels,
+            blocksize=self.block_size,
+            callback=self._mixer_callback,
+            device=settings.audio_output_device,
+            dtype="float32",
+        )
+        self.input_stream = sounddevice.InputStream(
+            samplerate=RECORD_SAMPLE_RATE,
+            channels=1,
+            dtype="float32",
+            callback=self._record_callback,
+            device=settings.audio_input_device,
+        )
+
+        self.settings = settings
         self.stream.start()
 
     def stop(self):
         for l in self._lanes:
             l.destroy()
-        for th in self.threads:
-            th.join()
-        self.stream.stop()
+        if self.stream and self.stream.active:
+            self.stream.stop()
 
     def close(self):
-        self.stream.close()
+        if self.stream:
+            self.stream.close()
 
     def play(
         self, type: Literal["music", "sfx", "speach"], name: str, volume: float = 1.0
@@ -223,6 +231,9 @@ class Mixer:
         self.input_chunks.put(indata.copy() * self.settings.audio_input_level)
 
     def start_recording(self) -> bool:
+        if not self.input_stream:
+            return False
+        
         if self.input_stream.active:
             return False
 
@@ -230,7 +241,7 @@ class Mixer:
         return True
 
     def stop_recording(self) -> Optional[bytes]:
-        if self.input_stream.active:
+        if self.input_stream and self.input_stream.active:
             self.input_stream.stop()
             audio = np.concatenate(list(self.input_chunks.queue), axis=0)
             self.input_chunks.queue.clear()
@@ -253,7 +264,7 @@ class Mixer:
             return wav_buffer.getvalue()
 
     def is_recording(self) -> bool:
-        return self.input_stream.active
+        return self.input_stream is not None and self.input_stream.active
 
     @staticmethod
     def generate_speach(

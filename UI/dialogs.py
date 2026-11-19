@@ -4,7 +4,8 @@ from textual import events, on
 from textual.screen import ModalScreen
 from textual.app import ComposeResult
 from textual.containers import Container, Horizontal, Vertical, Grid, VerticalScroll
-from textual.widgets import Button, Label, Input, Select, Static, TextArea
+from textual.types import NoSelection
+from textual.widgets import Button, Label, Select, Static, TextArea
 
 from UI.widgets import Slider
 from game.game import Settings
@@ -58,6 +59,13 @@ class SettingsDialog(ModalScreen[bool]):
                 padding: 1 2;
                 margin: 1;
             }
+
+            #gutter {
+                height: 4;
+                width: 100%;
+                content-align: center bottom;
+                align: center bottom;
+            }
     """
 
     BINDINGS = [("escape", "back", "Back")]
@@ -69,7 +77,9 @@ class SettingsDialog(ModalScreen[bool]):
         classes: str | None = None,
     ) -> None:
         super().__init__(name, id, classes)
-
+        self.original = Settings()
+        if isinstance(self.app, AppBase):  # type: ignore
+            self.original = Settings.model_copy(self.app.settings)
         self.models = Settings.list_models()
         self.audio = Mixer.get_devices()
         self.flat_inputs: List[Tuple[str, int]] = []
@@ -123,14 +133,22 @@ class SettingsDialog(ModalScreen[bool]):
                         value=self.app.settings.audio_sfx_output_level, id="speach_vol"
                     )
                     yield Label("Narrator", classes="subsection")
-                    yield Label("", classes="label")
+                    yield Button("Listen", id="listen")
                     with Container(id="voice_params"):
                         for field_name, info in SpeakerTone.model_fields.items():
                             yield Label(str(info.description))
                             val = getattr(self.app.settings.narrator_voice, field_name)
-                            yield Slider(value=val, id=f"narrator_{field_name}", classes="narrator")
-                            yield Label("")
-                yield Button("Apply", classes="label")
+                            yield Slider(
+                                value=val,
+                                id=f"narrator_{field_name}",
+                                classes="narrator",
+                            )
+                        yield Label("")
+                        yield Label("")
+            with Horizontal(id="gutter"):
+                yield Button("Apply", id="apply")
+                yield Button("Revert", id="revert")
+                yield Button("Cancel", id="cancel")
 
     def on_key(self, event: events.Key) -> None:
         if event.key == "down":
@@ -142,34 +160,62 @@ class SettingsDialog(ModalScreen[bool]):
 
     @on(Select.Changed)
     def select_changed(self, event: Select.Changed) -> None:
-        # = str(event.value)
-        pass
+        val = event.value
+        if val is not NoSelection and isinstance(self.app, AppBase):  # type: ignore
+            i_val = int(val)  # pyright: ignore[reportArgumentType]
+            id = str(event.select.id)
+            if id == "model_name":
+                self.app.settings.preffered_model = self.models[i_val]
+            elif id == "audio_input":
+                self.app.settings.audio_input_device = i_val
+                self.app.mixer.reset(self.app.settings)
+            elif id == "audio_output":
+                self.app.settings.audio_output_device = i_val
+                self.app.mixer.reset(self.app.settings)
 
     @on(Slider.Changed)
     def handle_track_changed(self, event: Slider.Changed) -> None:
         event.stop()
         if isinstance(self.app, AppBase):  # type: ignore
-            if event.slider.id == "inp_vol":
-                self.app.settings.audio_input_level = event.value
-            elif event.slider.id == "mus_vol":
-                self.app.settings.audio_music_output_level = event.value
-            elif event.slider.id == "sfx_vol":
-                self.app.settings.audio_sfx_output_level = event.value
-            elif event.slider.id == "speach_vol":
-                self.app.settings.audio_speach_output_level = event.value
+            if isinstance(event.slider.id,str):
+                if event.slider.id == "inp_vol":
+                    self.app.settings.audio_input_level = event.value
+                elif event.slider.id == "mus_vol":
+                    self.app.settings.audio_music_output_level = event.value
+                elif event.slider.id == "sfx_vol":
+                    self.app.settings.audio_sfx_output_level = event.value
+                    self.app.mixer.play("sfx", "new_msg")
+                elif event.slider.id == "speach_vol":
+                    self.app.settings.audio_speach_output_level = event.value
+                    self.app.mixer.play("speach", "new_msg")
+                elif event.slider.id.startswith("narrator_"):
+                    field_name = event.slider.id[len("narrator_"):]
+                    setattr(self.app.settings.narrator_voice,field_name,event.value)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "apply":
             if isinstance(self.app, AppBase):  # type: ignore
-                model = self.app.query_one(  # pyright: ignore[reportUnknownMemberType]
-                    "#model_name", Input
+                self.app.narrator_voice_id = self.app.mixer.tts.find_speaker(
+                    self.app.settings.narrator_voice
                 )
-                if model:
-                    self.app.settings.preffered_model = model.value
                 with open(self.app.settings_file, "w", encoding="utf-8") as f:
                     f.write(Settings.model_dump_json(self.app.settings))
-                self.dismiss(True)
             self.dismiss(False)
+        elif event.button.id == "revert":
+            if isinstance(self.app, AppBase):  # type: ignore
+                self.app.settings = Settings.model_copy(self.original)
+        elif event.button.id == "cancel":
+            if isinstance(self.app, AppBase):  # type: ignore
+                self.app.settings = Settings.model_copy(self.original)
+            self.dismiss(False)
+        elif event.button.id == "listen":
+            if isinstance(self.app, AppBase):  # type: ignore
+                speaker = self.app.mixer.tts.find_speaker(
+                    self.app.settings.narrator_voice
+                )
+                self.app.mixer.speak(
+                    "This is a detective game. How do I sound?", speaker
+                )
 
     def action_back(self) -> None:
         self.dismiss(False)

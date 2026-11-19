@@ -24,7 +24,6 @@ class AppBase:
                 f.write(Settings.model_dump_json(self.settings))
 
         self.mixer = Mixer(self.settings)
-        self.mixer.start()
 
         self.mixer.play("music", "theme")
 

@@ -33,12 +33,13 @@
  - [x] output sanitation (snake_case -> name)
  - [ ] player progress info
  - [ ] settings
-   - [-] microphone device
-   - [-] playback device
-   - [-] audio levels
+   - [x] microphone device
+   - [x] playback device
+   - [x] audio levels
      - [ ] add -2 for input/outpur devices to denote disabled
-   - [-] narrator voice
+   - [x] narrator voice
    - [x] working model
+   - [ ] add to pause menu
  - [x] audio mixer
    - [x] switch to sounddevice
    - [x] tts
