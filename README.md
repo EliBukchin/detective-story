@@ -39,7 +39,7 @@
      - [ ] add -2 for input/outpur devices to denote disabled
    - [x] narrator voice
    - [x] working model
-   - [ ] add to pause menu
+   - [x] add to pause menu
  - [x] audio mixer
    - [x] switch to sounddevice
    - [x] tts

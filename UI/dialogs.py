@@ -1,4 +1,4 @@
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 from textual import events, on
 from textual.screen import ModalScreen
@@ -11,7 +11,7 @@ from UI.widgets import Slider
 from game.game import Settings
 from UI.base import AppBase
 from game.game_types import SpeakerTone
-from game.mixer import Mixer
+from game.mixer import AudioLane, Mixer
 
 
 class SettingsDialog(ModalScreen[bool]):
@@ -130,7 +130,7 @@ class SettingsDialog(ModalScreen[bool]):
                     )
                     yield Label("Speach", classes="label")
                     yield Slider(
-                        value=self.app.settings.audio_sfx_output_level, id="speach_vol"
+                        value=self.app.settings.audio_speach_output_level, id="speach_vol"
                     )
                     yield Label("Narrator", classes="subsection")
                     yield Button("Listen", id="listen")
@@ -160,6 +160,7 @@ class SettingsDialog(ModalScreen[bool]):
 
     @on(Select.Changed)
     def select_changed(self, event: Select.Changed) -> None:
+
         val = event.value
         if val is not NoSelection and isinstance(self.app, AppBase):  # type: ignore
             i_val = int(val)  # pyright: ignore[reportArgumentType]
@@ -177,20 +178,22 @@ class SettingsDialog(ModalScreen[bool]):
     def handle_track_changed(self, event: Slider.Changed) -> None:
         event.stop()
         if isinstance(self.app, AppBase):  # type: ignore
-            if isinstance(event.slider.id,str):
+            if isinstance(event.slider.id, str):
                 if event.slider.id == "inp_vol":
                     self.app.settings.audio_input_level = event.value
                 elif event.slider.id == "mus_vol":
                     self.app.settings.audio_music_output_level = event.value
                 elif event.slider.id == "sfx_vol":
-                    self.app.settings.audio_sfx_output_level = event.value
-                    self.app.mixer.play("sfx", "new_msg")
+                    if self.app.settings.audio_sfx_output_level != event.value:
+                        self.app.settings.audio_sfx_output_level = event.value
+                        self.app.mixer.play("sfx", "new_msg")
                 elif event.slider.id == "speach_vol":
-                    self.app.settings.audio_speach_output_level = event.value
-                    self.app.mixer.play("speach", "new_msg")
+                    if self.app.settings.audio_speach_output_level != event.value:
+                        self.app.settings.audio_speach_output_level = event.value
+                        self.app.mixer.play("speach", "new_msg")
                 elif event.slider.id.startswith("narrator_"):
-                    field_name = event.slider.id[len("narrator_"):]
-                    setattr(self.app.settings.narrator_voice,field_name,event.value)
+                    field_name = event.slider.id[len("narrator_") :]
+                    setattr(self.app.settings.narrator_voice, field_name, event.value)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "apply":
@@ -260,6 +263,7 @@ class PauseDialog(ModalScreen[bool]):
         classes: str | None = None,
     ) -> None:
         self.message = message
+        self.speaking: Optional[AudioLane] = None
         super().__init__(name, id, classes)
 
     def compose(self) -> ComposeResult:
@@ -268,6 +272,7 @@ class PauseDialog(ModalScreen[bool]):
                 if self.message:
                     yield Static(self.message, id="the_message")
             yield Button("Resume", id="resume")
+            yield Button("Settings", id="settings")
             yield Button("Maun menu", id="main_menu")
 
     def on_key(self, event: events.Key) -> None:
@@ -279,16 +284,31 @@ class PauseDialog(ModalScreen[bool]):
             event.prevent_default()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
+        if self.speaking:
+            self.speaking.destroy()
+            self.speaking = None
         if event.button.id == "resume":
             self.dismiss(False)
+        elif event.button.id == "settings":
+            self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
+                SettingsDialog()
+            )
         else:
             self.dismiss(True)
 
     def action_back(self) -> None:
+        if self.speaking:
+            self.speaking.destroy()
+            self.speaking = None
         self.dismiss(False)
 
     def on_mount(self) -> None:
         self.query_one("#resume").focus()
+        if isinstance(self.app, AppBase):  # pyright: ignore[reportUnknownMemberType]
+            if self.message:
+                self.speaking = self.app.mixer.speak(
+                    self.message, self.app.narrator_voice_id
+                )
 
 
 class ErrorDialog(ModalScreen[None]):

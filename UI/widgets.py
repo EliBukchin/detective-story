@@ -107,8 +107,9 @@ class SliderTrack(Widget, can_focus=True):
             self._update_from_x(event.x)
 
     def watch_value(self, new_value: float) -> None:
-        self.refresh()
-        self.post_message(self.Changed(new_value))
+        if self._is_mounted:
+            self.refresh()
+            self.post_message(self.Changed(new_value))
 
     def action_step_down(self) -> None:
         self.value = max(0, self.value - self.step)

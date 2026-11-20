@@ -13,7 +13,6 @@ from UI.room import InterrogationRoomScreen
 from game.game import Game
 from game.game_types import GameEffectType, GameEvent
 from UI.base import AppBase
-from game.mixer import AudioLane
 
 
 class StationScreen(Screen[int]):
@@ -79,8 +78,7 @@ class StationScreen(Screen[int]):
         self.mixer = self.app.mixer
         self.paused = False
         self.cur_focus: Tuple[int, int] = (0, 0)
-        self.max_y = math.floor(len(self.game.people) / 4)
-        self.speaking: Optional[AudioLane] = None
+        self.max_y = math.floor(len(self.game.people) / 4)        
 
     def compose(self) -> ComposeResult:
         with Container(id="top-container"):
@@ -131,11 +129,7 @@ class StationScreen(Screen[int]):
         room = self.query_one(f"#{list(self.game.people.keys())[0]}", Button)
         if room:
             room.focus()
-        self.action_pause()
-        if isinstance(self.app, AppBase):  # pyright: ignore[reportUnknownMemberType]
-            self.speaking = self.mixer.speak(
-                self.game.introduction, self.app.narrator_voice_id
-            )
+        self.action_pause()        
 
     def show_notes(self):
         def notes_done(new_notes: str | None):
@@ -147,9 +141,7 @@ class StationScreen(Screen[int]):
         )
 
     def action_pause(self) -> None:
-        def pause_callback(quit: Optional[bool]) -> None:
-            if self.speaking:
-                self.speaking.destroy()
+        def pause_callback(quit: Optional[bool]) -> None:            
             if quit:
                 self.game.unsubscribe_from_events(self.event_handler)
                 self.game.save_game()
