@@ -106,7 +106,7 @@ class Game:
         self.last_frame_time = now
 
     def _load_level(self, level_id: str, tts: TTS) -> Optional[str]:
-        with open(f"data/{level_id}.json", encoding="utf-8") as f:
+        with open(f"data/levels/{level_id}.json", encoding="utf-8") as f:
             data = f.read()
             try:
                 level_data = ScenarioModel.model_validate_json(data, by_name=True)

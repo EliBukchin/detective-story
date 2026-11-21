@@ -116,7 +116,7 @@ class EvidenceRoomScreen(Screen[int]):
 
     def action_back(self) -> None:
         self.game.unsubscribe_from_events(self.event_handler)
-        self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
+        self.dismiss(0)
 
     def action_notes(self) -> None:
         self.show_notes()

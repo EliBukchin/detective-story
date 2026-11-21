@@ -146,7 +146,7 @@ class StationScreen(Screen[int]):
                 self.game.unsubscribe_from_events(self.event_handler)
                 self.game.save_game()
                 self.update_clock.stop()
-                self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
+                self.dismiss(0)
             else:
                 self.paused = False
 
@@ -165,7 +165,7 @@ class StationScreen(Screen[int]):
             def on_accuse(accusation: str | None):
                 def judgement_callback(_: bool | None):
                     self.game.unsubscribe_from_events(self.event_handler)
-                    self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
+                    self.dismiss(0)
 
                 if accusation:
                     judgement = self.game.judge_solution(accusation)

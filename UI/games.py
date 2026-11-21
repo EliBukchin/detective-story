@@ -7,6 +7,7 @@ from textual.containers import ItemGrid, Vertical, VerticalScroll
 from textual.widgets import Button
 
 from UI.dialogs import ErrorDialog
+from UI.new_game import NewGame
 from UI.station import StationScreen
 from game.game import Game, SavedGame, SavedGamesBlock
 from UI.base import AppBase
@@ -107,7 +108,7 @@ class GamesScreen(Screen[int]):
             event.prevent_default()
 
     def action_back(self) -> None:
-        self.app.pop_screen()  # pyright: ignore[reportUnknownMemberType]
+        self.dismiss(0)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id:
@@ -121,14 +122,18 @@ class GamesScreen(Screen[int]):
                     name=f"Slot #{slot_id}",
                     file_name=f"{self.save_file_dir}/slot_{slot_id}.json",
                 )
-                game = Game(slot, self.settings)
-                err = game.new_game("case01", self.mixer.tts)
-                if err:
-                    self.app.push_screen(ErrorDialog("Failed to load scenario", err))  # type: ignore
-                    return
-                self.games.slots[slot_id] = slot
-                with open(self.save_slot_file, "w", encoding="utf-8") as f:
-                    f.write(self.games.model_dump_json())
+
+                def on_new_game(new_game: Game | None) -> None:
+                    if new_game:
+                        self.games.slots[slot_id] = slot
+                        with open(self.save_slot_file, "w", encoding="utf-8") as f:
+                            f.write(self.games.model_dump_json())
+                        self.app.push_screen(StationScreen(new_game))  # type: ignore
+
+                self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
+                    NewGame(slot=slot), callback=on_new_game
+                )
+
             else:
                 if the_type == "delete":
                     if slot and slot.file_name:

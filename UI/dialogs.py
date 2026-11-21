@@ -11,6 +11,7 @@ from UI.widgets import Slider
 from game.game import Settings
 from UI.base import AppBase
 from game.game_types import SpeakerTone
+from game.level import ScenarioModel
 from game.mixer import AudioLane, Mixer
 
 
@@ -552,3 +553,60 @@ class NotesDialog(ModalScreen[str]):
 
     def on_mount(self) -> None:
         self.query_one("#the_notes").focus()
+
+
+class GenerateDialog(ModalScreen[ScenarioModel]):
+    CSS = """
+        GenerateDialog {
+            align: center middle;
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        #dialog {
+            padding: 1 2;
+            background: $surface;
+            border: thick $error;
+            width: 50;
+            height: 15;
+        }
+
+        #title {
+            content-align: center middle;
+            text-align: center;
+            width: 100%;
+        }
+
+        #theme {
+            width: 100%;
+            height:1fr;
+        }
+
+        #buttons {
+            height: auto;
+            margin-top: 1;
+            align-horizontal: right; /* Keeps buttons cleanly aligned */
+        }
+    """
+
+    BINDINGS = [("escape", "back", "Back")]
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="dialog"):
+            yield Label(f"Generate case", id="title")
+            yield TextArea(placeholder="Describe tha case", id="theme")
+            yield Label(f"...", id="progress")
+            with Horizontal(id="buttons"):
+                yield Button("Back", id="back")
+                yield Button("Generate", variant="error", id="generate")
+
+    def on_mount(self):
+        self.query_one("#theme").focus()
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "generate":
+            # TODO: generate
+            pass
+        self.dismiss(None)
+
+    def action_back(self) -> None:
+        self.dismiss(None)
