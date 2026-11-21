@@ -82,8 +82,8 @@ class SettingsDialog(ModalScreen[bool]):
             self.original = Settings.model_copy(self.app.settings)
         self.models = Settings.list_models()
         self.audio = Mixer.get_devices()
-        self.flat_inputs: List[Tuple[str, int]] = []
-        self.flat_outputs: List[Tuple[str, int]] = []
+        self.flat_inputs: List[Tuple[str, int]] = [("No Input", -1)]
+        self.flat_outputs: List[Tuple[str, int]] = [("No Output", -1)]
         for host_idx in self.audio:
             for idx in self.audio[host_idx].devices:
                 name = f"{self.audio[host_idx].devices[idx].name} [{self.audio[host_idx].name}]"
@@ -130,7 +130,8 @@ class SettingsDialog(ModalScreen[bool]):
                     )
                     yield Label("Speach", classes="label")
                     yield Slider(
-                        value=self.app.settings.audio_speach_output_level, id="speach_vol"
+                        value=self.app.settings.audio_speach_output_level,
+                        id="speach_vol",
                     )
                     yield Label("Narrator", classes="subsection")
                     yield Button("Listen", id="listen")

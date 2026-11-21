@@ -49,16 +49,13 @@ class SliderTrack(Widget, can_focus=True):
         content-align: center middle;
         color: $text;
     }
-    SliderTrack:focus {
-        color: $accent;
-        text-style: bold;
-    }
     """
 
     value: reactive[float] = reactive(0.5)
 
     class Changed(Message):
-        def __init__(self, value: float) -> None:
+        def __init__(self, track: "SliderTrack", value: float) -> None:
+            self.track = track
             self.value = value
             super().__init__()
 
@@ -109,7 +106,7 @@ class SliderTrack(Widget, can_focus=True):
     def watch_value(self, new_value: float) -> None:
         if self._is_mounted:
             self.refresh()
-            self.post_message(self.Changed(new_value))
+            self.post_message(self.Changed(self, new_value))
 
     def action_step_down(self) -> None:
         self.value = max(0, self.value - self.step)
@@ -129,6 +126,11 @@ class Slider(Horizontal):
         content-align: center middle;
         align: center middle;
     }
+
+    .zeroed {
+        color: $error;
+    }
+
     Slider TinyButton {
         border: none;
         padding: 0;
@@ -192,4 +194,9 @@ class Slider(Horizontal):
     @on(SliderTrack.Changed)
     def handle_track_changed(self, event: SliderTrack.Changed) -> None:
         event.stop()
+        if event.value < 1e-3:
+            event.track.add_class("zeroed")
+        elif event.track.has_class("zeroed"):
+            event.track.remove_class("zeroed")
+        self.refresh()
         self.post_message(self.Changed(self, event.value))

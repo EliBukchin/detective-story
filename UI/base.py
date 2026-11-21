@@ -42,9 +42,9 @@ class AppBase:
             if self.settings.audio_output_device in audio[audio_api].devices:
                 found_output = True
 
-        if not found_input:
+        if not found_input and self.settings.audio_input_device != -1:
             self.settings.audio_input_device = Mixer.get_default_input_device()
-        if not found_output:
+        if not found_output and self.settings.audio_output_device != -1:
             self.settings.audio_output_device = Mixer.get_default_output_device()
 
         if self.settings.preffered_model not in Settings.list_models():

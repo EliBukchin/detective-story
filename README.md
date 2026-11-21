@@ -32,11 +32,11 @@
  - [ ] add short item description at chat start
  - [x] output sanitation (snake_case -> name)
  - [ ] player progress info
- - [ ] settings
+ - [x] settings
    - [x] microphone device
    - [x] playback device
    - [x] audio levels
-     - [ ] add -2 for input/outpur devices to denote disabled
+     - [x] add -2 for input/outpur devices to denote disabled
    - [x] narrator voice
    - [x] working model
    - [x] add to pause menu
@@ -47,7 +47,8 @@
      - [x] many voices
      - [x] add stop-generation
    - [ ] support stereo
- - [ ] make characters more talkative, but in short
+   - [ ] different thread
+ - [x] make characters more talkative, but in short
    - [x] update PROMPT for interaction
    - [x] compress
  - [x] change items to have actions + effect predesigned

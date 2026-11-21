@@ -7,8 +7,8 @@ from game.game_types import SpeakerTone
 
 class Settings(BaseModel):
     preffered_model: str = "gemma4:e2b"
-    audio_input_device: int = -1
-    audio_output_device: int = -1
+    audio_input_device: int = -2
+    audio_output_device: int = -2
     audio_input_level: float = 1.0
     audio_music_output_level: float = 1.0
     audio_sfx_output_level: float = 1.0

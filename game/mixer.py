@@ -109,8 +109,8 @@ class Mixer:
         self._lanes: List[AudioLane] = []
         self.tts = TTS()
 
-        self.stream : sounddevice.OutputStream | None = None
-        self.input_stream : sounddevice.InputStream | None = None
+        self.output_stream: sounddevice.OutputStream | None = None
+        self.input_stream: sounddevice.InputStream | None = None
 
         self.reset(settings)
 
@@ -152,37 +152,41 @@ class Mixer:
 
     def reset(self, settings: Settings):
         self.input_chunks.queue.clear()
-        
-        if self.stream and self.stream.active:
-            self.stream.stop()
-        self.stream = sounddevice.OutputStream(
-            samplerate=self.sample_rate,
-            channels=self.channels,
-            blocksize=self.block_size,
-            callback=self._mixer_callback,
-            device=settings.audio_output_device,
-            dtype="float32",
-        )
-        self.input_stream = sounddevice.InputStream(
-            samplerate=RECORD_SAMPLE_RATE,
-            channels=1,
-            dtype="float32",
-            callback=self._record_callback,
-            device=settings.audio_input_device,
-        )
+        if self.output_stream and self.output_stream.active:
+            self.output_stream.stop()
+        self.output_stream = None
+        self.input_stream = None
+        if settings.audio_output_device >= 0:
+            self.output_stream = sounddevice.OutputStream(
+                samplerate=self.sample_rate,
+                channels=self.channels,
+                blocksize=self.block_size,
+                callback=self._mixer_callback,
+                device=settings.audio_output_device,
+                dtype="float32",
+            )
+        if settings.audio_input_device >= 0:
+            self.input_stream = sounddevice.InputStream(
+                samplerate=RECORD_SAMPLE_RATE,
+                channels=1,
+                dtype="float32",
+                callback=self._record_callback,
+                device=settings.audio_input_device,
+            )
 
         self.settings = settings
-        self.stream.start()
+        if self.output_stream:
+            self.output_stream.start()
 
     def stop(self):
         for l in self._lanes:
             l.destroy()
-        if self.stream and self.stream.active:
-            self.stream.stop()
+        if self.output_stream and self.output_stream.active:
+            self.output_stream.stop()
 
     def close(self):
-        if self.stream:
-            self.stream.close()
+        if self.output_stream:
+            self.output_stream.close()
 
     def play(
         self, type: Literal["music", "sfx", "speach"], name: str, volume: float = 1.0
@@ -233,7 +237,7 @@ class Mixer:
     def start_recording(self) -> bool:
         if not self.input_stream:
             return False
-        
+
         if self.input_stream.active:
             return False
 
@@ -306,10 +310,11 @@ class Mixer:
                 vol = self.settings.audio_music_output_level
             elif l.type == "speach":
                 vol = self.settings.audio_speach_output_level
-            data, done = l.play(frames, vol)
-            mixed += data[:, : self.channels]
-            if not done:
-                next_lanes.append(l)
+            if vol > 0:
+                data, done = l.play(frames, vol)
+                mixed += data[:, : self.channels]
+                if not done:
+                    next_lanes.append(l)
         self._lanes = next_lanes
 
         outdata[:] = np.clip(mixed, -1.0, 1.0)
