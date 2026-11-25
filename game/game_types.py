@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
-from typing import Optional
+from typing import Callable, List, Optional
 
 from pydantic import BaseModel, Field
 
@@ -90,3 +90,20 @@ class SpeakerTone(BaseModel):
         default=-1,
         description="Stylistic Affect & Expression (0.0 = Sweet -> 1.0 = Sexy)",
     )
+
+
+class Progress:
+    def __init__(self, callback : Callable[[str], None]) -> None:
+        self.chain : List[str] = []
+        self.func = callback
+
+    def post(self, msg: str):
+        full = ':'.join(self.chain) + " > " + msg
+        self.func(full)
+
+    def push(self, sub: str):
+        self.chain.append(sub)
+
+    def pop(self):
+        if len(self.chain) > 0:
+            self.chain = self.chain[:-1]
