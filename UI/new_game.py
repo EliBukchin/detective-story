@@ -12,9 +12,19 @@ from UI.dialogs import GenerateDialog
 from game.game import Game, SavedGame
 
 import os
+import re
 
 from game.level import ScenarioModel
 
+def to_snake_case(text: str) -> str:
+    # Insert underscore between lowercase/digit and uppercase letters
+    text = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", text)
+    # Handle acronym boundaries (e.g., "HTTPRequest" -> "HTTP_Request")
+    text = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", text)
+    # Replace non-alphanumeric characters (spaces, hyphens, etc.) with underscores
+    text = re.sub(r"[^a-zA-Z0-9]+", "_", text)
+    # Strip leading/trailing underscores and convert to lowercase
+    return text.strip("_").lower()
 
 class NewGame(Screen[Game]):
     CSS = """
@@ -118,10 +128,13 @@ class NewGame(Screen[Game]):
                 return
             self.dismiss(game)
         elif level_id == "generate":
-
-            def on_generated(scenario: ScenarioModel | None):
-                #TODO: save the scenario and generate level_id
-                pass
+            def on_generated(scenario: ScenarioModel | None):                
+                if scenario:
+                    level_id = to_snake_case(scenario.general.title)
+                    with open(f'data/levels/{level_id}.json','w') as f:
+                        f.write(scenario.model_dump_json())
+                    self.all_levels[level_id] = scenario.general.title
+                    self.refresh(layout=True)
 
             self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
                 GenerateDialog(), callback=on_generated

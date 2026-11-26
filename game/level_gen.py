@@ -2,15 +2,17 @@ import functools
 from typing import (
     Awaitable,
     Callable,
+    Concatenate,
     Dict,
     Optional,
     List,
+    ParamSpec,
     Set,
     Tuple,
     Type,
     TypeVar,
 )
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator
 from itertools import groupby
 import ollama
 import json
@@ -259,32 +261,75 @@ class TimedEvents(BaseModel):
     )
 
 
-def async_retry(attempts: int, exceptions: Tuple[Type[Exception], ...] = (Exception,) ) -> Callable[[Callable[[int], Awaitable[bool]]], Callable[[], Awaitable[bool]]]:
-    def decorator(func: Callable[[int],Awaitable[bool]]) -> Callable[[],Awaitable[bool]]:
+P = ParamSpec("P")
+S = TypeVar("S")
+
+
+def async_retry_bool(
+    attempts: int,
+    name: str,
+    progress: Progress,
+    exceptions: Tuple[Type[Exception], ...] = (Exception,),
+) -> Callable[[Callable[Concatenate[P], Awaitable[bool]]], Callable[Concatenate[P], Awaitable[bool]]]:
+    def decorator(
+        func: Callable[Concatenate[P], Awaitable[bool]],
+    ) -> Callable[Concatenate[P], Awaitable[bool]]:
         @functools.wraps(func)
-        async def wrapper() -> bool:
-            for i in range(1,attempts+1):
-                result = await func(i)
+        async def wrapper(*args: P.args, **kwargs: P.kwargs) -> bool:
+            for i in range(1, attempts + 1):
+                progress.push(f"{name}[{i}]")
+                result = await func(*args, **kwargs)
                 if result:
-                    return True                
+                    progress.pop()
+                    return True
+                progress.pop()
             return False
+
         return wrapper
+
+    return decorator
+
+
+def async_retry(
+    attempts: int, name: str, exceptions: Tuple[Type[Exception], ...] = (Exception,)
+) -> Callable[
+    [Callable[Concatenate[Progress, P], Awaitable[Optional[S]]]],
+    Callable[Concatenate[Progress, P], Awaitable[Optional[S]]],
+]:
+    def decorator(
+        func: Callable[Concatenate[Progress, P], Awaitable[Optional[S]]],
+    ) -> Callable[Concatenate[Progress, P], Awaitable[Optional[S]]]:
+        @functools.wraps(func)
+        async def wrapper(
+            progress: Progress, *args: P.args, **kwargs: P.kwargs
+        ) -> Optional[S]:
+            for i in range(1, attempts + 1):
+                progress.push(f"{name}[{i}]")
+                result = await func(progress, *args, **kwargs)
+                progress.pop()
+                if result is not None:
+                    return result
+            return None
+
+        return wrapper
+
     return decorator
 
 
 T = TypeVar("T", bound=BaseModel)
+
 
 async def _generate(
     model: str,
     messages: List[Dict[str, str]],
     response_schema: Type[T],
     progress: Progress,
-    retries: int = 10,
-) -> T:
-    for attempt in range(retries):
-        progress.push(f"[{attempt+1}]")
+    max_attempts: int = 10,
+) -> Optional[T]:
+    for attempt in range(1, max_attempts + 1):
+        progress.push(f"[{attempt}]")
         try:
-            progress.post(" ###")
+            progress.post(">>>")
             res = await ollama.AsyncClient().chat(  # pyright: ignore[reportUnknownMemberType]
                 model=model,
                 messages=messages,
@@ -295,26 +340,25 @@ async def _generate(
 
             input_tokens = res.get("prompt_eval_count")
             output_tokens = res.get("eval_count")
-            progress.post(f"{input_tokens} -> {output_tokens}")
+            progress.post(f"{input_tokens}/{output_tokens}")
             progress.pop()
             # TODO: maybe add context and move some validatin there
             return response_schema.model_validate_json(res["message"]["content"])
+        except ValidationError as ve:
+            progress.post(f"ERROR:{ve.title}, #validation errors: {ve.error_count()}")
         except Exception as e:
             progress.post(f" - {e}")  # TODO: extract the message
-            progress.pop()
-            if attempt == retries - 1:
-                raise RuntimeError(
-                    f"Failed schema generation after {retries} attempts: {e}"
-                )
-    raise RuntimeError(f"Failed schema generation after {retries} attempts")
+    progress.post(f"Failed after {max_attempts} attempts")
+    progress.pop()
+    return None
 
 
+@async_retry(3, "Narrative")
 async def generate_narative(
+    progress: Progress,
     setting: str,
     model: str,
-    progress: Progress,
-) -> Narrative:
-    progress.push("Narrative")
+) -> Optional[Narrative]:
     system_prompt = """You are an expert detective mystery author and master puzzle architect.
 Your mission is to construct a sophisticated, multi-layered mystery blueprint with a rich ensemble of characters
 strictly factual lore about the setting, and a fair-play puzzle structure to be solved by the player.
@@ -371,16 +415,15 @@ plus one forensic or medical professional consulted by the player.
         Narrative,
         progress,
     )
-    progress.pop()
     return result
 
 
+@async_retry(10, "Characters")
 async def generate_full_characters(
+    progress: Progress,
     narrative: Narrative,
     model: str,
-    progress: Progress,
-    max_tries: int = 10,
-) -> AllCharacters:
+) -> Optional[AllCharacters]:
     system_prompt = """You are an elite character designer and psychological profiler for detective fiction.
 Your goal is to create a deeply realized, multi-dimensional ensemble where every character feels authentic, flawed, and distinctive.
 The characters must feel native to the setting described in the blueprint.
@@ -393,6 +436,8 @@ Key Guidelines:
 - Inner Voice: Should be in first person (for suspects/victims).
 - Label: Very short, identifying the main OBJECTIVE distinguishing factor of the character known to the investigator (no subjective or emotional description), max 5 words (e.g., 'Mother of Rick', 'Pathologist on case', 'Local bartender').
 - 360-Degree Relationships: Characters should have explicit relationship attitudes and known facts toward other characters.
+
+Implement all characters! keep dict keys snale case!
 """
 
     user_prompt = f"""Based on this narrative:
@@ -409,49 +454,50 @@ These are the victims:
 Generate a complete profile for EVERY defined character (excluding victims).
 """
 
-    tries = 1
-    while tries <= max_tries:
-        progress.push(f"Characters[{tries}]")
-        try:
-            result = await _generate(
-                model,
-                [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-                AllCharacters,
-                progress,
-            )
+    result = await _generate(
+        model,
+        [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        AllCharacters,
+        progress,
+    )
 
-            to_delete: List[str] = []
-            for ch in result.suspects:
-                if ch not in narrative.suspects:
-                    to_delete.append(ch)
-            for ch in to_delete:
-                del result.suspects[ch]
+    if result is None:
+        return None
 
-            to_delete: List[str] = []
-            for ch in result.officials:
-                if ch not in narrative.officials:
-                    to_delete.append(ch)
-            for ch in to_delete:
-                del result.officials[ch]
+    to_delete: List[str] = []
+    for ch in result.suspects:
+        if ch not in narrative.suspects:
+            to_delete.append(ch)    
+    for ch in to_delete:
+        del result.suspects[ch]
 
-            progress.pop()
-            return result
-        except:
-            pass
-        progress.pop()
-        tries += 1
-    raise ValueError(f"Failed to create character backgrounds after {max_tries} tries")
+    if len(result.suspects.keys()) != len(narrative.suspects.keys()):
+        progress.post("Missing all suspects")
+        return None
+
+    to_delete: List[str] = []
+    for ch in result.officials:
+        if ch not in narrative.officials:
+            to_delete.append(ch)
+    for ch in to_delete:
+        del result.officials[ch]
+    if len(result.officials.keys()) != len(narrative.officials.keys()):
+            progress.post("Missing all officials")
+            return None
+
+    return result
 
 
+@async_retry(3, "Tone")
 async def generate_character_voice(
+    progress: Progress,
     character: SuspectModel | OfficialModel,
     model: str,
-    progress: Progress,
 ) -> bool:
-    progress.push(f"{character.name}'s voice")
+    progress.push(character.name)
     system_prompt = """You are an elite character designer.
 Your goal is to characterize a voice for a given character.
 Key Guidelines:
@@ -478,7 +524,7 @@ characterize a voice tone using these parameters
 - Stylistic Affect & Expression (0.0 = Sweet -> 1.0 = Sexy)
 """
 
-    character.voice_tone = await _generate(
+    tone = await _generate(
         model,
         [
             {"role": "system", "content": system_prompt},
@@ -488,22 +534,25 @@ characterize a voice tone using these parameters
         progress,
     )
     progress.pop()
+    if tone is None:
+        return False
+    character.voice_tone = tone
     return True
 
 
+@async_retry(10, "World Timeline")
 async def generate_timeline_up_to_investigation_start(
+    progress: Progress,
     narrative: Narrative,
     characters: AllCharacters,
     model: str,
-    progress: Progress,
-    max_tries: int = 10,
-) -> Timeline:
+) -> Optional[Timeline]:
     system_prompt = f"""You are a timeline designer for detective fiction.
 Your goal is to create a general timeline of interactions and events involving given characters.
 The events must feel native and follow the narrative of the events including character motives and inner thoughts.
 
 CRITICAL TIME BOUNDARY:
-- All events MUST occur strictly BEFORE the investigation start time: {narrative.general.investigation_start_time}
+- All events MUST occur strictly BEFORE : {narrative.general.investigation_start_time}
 - Events MUST be chronologically sound.
 - Include Characters arrival at the location.
 - Account for plausible travel times if characters change locations.
@@ -524,50 +573,45 @@ Generate A timeline involving these characters leading up to the investigation s
 The timeline should have important character interactions and key events, where several characters had interaction.
 Personal and unrelated events will be filled up in the next phases of the story generation
 """
-    tries = 1
-    while tries <= max_tries:
-        progress.push(f"World timeline [{tries}]")
-        result = await _generate(
-            model,
-            [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-            Timeline,
-            progress,
+    result = await _generate(
+        model,
+        [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        Timeline,
+        progress,
+    )
+
+    if result is None:
+        return None
+
+    result.events_timeline = sorted(
+        result.events_timeline,
+        key=lambda x: datetime.datetime.strptime(x.time, "%Y-%m-%d %H:%M"),
+    )
+
+    bad_events = [
+        e
+        for e in result.events_timeline
+        if datetime.datetime.strptime(e.time, "%Y-%m-%d %H:%M")
+        > datetime.datetime.strptime(
+            narrative.general.investigation_start_time, "%Y-%m-%d %H:%M"
         )
+    ]
+    if len(bad_events) > 0:
+        progress.post("Causality error")
+        result = None
 
-        result.events_timeline = sorted(
-            result.events_timeline,
-            key=lambda x: datetime.datetime.strptime(x.time, "%Y-%m-%d %H:%M"),
-        )
-
-        valid = (
-            len(
-                [
-                    e
-                    for e in result.events_timeline
-                    if datetime.datetime.strptime(e.time, "%Y-%m-%d %H:%M")
-                    > datetime.datetime.strptime(
-                        narrative.general.investigation_start_time, "%Y-%m-%d %H:%M"
-                    )
-                ]
-            )
-            == 0
-        )
-        progress.pop()
-        if valid:
-            return result
-        tries += 1
-    raise ValueError(f"Failed to create a timeline {max_tries} tries")
+    return result
 
 
+@async_retry(3, "Aggregate Items")
 async def aggrgate_items(
+    progress: Progress,
     items: Dict[str, ItemModel],
     model: str,
-    progress: Progress,
-) -> Dict[str, ItemModel]:
-    progress.push("Aggrgating items")
+) -> Optional[Dict[str, ItemModel]]:
     system_prompt = """You are an item aggrgator.
 You are given a list of items found at a crime scene (in a detective game).
 Some of those items are duplicates under different keys or with slightly different name or fields.
@@ -578,6 +622,19 @@ You task is to aggrgate those discriptions and names to create a consistent non 
         items: Dict[str, ItemModel] = Field(
             description="Dictionary mapping item's snake_case keys to their complete, detailed descriptions"
         )
+
+        @field_validator("items")
+        @classmethod
+        def validate_item_dictionary_keys(
+            cls, v: dict[str, ItemModel]
+        ) -> dict[str, ItemModel]:
+            for key in v.keys():
+                if not validate_key(key):
+                    raise ValueError(
+                        f"Dictionary key '{key}' is not in valid snake_case. "
+                        f"Keys must be lowercase alphanumeric with underscores."
+                    )
+            return v
 
     user_prompt = (
         f"The items: \n{dict([(i,items[i].model_dump_json(indent=4)) for i in items])}"
@@ -591,17 +648,19 @@ You task is to aggrgate those discriptions and names to create a consistent non 
         AggregatedItems,
         progress,
     )
-    progress.pop()
+    if result is None:
+        return None
     return result.items
 
 
+@async_retry(2, "Aggrgate Events")
 async def aggrgate_events(
+    progress: Progress,
     events: List[TimelineEntry],
     model: str,
-    progress: Progress,
-) -> TimelineEntry:
+) -> Optional[TimelineEntry]:
 
-    progress.push(f"Aggrgating events at {events[0].time}")
+    progress.push(events[0].time)
     system_prompt = """You are an event time aggrgator.
 You are given duplicate event entries and you need to generate an aggrgated version of these events.
 Use strict date format: All dates and timestamps must strictly adhere to 'YYYY-MM-DD HH:MM' format
@@ -623,62 +682,56 @@ Use strict date format: All dates and timestamps must strictly adhere to 'YYYY-M
     return result
 
 
+@async_retry(10, "Finalize scenario")
 async def generate_complete_characters_and_items(
+    progress: Progress,
     narrative: Narrative,
     all_characters: AllCharacters,
     timeline: Timeline,
     model: str,
-    progress: Progress,
-    max_retries: int = 10,
-) -> Tuple[Dict[str, CharacterModel], Dict[str, ItemModel], bool]:
+) -> Optional[Tuple[Dict[str, CharacterModel], Dict[str, ItemModel]]]:
 
     victims: Set[str] = set(narrative.victims.keys())
+    characters: Dict[str, CharacterModel] = {}
+    items: Dict[str, ItemModel] = {}
 
-    async def do_work(
-        attempt: int,
-    ) -> Tuple[Dict[str, CharacterModel], Dict[str, ItemModel], bool]:
-        progress.post(f"Finilizing scenario [{attempt}]")
-        characters: Dict[str, CharacterModel] = {}
-        items: Dict[str, ItemModel] = {}
+    @async_retry_bool(10, "Timelines and Items", progress)
+    async def do_timelines_and_items() -> bool:
+        for k in all_characters.suspects:
+            suspect = all_characters.suspects[k]
 
-        @async_retry(10)
-        async def do_timelines_and_items(attempt: int) -> bool:
-            progress.push(f"Timelines and Items [{attempt}]")
-            for k in all_characters.suspects:                
-                suspect = all_characters.suspects[k]
-
-                victim_relationship: Optional[Dict[str, RelationshipModel]] = None
-                suspect_relationships: Optional[Dict[str, RelationshipModel]] = None
-                if suspect.relationships:
-                    victim_relationship = dict(
-                        filter(lambda x: x[0] in victims, suspect.relationships.items())
-                    )
-                    suspect_relationships = dict(
-                        filter(
-                            lambda x: x[0] not in victims, suspect.relationships.items()
-                        )
-                    )
-
-                characters[k] = CharacterModel(
-                    name=suspect.name,
-                    character_type="suspect",
-                    label=suspect.label,
-                    relation_towards_victims=victim_relationship,
-                    relation_towards_suspects=suspect_relationships,
-                    inner_voice=suspect.inner_voice,
-                    timeline=[],
-                    knowledge=suspect.investigative_leads,
-                    events=[],
-                    voice_tone=suspect.voice_tone,
-                    gender=suspect.gender,
+            victim_relationship: Optional[Dict[str, RelationshipModel]] = None
+            suspect_relationships: Optional[Dict[str, RelationshipModel]] = None
+            if suspect.relationships:
+                victim_relationship = dict(
+                    filter(lambda x: x[0] in victims, suspect.relationships.items())
+                )
+                suspect_relationships = dict(
+                    filter(lambda x: x[0] not in victims, suspect.relationships.items())
                 )
 
-            times = [e.time for e in timeline.events_timeline]
-            times.append(narrative.general.investigation_start_time)
+            characters[k] = CharacterModel(
+                name=suspect.name,
+                character_type="suspect",
+                label=suspect.label,
+                relation_towards_victims=victim_relationship,
+                relation_towards_suspects=suspect_relationships,
+                inner_voice=suspect.inner_voice,
+                timeline=[],
+                knowledge=suspect.investigative_leads,
+                events=[],
+                voice_tone=suspect.voice_tone,
+                gender=suspect.gender,
+            )
 
-            for idx, time in enumerate(times, 1):
-                progress.push(time)
-                system_prompt = """You are a master mystery worldbuilder, timeline coordinator, and physical evidence designer.
+        times = [e.time for e in timeline.events_timeline]
+        times.append(narrative.general.investigation_start_time)
+
+
+        @async_retry_bool(5,"Span",progress)
+        async def do_time(from_time: str, to_time: str) -> bool:
+            progress.push(f"{from_time} -> {to_time}")
+            system_prompt = """You are a master mystery worldbuilder, timeline coordinator, and physical evidence designer.
 Your task is to synthesize synchronized, timestamped character movements and a rich network of tangible physical clues that are appropriate to the specific setting and crime described by the narrative for the provided general timeline.
 - suspect_activity: a Dictionary mapping suspects' snake_case keys to a list of events associated with them.
 - items: a Dictionary mapping item snake_case keys to their complete, detailed descriptions.
@@ -700,23 +753,23 @@ MANDATORY REQUIREMENT FOR ITEMS
 - If an item should have relevant information inside ( for example : a book, a diary etc.) you may add that information in the description
 """
 
-                last_timeline = ""
-                last_events = dict(
-                    [
-                        (
-                            ch,
-                            characters[ch]
-                            .timeline[-1]
-                            .model_dump_json(indent=2, by_alias=True),
-                        )
-                        for ch in characters
-                        if len(characters[ch].timeline) > 0
-                    ]
-                )
-                if len(last_events) > 0:
-                    last_timeline = f"\nThe latest known timeline event for each character is:\n{last_events}\n"
+            last_timeline = ""
+            last_events = dict(
+                [
+                    (
+                        ch,
+                        characters[ch]
+                        .timeline[-1]
+                        .model_dump_json(indent=2, by_alias=True),
+                    )
+                    for ch in characters
+                    if len(characters[ch].timeline) > 0
+                ]
+            )
+            if len(last_events) > 0:
+                last_timeline = f"\nThe latest known timeline event for each character is:\n{last_events}\n"
 
-                user_prompt = f"""Based on this narrative:
+            user_prompt = f"""Based on this narrative:
 {narrative.general.model_dump_json(indent=2, by_alias=True)}
 
 For these suspects:
@@ -728,92 +781,98 @@ With this general timeline:
 Having already established the existance of these items:
 {dict([(item,items[item].model_dump_json(indent=2, by_alias=True)) for item in items])}
 
-Create a timeline from {times[idx-1]} and up until (not including) {time}.
+Create a timeline from {from_time} and up until (not including) {to_time}.
 {last_timeline}
 The timeline should have important character interactions and key events, where several characters had interaction.
 Personal and unrelated events will be filled up in the next phases of the story generation.
 Pay attention to character keys being snake case: 'first_last'.
 """
-                activity_and_items = await _generate(
-                    model,
-                    [
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": user_prompt},
-                    ],
-                    SuspectActivityAndSceneItems,
-                    progress,
+            activity_and_items = await _generate(
+                model,
+                [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                SuspectActivityAndSceneItems,
+                progress,
+            )
+            if activity_and_items is None:
+                return False
+            items.update(activity_and_items.items)
+            for ch in activity_and_items.suspect_activity:
+                if ch not in narrative.suspects:
+                    progress.pop()
+                    return False
+            for ch in activity_and_items.suspect_activity:
+                if ch not in characters:
+                    continue
+                characters[ch].timeline.extend(activity_and_items.suspect_activity[ch])
+                characters[ch].timeline = list(
+                    sorted(
+                        characters[ch].timeline,
+                        key=lambda x: datetime.datetime.strptime(
+                            x.time, "%Y-%m-%d %H:%M"
+                        ),
+                    )
                 )
-                items.update(activity_and_items.items)
-                for ch in activity_and_items.suspect_activity:
-                    if ch not in narrative.suspects:
-                        progress.pop()
-                        progress.pop()
-                        return False
-                for ch in activity_and_items.suspect_activity:
-                    if ch not in characters:
-                        continue
-                    characters[ch].timeline.extend(
-                        activity_and_items.suspect_activity[ch]
-                    )
-                    characters[ch].timeline = list(
-                        sorted(
-                            characters[ch].timeline,
-                            key=lambda x: datetime.datetime.strptime(
-                                x.time, "%Y-%m-%d %H:%M"
-                            ),
-                        )
-                    )
-                    if datetime.datetime.strptime(
-                        characters[ch].timeline[-1].time, "%Y-%m-%d %H:%M"
-                    ) >= datetime.datetime.strptime(
-                        narrative.general.investigation_start_time, "%Y-%m-%d %H:%M"
-                    ):
-                        progress.pop()
-                        progress.pop()
-                        return False
-                progress.pop()
-            progress.pop()
-
-            progress.push("Cleaning timelines")
-            for ch in characters:
-                new_timeline: List[TimelineEntry] = []
-                for _, timeline_events in groupby(
-                    characters[ch].timeline, key=lambda x: x.time
+                if datetime.datetime.strptime(
+                    characters[ch].timeline[-1].time, "%Y-%m-%d %H:%M"
+                ) >= datetime.datetime.strptime(
+                    narrative.general.investigation_start_time, "%Y-%m-%d %H:%M"
                 ):
-                    event_list = list(timeline_events)
-                    if len(event_list) > 1:
-                        new_timeline.append(
-                            await aggrgate_events(event_list, model, progress)
-                        )
-                    elif len(event_list) == 1:
-                        new_timeline.append(event_list[0])
-    
-                characters[ch].timeline = new_timeline
-
+                    progress.post("Causality error")
+                    progress.pop()
+                    return False
             progress.pop()
             return True
 
+        for idx, time in enumerate(times, 1):            
+            if not await do_time(times[idx-1], time):
+                return False
+           
 
-        @async_retry(10)
-        async def do_officials(attempt: int) -> bool:
-            progress.push("Officials")
-            for k in all_characters.officials:
-                official = all_characters.officials[k]
-                progress.push(official.name)
+        for ch in characters:
+            progress.push(f"Cleaning timeline: {characters[ch].name}")
+            new_timeline: List[TimelineEntry] = []
+            for _, timeline_events in groupby(
+                characters[ch].timeline, key=lambda x: x.time
+            ):
+                event_list = list(timeline_events)
+                if len(event_list) > 1:
+                    aggregated = await aggrgate_events(progress, event_list, model)
 
-                victim_relationship: Optional[Dict[str, RelationshipModel]] = None
-                suspect_relationships: Optional[Dict[str, RelationshipModel]] = None
-                if official.relationships:
-                    victim_relationship = dict(
-                        filter(lambda x: x[0] in victims, official.relationships.items())
+                    if aggregated is None:
+                        progress.pop()
+                        return False
+                    new_timeline.append(aggregated)
+                elif len(event_list) == 1:
+                    new_timeline.append(event_list[0])
+            progress.pop()
+                
+
+            characters[ch].timeline = new_timeline
+        return True
+
+    @async_retry_bool(10, "Officials", progress)
+    async def do_officials() -> bool:
+        for k in all_characters.officials:
+            official = all_characters.officials[k]
+            progress.push(official.name)
+
+            victim_relationship: Optional[Dict[str, RelationshipModel]] = None
+            suspect_relationships: Optional[Dict[str, RelationshipModel]] = None
+            if official.relationships:
+                victim_relationship = dict(
+                    filter(lambda x: x[0] in victims, official.relationships.items())
+                )
+                suspect_relationships = dict(
+                    filter(
+                        lambda x: x[0] not in victims,
+                        official.relationships.items(),
                     )
-                    suspect_relationships = dict(
-                        filter(
-                            lambda x: x[0] not in victims, official.relationships.items()
-                        )
-                    )
+                )
 
-                system_prompt = """You are a master mystery worldbuilder, and physical evidence designer.
+            system_prompt = """You are a master mystery worldbuilder, and physical evidence designer.
 Your task is to synthesize synchronized, timestamped discoveries that will be made by officials investigating a murder case.
 These discoveries will be in the form of timed events, signaling progress in investigative forensic processes such as substance ananysis, pathology report etc...
 
@@ -822,7 +881,7 @@ Event 'chat_entry' must be short, up to 6 wordsm to hint towards the event.
 Event 'content' must be in first person as internal monologue.
 Events MUST be set for a reasonable time 1-5 hours after investigation start.
 Events can contain a reference to an item. doing so, the content of an event will be appended to the description of the item."""
-                user_prompt = f"""Based on this narrative:
+            user_prompt = f"""Based on this narrative:
 {narrative.general.model_dump_json(indent=2, by_alias=True)}
 
 For these suspects:
@@ -837,71 +896,84 @@ Having established the existance of these items:
 Create findings for these officials:
 {dict([ (k,all_characters.officials[k].model_dump_json(indent=4, by_alias=True, exclude={"suspects": {"voice_tone"}, "officials": {"voice_tone"}})) for k in all_characters.officials])}
 """
-                timed_events = await _generate(
-                    model,
-                    [
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": user_prompt},
-                    ],
-                    TimedEvents,
-                    progress,
-                )
+            timed_events = await _generate(
+                model,
+                [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                TimedEvents,
+                progress,
+            )
 
-                characters[k] = CharacterModel(
-                    name=official.name,
-                    character_type="official",
-                    label=official.label,
-                    relation_towards_victims=victim_relationship,
-                    relation_towards_suspects=suspect_relationships,
-                    inner_voice="I am a professional and performing my duty in this investigation",
-                    timeline=[],
-                    knowledge=official.forensic_evidence_findings,
-                    events=timed_events.events,
-                    voice_tone=official.voice_tone,
-                    gender=official.gender,
-                )
-            return True
+            if timed_events is None:
+                return False
 
-        if not await do_timelines_and_items():
-            return {},{}, False
-        
-        items = await aggrgate_items(items, model, progress)
+            characters[k] = CharacterModel(
+                name=official.name,
+                character_type="official",
+                label=official.label,
+                relation_towards_victims=victim_relationship,
+                relation_towards_suspects=suspect_relationships,
+                inner_voice="I am a professional and performing my duty in this investigation",
+                timeline=[],
+                knowledge=official.forensic_evidence_findings,
+                events=timed_events.events,
+                voice_tone=official.voice_tone,
+                gender=official.gender,
+            )
+            progress.pop()
+        return True
 
-        if not await do_officials():
-            return {},{}, False        
+    if not await do_timelines_and_items():
+        return None
 
-        progress.pop()
-        return characters, items, True
+    new_items = await aggrgate_items(progress, items, model)
+    if new_items is None:
+        return None
+    items = new_items
 
-    attempt = 1
-    while attempt <= max_retries:
-        a, b, success = await do_work(attempt)
-        if success:
-            return a, b, True
-        attempt += 1
-    progress.post(f"Failed to detailed scenario {max_retries} tries")
-    return {},{}, False
-    
+    if not await do_officials():
+        return None
+
+    progress.pop()
+    return characters, items
 
 
 async def generate_scenario(
+    progress: Progress,
     setting: str,
     model: str,
-    progress: Progress,
 ) -> Optional[ScenarioModel]:
-    narrative = await generate_narative(setting, model, progress)
-    all_characters = await generate_full_characters(narrative, model, progress)
+    narrative = await generate_narative(progress, setting, model)
+    if narrative is None:
+        return None
+    all_characters = await generate_full_characters(progress, narrative, model)
+    if all_characters is None:
+        return None
     for ch in all_characters.suspects:
-        await generate_character_voice(all_characters.suspects[ch], model, progress)
+        if not await generate_character_voice(
+            progress, all_characters.suspects[ch], model
+        ):
+            return None
     for ch in all_characters.officials:
-        await generate_character_voice(all_characters.officials[ch], model, progress)
+        if not await generate_character_voice(
+            progress, all_characters.officials[ch], model
+        ):
+            return None
 
     timeline = await generate_timeline_up_to_investigation_start(
-        narrative, all_characters, model, progress
+        progress, narrative, all_characters, model
     )
+    if timeline is None:
+        return None
 
-    characters, items, _ = await generate_complete_characters_and_items(
-        narrative, all_characters, timeline, model, progress
+    result = await generate_complete_characters_and_items(
+        progress, narrative, all_characters, timeline, model
     )
+    if result is None:
+        return None
 
-    return ScenarioModel(general=narrative.general, characters=characters, items=items)
+    return ScenarioModel(
+        general=narrative.general, characters=result[0], items=result[1]
+    )

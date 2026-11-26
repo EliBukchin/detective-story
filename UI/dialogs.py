@@ -1,6 +1,6 @@
 from typing import List, Optional, Tuple
 
-from textual import events, on
+from textual import events, on, work
 from textual.screen import ModalScreen
 from textual.app import ComposeResult
 from textual.containers import Container, Horizontal, Vertical, Grid, VerticalScroll
@@ -10,8 +10,9 @@ from textual.widgets import Button, Label, Select, Static, TextArea
 from UI.widgets import Slider
 from game.game import Settings
 from UI.base import AppBase
-from game.game_types import SpeakerTone
+from game.game_types import Progress, SpeakerTone
 from game.level import ScenarioModel
+from game.level_gen import generate_scenario
 from game.mixer import AudioLane, Mixer
 
 
@@ -594,7 +595,7 @@ class GenerateDialog(ModalScreen[ScenarioModel]):
         with Vertical(id="dialog"):
             yield Label(f"Generate case", id="title")
             yield TextArea(placeholder="Describe tha case", id="theme")
-            yield Label(f"...", id="progress")
+            yield Label(f"...", id="progress", markup=False)
             with Horizontal(id="buttons"):
                 yield Button("Back", id="back")
                 yield Button("Generate", variant="error", id="generate")
@@ -602,11 +603,28 @@ class GenerateDialog(ModalScreen[ScenarioModel]):
     def on_mount(self):
         self.query_one("#theme").focus()
 
+    @work(exclusive=True)
+    async def generation_task(self, theme: str, model: str):
+        progress = self.query_one("#progress", Label)
+
+        def on_progress(message: str):
+            progress.update(message)
+
+        result = await generate_scenario(
+            Progress(lambda x: on_progress(x)),
+            theme,
+            model,
+        )
+        self.dismiss(result)
+
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "generate":
-            # TODO: generate
-            pass
-        self.dismiss(None)
+            theme = self.query_one("#theme", TextArea).text
+            if isinstance(
+                self.app, AppBase  # pyright: ignore[reportUnknownMemberType]
+            ):
+                self.generation_task(theme, self.app.settings.preffered_model)
+                event.button.disabled = True
 
     def action_back(self) -> None:
         self.dismiss(None)

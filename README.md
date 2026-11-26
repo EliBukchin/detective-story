@@ -19,7 +19,7 @@
  - [x] arrow focus
  - [x] redesign items, add evidence room
  - [x] multicolor chat
- - [ ] level genenerator, new game
+ - [x] level genenerator, new game
    - [x] level generator
      - [x] character check (chaeck that all keys are present)
      - [x] tts tone     
@@ -27,7 +27,7 @@
      - [ ] events that create evidence?
    - [x] multiple victims
    - [x] multiple murderers
-   - [ ] add level select on new game
+   - [x] add level select on new game
  - [x] add character description to room
  - [ ] add short item description at chat start
  - [x] output sanitation (snake_case -> name)

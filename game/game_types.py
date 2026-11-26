@@ -98,7 +98,7 @@ class Progress:
         self.func = callback
 
     def post(self, msg: str):
-        full = ':'.join(self.chain) + " > " + msg
+        full = ':'.join(self.chain) + ">" + msg
         self.func(full)
 
     def push(self, sub: str):
