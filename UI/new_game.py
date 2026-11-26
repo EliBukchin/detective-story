@@ -16,6 +16,7 @@ import re
 
 from game.level import ScenarioModel
 
+
 def to_snake_case(text: str) -> str:
     # Insert underscore between lowercase/digit and uppercase letters
     text = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", text)
@@ -25,6 +26,7 @@ def to_snake_case(text: str) -> str:
     text = re.sub(r"[^a-zA-Z0-9]+", "_", text)
     # Strip leading/trailing underscores and convert to lowercase
     return text.strip("_").lower()
+
 
 class NewGame(Screen[Game]):
     CSS = """
@@ -64,6 +66,10 @@ class NewGame(Screen[Game]):
         self.slot = slot
         self.settings = self.app.settings
         self.mixer = self.app.mixer
+        self.cur_focus: Tuple[int, int] = (0, 0)
+        self._refresh_levels()
+
+    def _refresh_levels(self):
         self.all_levels: Dict[str, str] = {}
         for level_fname in os.listdir("data/levels"):
             key = level_fname[:-5]
@@ -74,7 +80,6 @@ class NewGame(Screen[Game]):
                     self.all_levels[key] = level_data.general.title
                 except:
                     pass
-        self.cur_focus: Tuple[int, int] = (0, 0)
         self.max_y = math.floor((len(self.all_levels) + 1) / 4)
 
     def compose(self) -> ComposeResult:
@@ -128,13 +133,17 @@ class NewGame(Screen[Game]):
                 return
             self.dismiss(game)
         elif level_id == "generate":
-            def on_generated(scenario: ScenarioModel | None):                
+
+            def on_generated(scenario: ScenarioModel | None):
                 if scenario:
                     level_id = to_snake_case(scenario.general.title)
-                    with open(f'data/levels/{level_id}.json','w') as f:
+                    with open(
+                        f"data/levels/{level_id}.json", "w", encoding="utf-8"
+                    ) as f:
                         f.write(scenario.model_dump_json())
                     self.all_levels[level_id] = scenario.general.title
-                    self.refresh(layout=True)
+                    self._refresh_levels()
+                    self.refresh(recompose=True)
 
             self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
                 GenerateDialog(), callback=on_generated

@@ -29,9 +29,9 @@
    - [x] multiple murderers
    - [x] add level select on new game
  - [x] add character description to room
- - [ ] add short item description at chat start
+ - [x] add short item description at chat start
  - [x] output sanitation (snake_case -> name)
- - [ ] player progress info
+ - [x] player progress info
  - [x] settings
    - [x] microphone device
    - [x] playback device

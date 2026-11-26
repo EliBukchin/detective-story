@@ -40,6 +40,7 @@ class GameDataBlock(BaseModel):
     people: dict[str, CharacterDataBlock]
     items: dict[str, ItemDataBlock]
     game_time: str
+    name: str
     level: str
 
 
@@ -64,6 +65,7 @@ class Game:
         self.game_time = self.level_start_time
         self.event_subscribers: List[Callable[[GameEvent], None]] = []
         self.level_id = ""
+        self.name = ""
         self.slot = slot
         self.settings = settings
         self.sanitation_dict: Dict[str, str] = {}
@@ -156,6 +158,7 @@ class Game:
         self.talking_to = None
         self.introduction = level_data.general.introduction
         self.level_id = level_id
+        self.name = level_data.general.title
 
         return None
 
@@ -258,6 +261,7 @@ class Game:
             items=dict([(key, self.items[key].serialize()) for key in self.items]),
             game_time=self.game_time.strftime("%Y-%m-%d %H:%M:%S"),
             level=self.level_id,
+            name=self.name,
         )
         with open(self.slot.file_name, "w", encoding="utf-8") as f:
             f.write(data.model_dump_json())

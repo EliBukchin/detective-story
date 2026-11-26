@@ -9,7 +9,7 @@ from textual.widgets import Button
 from UI.dialogs import ErrorDialog
 from UI.new_game import NewGame
 from UI.station import StationScreen
-from game.game import Game, SavedGame, SavedGamesBlock
+from game.game import Game, GameDataBlock, SavedGame, SavedGamesBlock
 from UI.base import AppBase
 
 NUM_SLOTS = 4
@@ -56,6 +56,9 @@ class GamesScreen(Screen[int]):
         if not os.path.exists(self.save_slot_file):
             with open(self.save_slot_file, "w", encoding="utf-8") as f:
                 f.write(SavedGamesBlock(slots=[None] * NUM_SLOTS).model_dump_json())
+        self._refresh_games()
+
+    def _refresh_games(self):
         with open(self.save_slot_file, encoding="utf-8") as f:
             data = f.read()
             try:
@@ -70,6 +73,12 @@ class GamesScreen(Screen[int]):
                     name = "Empty"
                     if slot:
                         name = slot.name
+                        with open(slot.file_name, encoding="utf-8") as f:
+                            try:
+                                game = GameDataBlock.model_validate_json(f.read())
+                                name = game.name + "\n" + game.game_time
+                            except:
+                                name = "Corrupt!"
                     if slot_id < NUM_SLOTS:
                         with Vertical():
                             with Button(name, id=f"slot_{slot_id}", classes="slot"):
@@ -116,6 +125,11 @@ class GamesScreen(Screen[int]):
             slot_id = int(event.button.id.split("_")[-1])
             slot = self.games.slots[slot_id]
             game: Game | None = None
+
+            def on_post_game(val: int | None):
+                self._refresh_games()
+                self.refresh(recompose=True)
+
             if slot is None:
                 # new Game
                 slot = SavedGame(
@@ -128,7 +142,8 @@ class GamesScreen(Screen[int]):
                         self.games.slots[slot_id] = slot
                         with open(self.save_slot_file, "w", encoding="utf-8") as f:
                             f.write(self.games.model_dump_json())
-                        self.app.push_screen(StationScreen(new_game))  # type: ignore
+
+                        self.app.push_screen(StationScreen(new_game), callback=on_post_game)  # type: ignore
 
                 self.app.push_screen(  # pyright: ignore[reportUnknownMemberType]
                     NewGame(slot=slot), callback=on_new_game
@@ -148,6 +163,5 @@ class GamesScreen(Screen[int]):
                         self.app.push_screen(ErrorDialog("Failed to load savegame", err))  # type: ignore
                         return
 
-            self.refresh(recompose=True)
             if game:
-                self.app.push_screen(StationScreen(game))  # type: ignore
+                self.app.push_screen(StationScreen(game), callback=on_post_game)  # type: ignore
