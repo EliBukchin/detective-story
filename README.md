@@ -1,4 +1,17 @@
 # Detective story
+A detective game where LLMs come up with the story. Play as the characters and Judge your deduction!
+Have fun!
+
+Talk to the suspects, inspect the items and confer with the experts. Then, make your accusation!
+
+## AI Usage
+used Gemini AI as a search engine while writing the code, and to create the loading screen art.
+
+The game itself uses LLMs as an integral part of the experience.
+For level generation and for People/Item interactions.
+
+## Note
+This is a what if project, don't expect a polished round game. I think It is playable and sometimes fun, but the goal of this project is to get my hands dirty with working with LLM's as characters in a game.
 
 ## TODO
  - [x] Add typewriter effect
@@ -11,7 +24,7 @@
    - [x] save/load
    - [x] delete slot
    - [x] victory
-   - [x] lose condition
+   - [x] loss condition
    - [x] move mixer to app
      - [x] add music
    - [x] update on a separate thread
@@ -56,7 +69,7 @@
    - [x] on command
  - [x] chat summary
  - [x] speach to text
- - [ ] loading screen
+ - [x] loading screen
  - [ ] add setup
    - [ ] ollama
    - [ ] tts model
