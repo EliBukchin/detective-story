@@ -70,10 +70,10 @@ This is a what if project, don't expect a polished round game. I think It is pla
  - [x] chat summary
  - [x] speach to text
  - [x] loading screen
- - [ ] add setup
-   - [ ] ollama
-   - [ ] tts model
-   - [ ] pip dependencies
+ - [x] add setup
+   - [x] ollama
+   - [x] tts model
+   - [x] pip dependencies
 
 
 

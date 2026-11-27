@@ -6,5 +6,6 @@ __pycache__/
 *.sublime-workspace
 .DS_Store
 Thumbs.db
-data/tts
+en_US-libritts-high.onnx
+en_US-libritts-high.onnx.json
 _*
