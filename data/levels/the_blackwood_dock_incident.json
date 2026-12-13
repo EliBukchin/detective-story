@@ -1,0 +1,811 @@
+{
+    "general": {
+        "investigation_start_time": "2024-07-15 21:30",
+        "title": "The Blackwood Dock Incident",
+        "common_knowledge": "The setting is the Blackwood Lake Cabin Rental, a rustic, rented cabin situated on the northern shore of Blackwood Lake. The cabin is used annually by a specific group of friends from high school for a weekend reunion. The group gathered for the weekend to celebrate the completion of their final year of university and to reconnect.\n\nThe context of the day was the third evening of the reunion. The group had completed a dinner gathering and was transitioning from the main house toward the dock area for a bonfire and card games. The evening involved shared alcohol and casual socializing.\n\nThe victim is Ethan Miller, a class of 2023 graduate. Ethan was known for his sharp intellect and his tendency to keep potentially damaging information about his peers private, often using it as leverage. He was staying at the cabin with his friends.\n\nThe incident occurred when Ethan was found near the wooden dock structure at approximately 2024-07-15 21:30. He was found unresponsive and exhibiting signs of severe gastrointestinal distress. Initial reports stated he had simply fallen and suffered a possible blow to the head, leading to unconsciousness. Emergency Medical Services (EMS) arrived at 2024-07-15 21:45.",
+        "solution": "The perpetrator is Chloe Davies. Her motive was desperation; Ethan was threatening to reveal evidence of her financial misconduct and academic dishonesty from college, which would ruin her career prospects. She administered the substance to ensure he could not speak or resist. The crime was committed by mixing a highly concentrated, fast-acting emetic/laxative powder (sourced from a specific herb garden on the property, though not visible to the player) into his evening drink. This substance was designed to induce extreme gastrointestinal distress, which would mimic a sudden, severe physical collapse or poisoning that looked like an accident in the rustic setting. The evidence (a residue sample and a specialized packet of powder) was discarded in the bottom of the waste bin near the dock, but Chloe, knowing the local environment, managed to disguise the discarded packet by mixing it with normal refuse and burying it shallowly under the dock's lowest plank. \n\nChloe appears suspicious because she was arguing with Ethan earlier in the evening, establishing immediate tension. However, her physical presence near the dock is explained by her desire to get away from the escalating argument. Liam is suspicious because he had a motive (academic rivalry) and was seen near the victim, but he was merely retrieving a dropped item. Maya is suspicious due to her organizational role and access to all areas, but she was preoccupied with coordinating the group's movement. Owen is suspicious because he had liquid access (the cooler) and the opportunity, but he was genuinely concerned about Ethan's immediate welfare and was the first to call for help. Jessica is suspicious because she was the last person to see Ethan alive, but she was genuinely observing the argument and was physically separated from the moment the substance took effect. Ethan's time of death was approximately 2024-07-15 21:15.",
+        "introduction": "You are responding to a call at the Blackwood Lake Cabin Rental. The victim is Ethan Miller, a friend of the group. He was found unconscious on the wooden dock structure near the cabin at 21:30. His condition is critical, and he is being treated by paramedics. The scene is currently secured, and the local police have restricted access to the immediate dock area. The group of friends who were present are being detained for questioning. Forensics is pending analysis of the liquid residue found near the victim and a full toxicology screening. The individuals currently detained for questioning include Liam Carter, Chloe Davies, Maya Jennings, Owen Reed, Jessica Chen, and Noah Bell.\n\nThe following specialized personnel are assisting the investigation: Forensic Pathologist Dr. Anya Sharma, Toxicologist Dr. Ben Carter, and CSI Technician Marcus Jones."
+    },
+    "characters": {
+        "liam_carter": {
+            "name": "Liam Carter",
+            "label": "Academic rival with professional jealousy",
+            "character_type": "suspect",
+            "relation_towards_victims": {
+                "ethan_miller": {
+                    "attitude": "Intense professional rivalry. Liam views Ethan as a spoiled usurper who benefited from institutional favoritism. Ethan's knowledge is a direct threat to Liam's carefully constructed career path.",
+                    "known_facts": "Ethan is too smart, too lucky. He always managed to be the golden boy, and I always feel like I was just one step behind him. I hate that he holds all those cards."
+                }
+            },
+            "relation_towards_suspects": {
+                "chloe_davies": {
+                    "attitude": "Dismissive. Liam sees Chloe's emotional volatility as a weakness, but he respects her ability to keep secrets, even if she uses them poorly. He views her as a distraction.",
+                    "known_facts": "She’s dramatic, but she knows how to manipulate a situation. She’s emotional, but she's also smart enough to keep her mouth shut when it counts."
+                },
+                "maya_jennings": {
+                    "attitude": "Tense Indifference. Liam respects Maya's organizational skill but finds her attempts to 'fix' the group dynamic suffocating and patronizing.",
+                    "known_facts": "She acts like the group matriarch, always making sure everything runs smoothly. It's exhausting, but she's good at it. She keeps us all in line."
+                },
+                "owen_reed": {
+                    "attitude": "Uneasy Respect. Liam acknowledges Owen's athleticism and physical competence, but he views his casual, debt-fueled generosity as reckless and potentially compromising.",
+                    "known_facts": "He's strong, reliable, and always ready to jump into action. But he spends too much money, and I worry about him getting himself into trouble."
+                },
+                "jessica_chen": {
+                    "attitude": "Neutral Observer. Liam finds Jessica's quiet nature unnerving. He sees her as someone who watches everything but engages in nothing, which makes her unpredictably potent.",
+                    "known_facts": "She’s always watching. She never joins the drama, which is unusual. She just... observes. I wonder what she sees when she looks at us."
+                },
+                "noah_bell": {
+                    "attitude": "Pitying Tolerance. Liam views Noah as a lost cause—a fundamentally good person whose poor choices (drinking, relying on friends) are dragging him down. He keeps a slight distance.",
+                    "known_facts": "He's harmless when he’s sober, but tonight, he's just a mess. He gets too drunk and says things he should never say."
+                }
+            },
+            "inner_voice": "I just wish we could all be honest with each other. We pretend this weekend fixes everything, but it just reminds you how much of our lives are built on facades. I just wish Ethan would stop hoarding all the truth like it's currency.",
+            "timeline": [
+                {
+                    "time": "2024-07-15 18:00",
+                    "action": "Arrives with the group, maintaining a careful distance while observing the dynamics of the reunion with intellectual scrutiny.",
+                    "thoughts": "I just wish we could all be honest with each other. We pretend this weekend fixes everything, but it just reminds you how much of our lives are built on facades."
+                },
+                {
+                    "time": "2024-07-15 19:30",
+                    "action": "Engages in a subtle, intellectual debate with Ethan Miller, attempting to undermine Ethan's recent academic successes.",
+                    "thoughts": "Ethan is too smart, too lucky. He always managed to be the golden boy, and I always feel like I was just one step behind him. I hate that he holds all those cards."
+                },
+                {
+                    "time": "2024-07-15 19:45",
+                    "action": "Engages in a protracted debate with Ethan Miller about the ethical implications of institutional power, making sure his intellectual critique is heard by the group.",
+                    "thoughts": "I just wish Ethan would stop hoarding all the truth like it's currency."
+                },
+                {
+                    "time": "2024-07-15 20:30",
+                    "action": "Stands back, observing the escalating confrontation between Ethan and Chloe from a slight distance, making sure to appear intellectually detached from the drama.",
+                    "thoughts": "I just wish Ethan would stop hoarding all the truth like it's currency."
+                },
+                {
+                    "time": "2024-07-15 21:20",
+                    "action": "Moves toward the dock structure, feigning interest in the wooden planks, and begins examining minor pieces of debris, using the distraction to place himself near the scene of the collapse.",
+                    "thoughts": "I wonder if this debris holds any pattern. Maybe a stray object that reveals the true sequence of events, something that speaks to the physical reality, not just the panicked emotion."
+                },
+                {
+                    "time": "2024-07-15 21:25",
+                    "action": "Pretends to examine minor debris near the dock structure, meticulously kneeling down to inspect the ground, thereby drawing attention to the immediate area but focusing on the material world rather than the people.",
+                    "thoughts": "I just wish Ethan would stop hoarding all the truth like it's currency. The physical evidence is much more reliable than any of their forced confessions."
+                },
+                {
+                    "time": "2024-07-15 21:27",
+                    "action": "He continues examining the debris near the dock edge, focusing intently on the structural integrity of the dock planks and supports. He uses his notebook to sketch a nearby plank, deliberately feigning an interest in the architecture rather than the human element.",
+                    "thoughts": "The patterns of the environment are more reliable than the patterns of their lies. I need to document this structure before the clean-up crew arrives."
+                }
+            ],
+            "knowledge": null,
+            "events": [],
+            "gender": "Male",
+            "voice_tone": {
+                "pitch_weight": 0.3,
+                "texture": -1.0,
+                "legibility": -1.0,
+                "dynamics": -1.0,
+                "emotion": -1.0,
+                "demeanor": -1.0,
+                "cadance": -1.0,
+                "intellect": -1.0,
+                "tension": -1.0,
+                "age": 0.65,
+                "gender": 0.9,
+                "style": 0.25
+            }
+        },
+        "chloe_davies": {
+            "name": "Chloe Davies",
+            "label": "Secretive former romantic interest",
+            "character_type": "suspect",
+            "relation_towards_victims": {
+                "ethan_miller": {
+                    "attitude": "Desperate threat. Chloe feels used and exposed. Ethan’s possession of her professional misconduct details represents an existential threat to her carefully maintained life facade.",
+                    "known_facts": "He always had the upper hand. He used his intelligence like a weapon. He thinks he's untouchable, and that infuriates me. He needs to be silenced."
+                }
+            },
+            "relation_towards_suspects": {
+                "liam_carter": {
+                    "attitude": "Antagonistic. Chloe finds Liam's constant striving and overt academic competition tiresome. She sees him as another competitor for status, but one she can easily dismiss.",
+                    "known_facts": "He struts around like he deserves the Nobel Prize. He's too loud, and his attempts to seem intellectual are transparent."
+                },
+                "maya_jennings": {
+                    "attitude": "Guarded Alliance. Chloe appreciates Maya's efforts to maintain order, as it keeps the group from descending into chaos, which would draw unwanted attention to her secrets.",
+                    "known_facts": "She's the glue, I guess. She keeps us from tearing each other apart. I rely on her mediating things, even if I hate asking her for favors."
+                },
+                "owen_reed": {
+                    "attitude": "Aesthetic Detachment. Chloe views Owen as physically impressive but emotionally simple. She finds his attempts at grand gestures (like paying off debt) predictable.",
+                    "known_facts": "He's reliable in a crisis, I'll give him that. But he operates on instinct and brute force. He doesn't think things through."
+                },
+                "jessica_chen": {
+                    "attitude": "Intrigue/Suspicion. Chloe finds Jessica's quiet observation unsettling. She suspects Jessica knows more than she lets on, perhaps about the past she is trying to bury.",
+                    "known_facts": "She's the hardest to read. She just watches us, like we're specimens under glass. I don't know if she's judging us or just bored."
+                },
+                "noah_bell": {
+                    "attitude": "Dismissive Tolerance. Chloe finds Noah's drunken antics tiresome. She keeps him at arm's length, recognizing his unreliability but also understanding that he is unlikely to be a threat.",
+                    "known_facts": "He's just a liability. He needs to sober up and leave before he embarrasses us all. His drunken rambling is getting old."
+                }
+            },
+            "inner_voice": "I just needed him to forget. I needed the past to stay buried, locked up where only I had the key. The thought of my name, my failures, being broadcast across a university hall... it was suffocating. I just needed him to stop breathing, just for a little while.",
+            "timeline": [
+                {
+                    "time": "2024-07-15 18:00",
+                    "action": "Arrives visibly agitated, keeping her interactions minimal and highly guarded throughout the group gathering.",
+                    "thoughts": "I just needed him to forget. I needed the past to stay buried, locked up where only I had the key."
+                },
+                {
+                    "time": "2024-07-15 19:30",
+                    "action": "Manages to deflect the conversation whenever Ethan approaches, subtly changing the subject and physically positioning herself away from him.",
+                    "thoughts": "I just needed him to forget. I needed the past to stay buried, locked up where only I had the key."
+                },
+                {
+                    "time": "2024-07-15 20:30",
+                    "action": "The character is cornered by Ethan near the edge of the main house. They engage in a tense, whispered confrontation where Ethan aggressively presses her about her misconduct. The character becomes visibly agitated, attempting to physically distance herself while desperately trying to deflect the conversation.",
+                    "thoughts": "The character feels suffocated by the threat of their failures and name being broadcast. They are intensely aware that Ethan always has the upper hand, using his intelligence like a weapon, which fuels their deep frustration. The overriding internal motivation is the desperate need to silence him and prevent further exposure."
+                },
+                {
+                    "time": "2024-07-15 20:50",
+                    "action": "Feigning distress over the argument, she distances herself from Ethan and the group. She agrees with Owen's suggestion to move towards the dock, following Ethan's trajectory. This maintains a facade while keeping her focus on Ethan, giving her the opportunity to tamper with the drink.",
+                    "thoughts": "She needs him to forget and keep the past buried. She needs distance from him, ensuring he cannot know anything."
+                },
+                {
+                    "time": "2024-07-15 21:00",
+                    "action": "Utilizing the cover of the shifting crowd and the general noise, the character intercepts Ethan's drink near the communal cooler. Under the guise of concern, she quickly administers a highly concentrated powder into his glass, ensuring he drinks the entirety of the liquid while maintaining a look of concerned proximity. She positions herself slightly behind the main group to observe the effect.",
+                    "thoughts": "The threat is neutralized, at least temporarily. I just needed him to stop breathing... I just needed the past to stay buried."
+                },
+                {
+                    "time": "2024-07-15 21:15",
+                    "action": "Feigns shock and distress at Ethan's collapse. She immediately moves away from the immediate collapse site, maintaining a visible, controlled distance from the group's panic, and quickly disposes of the specialized powder packet by burying it under the lowest dock plank to obscure the evidence.",
+                    "thoughts": "The threat is neutralized. I just need the past to stay buried. No one can know what they found down there."
+                },
+                {
+                    "time": "2024-07-15 21:20",
+                    "action": "Under the cover of the group's rising panic and the movement of others, she kneels swiftly near the lowest plank of the dock structure and efficiently conceals the small, specialized packet of powder into the shallow dirt, mixing it with natural refuse.",
+                    "thoughts": "Good. It's done. No one will look here. Just natural runoff, just dirt."
+                },
+                {
+                    "time": "2024-07-15 21:28",
+                    "action": "Moves closer to the communal cooler area, speaking authoritatively to the arriving paramedics. She directs their attention to the general area of the cooler and the group's initial gathering point, subtly discouraging them from looking toward the low, secluded planks.",
+                    "thoughts": "They are trained to look for what is obvious. I need to guide their eyes away from the dirt, away from the planks, and back toward the surface."
+                },
+                {
+                    "time": "2024-07-15 21:29",
+                    "action": "The character intervenes directly and authoritatively in the conversation with the paramedics. They direct the paramedics' attention to the general spill area near the communal cooler and the group's initial gathering point, emphasizing the need for immediate toxicology screening of the punch residue. This action is designed to control the immediate focus of the investigation and ensure attention remains on the surface, away from the lower, more secluded parts of the dock.",
+                    "thoughts": "They are trained to look for what is obvious. I need to guide their eyes away from the dirt, away from the planks, and back toward the surface."
+                }
+            ],
+            "knowledge": null,
+            "events": [],
+            "gender": "Female",
+            "voice_tone": {
+                "pitch_weight": 0.4,
+                "texture": 0.1,
+                "legibility": 0.05,
+                "dynamics": 0.4,
+                "emotion": 0.1,
+                "demeanor": 0.1,
+                "cadance": 0.8,
+                "intellect": 0.9,
+                "tension": 0.9,
+                "age": 28.0,
+                "gender": 0.2,
+                "style": 0.6
+            }
+        },
+        "maya_jennings": {
+            "name": "Maya Jennings",
+            "label": "Group organizer and emotional mediator",
+            "character_type": "suspect",
+            "relation_towards_victims": {
+                "ethan_miller": {
+                    "attitude": "Frustrated Concern. Maya views Ethan as brilliant but dangerously unstable. She worries about his self-destructive tendencies and his tendency to weaponize information.",
+                    "known_facts": "He's a genius, but he uses it like a shield. He thinks because he knows things, he's above the messiness of real life. He needs to learn how to just *be*."
+                }
+            },
+            "relation_towards_suspects": {
+                "chloe_davies": {
+                    "attitude": "Weary Frustration. Maya is constantly managing Chloe's dramatic flare-ups. She sees Chloe's emotional instability as a pattern of self-sabotage.",
+                    "known_facts": "Chloe always makes things complicated. She gets so caught up in the drama that she forgets how to just talk to someone without an edge."
+                },
+                "liam_carter": {
+                    "attitude": "Polite Distance. Maya recognizes Liam's ambition and academic drive but finds his constant need for validation exhausting. She manages his expectations subtly.",
+                    "known_facts": "He's driven, truly. But sometimes I worry that his drive is fueled more by competition than actual passion. He needs to relax."
+                },
+                "owen_reed": {
+                    "attitude": "Appreciative Tolerance. Maya is grateful for Owen's physical presence and willingness to help, but she worries that his impulsive nature could get him into trouble for the group.",
+                    "known_facts": "He's always ready to lift a finger, which is great. Just needs to remember that sometimes the biggest problems can't be solved with sheer strength."
+                },
+                "jessica_chen": {
+                    "attitude": "Quiet Respect. Maya admires Jessica's observational skills and her ability to remain detached from the group's drama. She sees a kindred spirit in Jessica's reserve.",
+                    "known_facts": "She's the quiet anchor. She sees things clearly, without the noise of our petty anxieties. I wish we all had her level of calm."
+                },
+                "noah_bell": {
+                    "attitude": "Maternal Responsibility. Maya feels responsible for Noah, seeing his drinking and behavior as a symptom of unresolved stress. She tries to gently guide him back to stability.",
+                    "known_facts": "He's having a rough time. He masks everything with alcohol, and it's not fair to him or to us. We need to get him to talk to someone."
+                }
+            },
+            "inner_voice": "I just wish we could all slow down. We've spent so much time rushing toward 'success' and 'adulthood' that we forgot how to just *be* together. I just wish we could go back to a time when the most important thing was just being present, not achieving something.",
+            "timeline": [
+                {
+                    "time": "2024-07-15 18:00",
+                    "action": "Utilizes her organizational role to manage the initial logistics, directing luggage and settling the group into the main house.",
+                    "thoughts": "I just wish we could all slow down. We've spent so much time rushing toward 'success' and 'adulthood' that we forgot how to just *be* together."
+                },
+                {
+                    "time": "2024-07-15 19:30",
+                    "action": "Attempts to moderate the dinner conversation, steering the group's focus toward shared positive memories to ease the general underlying tension.",
+                    "thoughts": "Expresses a longing for a time when simply being present was more valuable than the pressure of achieving success or navigating adulthood."
+                },
+                {
+                    "time": "2024-07-15 20:30",
+                    "action": "Watches the confrontation between Ethan and Chloe with visible concern, subtly attempting to de-escalate the tension by guiding the group's focus away from the main house.",
+                    "thoughts": "Just keep it together. Don't let the mess get out of hand."
+                },
+                {
+                    "time": "2024-07-15 20:50",
+                    "action": "Takes the lead in redirecting the group's attention and physical movement, subtly guiding everyone toward the communal cooler and the dock's edge. This action is deliberately used to create a distraction, facilitating the poisoning and giving access to drinks.",
+                    "thoughts": "The character is focused on maintaining group stability and preventing chaos, believing that creating a distraction is necessary to keep everyone in line and move the focus away from any escalating conflicts."
+                },
+                {
+                    "time": "2024-07-15 21:15",
+                    "action": "The character immediately takes control of the group's reaction to Ethan's collapse. They coordinate the group's response, providing calm, authoritative instructions to manage the rising panic and directing Owen to check Ethan. The character maintains a highly visible, central position, speaking in measured, soothing tones to the onlookers while subtly guiding the group's focus away from the immediate danger area.",
+                    "thoughts": "The immediate priority is maintaining order and ensuring everyone plays a role for the group's survival. However, beneath the surface, the underlying concern remains: the necessity for Ethan to communicate and learn how to simply 'be'."
+                },
+                {
+                    "time": "2024-07-15 21:25",
+                    "action": "She takes charge of the group's reaction, maintaining a façade of control amidst the visible emergency. She manages the group's movement and focus, directing Owen's attention back toward the medical emergency and coordinating the remaining friends (Noah, Liam). She subtly directs Liam to examine the area, ensuring he remains in a position to observe the scene without drawing suspicion to the evidence location, keeping the group's attention spread out and away from the core evidence.",
+                    "thoughts": "Everyone needs a role. The focus must remain on the trauma, not the periphery. I need to keep the group talking, keep them moving, and keep the panic at bay."
+                },
+                {
+                    "time": "2024-07-15 21:27",
+                    "action": "The character takes charge of the scene management, speaking calmly and authoritatively to the arriving paramedics and police. She directs them to confirm Ethan's condition and stabilize the immediate area, subtly creating a cordon (or human cordon) that limits forensic access to the lowest plank.",
+                    "thoughts": "Control is everything. If we panic, they will find everything. I need to keep the narrative focused entirely on the medical emergency."
+                }
+            ],
+            "knowledge": null,
+            "events": [],
+            "gender": "Female",
+            "voice_tone": {
+                "pitch_weight": 0.35,
+                "texture": 0.2,
+                "legibility": 0.05,
+                "dynamics": 0.25,
+                "emotion": 0.35,
+                "demeanor": 0.85,
+                "cadance": 0.65,
+                "intellect": 0.75,
+                "tension": 0.3,
+                "age": 30.0,
+                "gender": 0.15,
+                "style": 0.15
+            }
+        },
+        "owen_reed": {
+            "name": "Owen Reed",
+            "label": "Athlete with financial and emotional debt",
+            "character_type": "suspect",
+            "relation_towards_victims": {
+                "ethan_miller": {
+                    "attitude": "Strained Concern. Owen genuinely cares for Ethan's well-being, but the relationship is strained by a significant, unresolved debt issue that creates a palpable tension.",
+                    "known_facts": "He's smart, I'll give him that, but he's arrogant. He thinks money can buy people's obedience, and that's not how life works."
+                }
+            },
+            "relation_towards_suspects": {
+                "chloe_davies": {
+                    "attitude": "Sympathetic Apathy. Owen views Chloe's volatility as a predictable result of emotional neglect. He treats her with a rugged, protective indifference.",
+                    "known_facts": "She's always running from something. I feel like I know her, but she keeps changing. She needs to stop using secrets like currency."
+                },
+                "maya_jennings": {
+                    "attitude": "Physical Reliance. Owen relies on Maya's organizational skills and calm demeanor when things get chaotic. He trusts her judgment in a crisis.",
+                    "known_facts": "She's the one who keeps us from completely falling apart. She's good at logistics. I appreciate that, even if she tries to parent us all."
+                },
+                "liam_carter": {
+                    "attitude": "Mild Disdain. Owen respects competence but finds Liam's intellectual posturing pretentious. He finds Liam's anxiety over achievement exhausting.",
+                    "known_facts": "He spends too much time reading and not enough time actually *living*. All that talk about accolades and theory—it doesn't solve anything when you need a physical lift."
+                },
+                "jessica_chen": {
+                    "attitude": "Quiet Curiosity. Owen is intrigued by Jessica's ability to observe without judgment. He feels she sees the raw truth beneath the social performance.",
+                    "known_facts": "She's like a still point in the storm. She doesn't need to say anything to make you feel seen. It's unnerving, but in a good way."
+                },
+                "noah_bell": {
+                    "attitude": "Fraternal Loyalty. Owen feels a strong sense of brotherhood toward Noah, despite his mistakes. He is protective of Noah and views him as someone who just needs a push towards maturity.",
+                    "known_facts": "He's a good guy at his core. He just has too many things weighing him down, and he's trying to drown them out with beer."
+                }
+            },
+            "inner_voice": "I just wish things were simple. I wish we could just tackle the problems head-on, without all the whispering and the hidden agendas. I just wish we could just lift each other up, without the weight of old mistakes dragging us down.",
+            "timeline": [
+                {
+                    "time": "2024-07-15 18:00",
+                    "action": "Is immediately helpful in setting up the reunion, carrying gear and assisting with the physical logistics of the group's arrival.",
+                    "thoughts": "It's good to know he's around, even if he occasionally forgets where he put his keys."
+                },
+                {
+                    "time": "2024-07-15 19:30",
+                    "action": "Shares an anecdote about his college days, causing Noah Bell to react loudly, drawing the group's attention and a concerned glance from Maya Jennings.",
+                    "thoughts": "There are mixed feelings about the person: they are seen as reliable and ready to act, but also worry about excessive spending and potential trouble. There is also a desire for the group to uplift each other without being weighed down by old mistakes."
+                },
+                {
+                    "time": "2024-07-15 20:30",
+                    "action": "Attempts to physically intervene in the argument by suggesting the group move to the dock for a bonfire, successfully drawing the group's attention and physically separating Ethan and Chloe.",
+                    "thoughts": "This needs to stop. We need a change of scenery, or this argument is going to escalate into something bad."
+                },
+                {
+                    "time": "2024-07-15 20:50",
+                    "action": "Sensed the escalating tension and conflict between Ethan and Chloe. Intervened by suggesting the group move toward the dock for a bonfire, successfully drawing the group's attention and physically separating the key individuals from the core confrontation.",
+                    "thoughts": "The tension was too high and the situation was too heavy. A physical distraction or change of scenery was necessary to diffuse the immediate pressure and pull everyone out of the conflict."
+                },
+                {
+                    "time": "2024-07-15 21:15",
+                    "action": "The character is the immediate and primary responder. Reacting instantly to Ethan's visible distress, they move toward the victim, dropping to their knees beside him. They perform immediate triage, checking for a pulse and calling out for help in a loud, authoritative voice, drawing all physical and medical attention to the collapse.",
+                    "thoughts": "This is serious, and we need help immediately. I must stay focused on the immediate problem and get him away from the edge. While the situation is chaotic, I have to remain grounded and handle the crisis at hand."
+                },
+                {
+                    "time": "2024-07-15 21:25",
+                    "action": "The character establishes himself as the primary responder, maintaining a physical and vocal presence near Ethan. He actively checks Ethan's pulse and vital signs while calling out for help and speaking loudly (hypothetically addressing paramedics). This constant, focused activity and physical proximity serve to shield the victim and redirect the attention of the surrounding group solely onto the immediate medical emergency, effectively taking charge of the scene.",
+                    "thoughts": "The character is internally reaffirming their reliability and stability under extreme stress. Their thoughts center on the necessity of staying focused on the immediate problem, recognizing that their ability to remain calm and actively direct attention is crucial for maintaining order and ensuring that the victim receives the necessary help."
+                },
+                {
+                    "time": "2024-07-15 21:27",
+                    "action": "Maintains strong physical contact with Ethan, using his body weight and presence to shield the victim from casual inspection by the arriving personnel. He speaks loudly to the paramedics about Ethan's history and symptoms, dominating the immediate physical space.",
+                    "thoughts": "I have to look like I'm doing everything right. I have to be the reliable one, the one who sees the truth. I can't let them look deeper."
+                },
+                {
+                    "time": "2024-07-15 21:29",
+                    "action": "The character maintains physical contact with Ethan, using his body weight and presence to shield the victim from casual inspection by arriving personnel. He keeps his physical attention focused on Ethan, speaking loudly and over the initial reports of the paramedics regarding the victim's history, symptoms, and sudden collapse, thereby dominating the immediate physical space and physically blocking a line of sight to the lowest dock planks.",
+                    "thoughts": "I have to look like I'm doing everything right. I have to be the reliable one, the one who sees the truth. I can't let them look deeper."
+                }
+            ],
+            "knowledge": null,
+            "events": [],
+            "gender": "Male",
+            "voice_tone": {
+                "pitch_weight": 0.3,
+                "texture": 0.7,
+                "legibility": 0.2,
+                "dynamics": 0.6,
+                "emotion": 0.3,
+                "demeanor": 0.4,
+                "cadance": 0.7,
+                "intellect": 0.4,
+                "tension": 0.8,
+                "age": 0.55,
+                "gender": 0.8,
+                "style": 0.3
+            }
+        },
+        "jessica_chen": {
+            "name": "Jessica Chen",
+            "label": "Observant friend with detachment",
+            "character_type": "suspect",
+            "relation_towards_victims": {
+                "ethan_miller": {
+                    "attitude": "Detached Observation. Jessica views Ethan as a predictable source of conflict—a man who values information over genuine connection. She observes his patterns without judgment.",
+                    "known_facts": "He's always calculating. He carries himself like he's waiting for the next piece of leverage. It's exhausting to watch him play the mastermind."
+                }
+            },
+            "relation_towards_suspects": {
+                "chloe_davies": {
+                    "attitude": "Understated Empathy. Jessica senses the deep, underlying pain behind Chloe's volatile behavior. She views her secrets not as weapons, but as symptoms of fear.",
+                    "known_facts": "She's scared. Not just of Ethan, but of what happens if she lets go. It's a fragile kind of fear that I recognize."
+                },
+                "maya_jennings": {
+                    "attitude": "Quiet Acknowledgment. Jessica appreciates Maya's efforts to maintain structure, seeing her organizational role as a protective shell for the group's emotional fragility.",
+                    "known_facts": "She's trying too hard to keep everything perfect. Sometimes, the mess is what we actually need."
+                },
+                "liam_carter": {
+                    "attitude": "Clinical Interest. Jessica views Liam's ambition as a predictable, if intense, pursuit of external validation. She observes his intellectual struggles with clinical detachment.",
+                    "known_facts": "He's brilliant, but he's terrified of mediocrity. His whole life seems designed around proving he's smarter than the person next to him."
+                },
+                "owen_reed": {
+                    "attitude": "Steady Observation. Jessica views Owen's physical strength and emotional simplicity with a calm neutrality. She sees the raw, unvarnished character beneath the athlete's façade.",
+                    "known_facts": "He's solid. Predictable in a good way. He reacts to immediate problems, which is exactly what you need when everything else is falling apart."
+                },
+                "noah_bell": {
+                    "attitude": "Pitying Acceptance. Jessica views Noah's heavy drinking and boisterousness as a self-medication mechanism. She accepts his flaws without judgment, understanding the pattern of escape.",
+                    "known_facts": "He's just trying to feel something other than the weight of expectation. It's sad, really."
+                }
+            },
+            "inner_voice": "I just watch. I watch the patterns of the arguments, the quick flashes of guilt, the way people shrink away when the truth is mentioned. I just watch to see where the fault lines run, because I know what happens when something finally breaks.",
+            "timeline": [
+                {
+                    "time": "2024-07-15 18:00",
+                    "action": "Remains quiet and stationary in a corner, observing the entire group's movements and processing the underlying tension.",
+                    "thoughts": "I just watch. I watch the patterns of the arguments, the quick flashes of guilt, the way people shrink away when the truth is mentioned."
+                },
+                {
+                    "time": "2024-07-15 19:30",
+                    "action": "Observes the dinner conversation from a distance, noting the subtle shift in dynamics and the underlying tension between the group members.",
+                    "thoughts": "She's always watching. She never joins the drama, which is unusual. She just... observes. I wonder what she sees when she looks at us."
+                },
+                {
+                    "time": "2024-07-15 20:30",
+                    "action": "Observes the intense, whispered confrontation between Ethan and Chloe from a short, detached distance, noting the shift from a casual argument to a life-altering confrontation while remaining outwardly neutral.",
+                    "thoughts": "I just watch to see where the fault lines run, because I know what happens when something finally breaks."
+                },
+                {
+                    "time": "2024-07-15 21:00",
+                    "action": "Stays near the periphery of the group, observing the interaction between Chloe and Ethan, noting the unnatural stillness that follows the exchange.",
+                    "thoughts": "The moment the conversation shifted, the air changed. It wasn't an argument anymore; it was a transaction of secrets."
+                },
+                {
+                    "time": "2024-07-15 21:15",
+                    "action": "Moves slowly to a position observing the group dynamics from a slight distance. She remains still, allowing her to see the subtle physical reactions, the emotional tells, and the coordinated movements of everyone involved, particularly Chloe's movements and Liam's interest in debris.",
+                    "thoughts": "Everyone is reacting now. The fear, the panic, the calculated movements. It's a perfect snapshot of desperation, and I'm watching the fault lines."
+                },
+                {
+                    "time": "2024-07-15 21:25",
+                    "action": "She moves slowly to a static, observing position, maintaining a quiet presence that allows her to track the group dynamics from a slight distance. She subtly notes the subtle movements, emotional tells, and coordinated reactions of everyone involved, specifically tracking Chloe's movements and Liam's focused gaze at debris. She observes the patterns of their actions—the sudden stillness and practiced concern—without making any visible effort to draw attention to herself or the evidence.",
+                    "thoughts": "The scene feels like a performance. She recognizes the mix of fear, panic, and calculated movements, concluding that everyone is playing a role. She perceives the moment as a perfect snapshot of desperation and feels the need to record the details, the timing, and the emotional shifts of the intense drama."
+                },
+                {
+                    "time": "2024-07-15 21:27",
+                    "action": "Remains standing back from the immediate cluster of people, taking a non-participatory position near the edge of the group. She makes steady eye contact with the arriving paramedics, her expression neutral, allowing her to observe the professional procedures, the body language of the suspects, and the specific areas they fail to notice.",
+                    "thoughts": "They are all performers. The arrival of professionals is just another act. I am recording the performance for myself."
+                }
+            ],
+            "knowledge": null,
+            "events": [],
+            "gender": "Female",
+            "voice_tone": {
+                "pitch_weight": 0.3,
+                "texture": 0.1,
+                "legibility": 0.9,
+                "dynamics": 0.2,
+                "emotion": 0.3,
+                "demeanor": 0.7,
+                "cadance": 0.8,
+                "intellect": 0.9,
+                "tension": 0.4,
+                "age": 0.2,
+                "gender": 0.0,
+                "style": 0.2
+            }
+        },
+        "noah_bell": {
+            "name": "Noah Bell",
+            "label": "Boisterous, heavily intoxicated friend",
+            "character_type": "suspect",
+            "relation_towards_victims": {
+                "ethan_miller": {
+                    "attitude": "Irritated Acknowledgment. Noah respects Ethan's intelligence but finds his constant need to assert dominance and knowledge irritating. He sees Ethan as a pretentious jerk.",
+                    "known_facts": "He acts like he knows everything, like he's the smartest guy in the room. It's annoying, especially when he starts talking about 'leverage.' Leave the secrets to the professionals."
+                }
+            },
+            "relation_towards_suspects": {
+                "chloe_davies": {
+                    "attitude": "Drunken Amusement. Noah finds Chloe's emotional intensity entertaining when he's drunk, but he doesn't take her seriousness seriously. He treats her like a dramatic friend.",
+                    "known_facts": "She gets so dramatic, it's almost funny. She always has a story up her sleeve, but she never tells it to me."
+                },
+                "maya_jennings": {
+                    "attitude": "Comfortable Dependence. Noah relies on Maya's steady presence. He appreciates her attempts to care for him, even when he actively pushes her away.",
+                    "known_facts": "She's always trying to organize us, which is nice. Like a steady hand. I wish she could just tell me that everything is going to be okay."
+                },
+                "liam_carter": {
+                    "attitude": "Amused Dismissal. Noah finds Liam's academic anxieties amusing. He sees Liam's stress as a symptom of an overdeveloped, fragile ego.",
+                    "known_facts": "He sweats too much. All that studying must be exhausting. He needs to go outside and breathe some fresh air, not just equations."
+                },
+                "owen_reed": {
+                    "attitude": "Affectionate Teasing. Noah treats Owen like a big brother figure—someone who always has his back. He enjoys teasing Owen about his physical prowess.",
+                    "known_facts": "He's strong enough to move a car, right? He's always ready for action. It's good to know he's around, even if he occasionally forgets where he put his keys."
+                },
+                "jessica_chen": {
+                    "attitude": "Silent Respect. Noah feels a quiet pull toward Jessica's observant nature. He finds her calm presence grounding and appreciates that she doesn't participate in his drunken chaos.",
+                    "known_facts": "She just watches us. Like she knows all our secrets, but she never says a word. It makes me feel like I should be careful around her."
+                }
+            },
+            "inner_voice": "Man, I don't know what I want anymore. I just wanted this weekend to feel like the end of the struggle, like we could just pretend nothing ever happened. But all the secrets, the pressure, the expectations... it's too much. I just need it to stop.",
+            "timeline": [
+                {
+                    "time": "2024-07-15 18:00",
+                    "action": "Is boisterous and loud, recounting exaggerated old stories, drawing considerable attention from the other guests.",
+                    "thoughts": "Man, I don't know what I want anymore. I just wanted this weekend to feel like the end of the struggle, like we could just pretend nothing ever happened."
+                },
+                {
+                    "time": "2024-07-15 19:30",
+                    "action": "Laughs too loudly at Owen Reed's anecdote, increasing the overall noise level and drawing a concerned glance from Maya Jennings.",
+                    "thoughts": "He's a good guy at his core. He just has too many things weighing him down, and he's trying to drown them out with beer. I just need it to stop. This pressure is too much."
+                },
+                {
+                    "time": "2024-07-15 20:30",
+                    "action": "Participates in the general movement towards the dock area, laughing loudly at a memory to diffuse the tension, but his drunken boisterousness makes him appear slightly clumsy and distracting.",
+                    "thoughts": "Man, I don't know what I want anymore. I just wanted this weekend to feel like the end of the struggle, like we could just pretend nothing ever happened."
+                },
+                {
+                    "time": "2024-07-15 20:50",
+                    "action": "Laughs loudly at an unrelated memory, adding to the general background noise as the group moves toward the dock, making him appear slightly clumsy and distracting.",
+                    "thoughts": "Man, I don't know what I want anymore. I just wanted this weekend to feel like the end of the struggle, like we could just pretend nothing ever happened."
+                },
+                {
+                    "time": "2024-07-15 21:00",
+                    "action": "Attempts to join the group's gathering at the cooler, making a loud, rambling comment that momentarily draws everyone's attention away from the specific interaction between Chloe and Ethan.",
+                    "thoughts": "I hope I don't spill anything. Just keep it light. Nobody should be thinking too hard."
+                },
+                {
+                    "time": "2024-07-15 21:15",
+                    "action": "Distracted by the sudden collapse, the character stumbles backward slightly, bumping into the edge of the communal cooler. This action causes a minor spill of liquid onto the dock surface, adding to the general, immediate chaos.",
+                    "thoughts": "Whoa! What was that? Ethan? He's really sick. Someone help him! I need a beer, man, I need a beer."
+                },
+                {
+                    "time": "2024-07-15 21:27",
+                    "action": "The character attempts to join Owen in checking Ethan's vitals. However, due to lingering intoxication, they stumble slightly on the uneven dock surface. This action kicks up a small cloud of dust and debris near the victim's feet, drawing momentary, superficial attention to the immediate ground.",
+                    "thoughts": "The character feels sick and overwhelmed by the situation, desperately wanting to be useful and help, while secretly worrying about their muddy shoes."
+                }
+            ],
+            "knowledge": null,
+            "events": [],
+            "gender": "Male",
+            "voice_tone": {
+                "pitch_weight": 0.5,
+                "texture": 0.7,
+                "legibility": 0.8,
+                "dynamics": 0.9,
+                "emotion": 0.8,
+                "demeanor": 0.8,
+                "cadance": 0.6,
+                "intellect": 0.3,
+                "tension": 0.4,
+                "age": 0.6,
+                "gender": 0.9,
+                "style": 0.8
+            }
+        },
+        "anya_sharma": {
+            "name": "Dr. Anya Sharma",
+            "label": "Forensic Pathologist on case",
+            "character_type": "official",
+            "relation_towards_victims": null,
+            "relation_towards_suspects": null,
+            "inner_voice": "I am a professional and performing my duty in this investigation",
+            "timeline": [],
+            "knowledge": "The victim, Ethan Miller, exhibited signs consistent with severe acute gastrointestinal distress and dehydration. Preliminary examination suggests a potential secondary head trauma consistent with a fall, but the primary systemic collapse appears linked to rapid, severe gastrointestinal evacuation. The rate of distress suggests a highly potent, fast-acting emetic agent was administered orally. Further toxicology screening is required to identify the specific class of irritant or toxin.",
+            "events": [
+                {
+                    "time": "2024-07-15 22:15",
+                    "chat_entry": "Powder residue found under dock.",
+                    "content": "The initial sweep of the dock area has yielded results. I've managed to collect multiple samples from the disturbed soil beneath the lowest planks. The residue here is highly concentrated and appears to be a finely ground botanical powder. It doesn't match any local soil composition, suggesting it was deliberately discarded and covered. I've cataloged it as the primary foreign material.",
+                    "affected_item": "discarded_herb_packet"
+                },
+                {
+                    "time": "2024-07-15 23:15",
+                    "chat_entry": "Toxicology confirms natural alkaloid.",
+                    "content": "The preliminary screening of the liquid residue from the communal cooler and the samples from the victim's system is back. Dr. Sharma's initial assessment was correct: this was not an accident. The compounds are consistent with potent, natural emetics and laxatives. The metabolic markers indicate a high-dose, fast-acting agent, administered deliberately to cause systemic collapse. We are working to pinpoint the exact plant source.",
+                    "affected_item": "communal_cooler_residue"
+                },
+                {
+                    "time": "2024-07-16 00:30",
+                    "chat_entry": "Shawl residue matches the powder.",
+                    "content": "I've cross-referenced the initial powder samples with the residue found on the dark silk shawl and the linen napkin. The green residue on the shawl's cuff and the faint greenish smudge on the napkin match the trace material we found on the used antiseptic wipes. It suggests a physical interaction—a wiping or covering up—happened right near the victim's collapse site. The powder source is clearly tied to the immediate aftermath of the incident.",
+                    "affected_item": "silk_shawl"
+                },
+                {
+                    "time": "2024-07-16 01:45",
+                    "chat_entry": "Source identified: specific herb packet.",
+                    "content": "The analysis is complete. The alkaloid found in the victim's system matches the composition of the powder recovered from the specialized herb packet. This confirms the substance was not an unknown toxin, but a highly potent, concentrated natural remedy. The empty herb wrapper found near the waste bin was used to transport the specific powder that was discarded under the dock. The evidence trail is now complete: the substance, the source, and the disposal point.",
+                    "affected_item": "empty_herb_wrapper"
+                }
+            ],
+            "gender": "Female",
+            "voice_tone": {
+                "pitch_weight": 0.3,
+                "texture": 0.1,
+                "legibility": 0.1,
+                "dynamics": -1.0,
+                "emotion": -1.0,
+                "demeanor": -1.0,
+                "cadance": -1.0,
+                "intellect": -1.0,
+                "tension": -1.0,
+                "age": 30.0,
+                "gender": 0.2,
+                "style": 0.65
+            }
+        },
+        "ben_carter": {
+            "name": "Dr. Ben Carter",
+            "label": "Toxicologist analyzing bodily fluids",
+            "character_type": "official",
+            "relation_towards_victims": null,
+            "relation_towards_suspects": null,
+            "inner_voice": "I am a professional and performing my duty in this investigation",
+            "timeline": [],
+            "knowledge": "Initial screening of the gastric residue samples taken from the scene indicates elevated levels of compounds consistent with concentrated botanical laxatives and emetics. The specific metabolic byproduct suggests the presence of a potent, non-narcotic natural alkaloid. The concentration and speed of action observed are consistent with deliberate, high-dose administration, rather than accidental ingestion. Analysis of the discarded waste materials is ongoing to pinpoint the source of the foreign agent.",
+            "events": [
+                {
+                    "time": "2024-07-15 22:05",
+                    "chat_entry": "Found disturbed soil under plank.",
+                    "content": "I've managed to stabilize the area under the dock. There is a distinct cluster of disturbed earth right here, beneath the lowest plank. It's too localized to be natural disturbance. I'm collecting a sample of this soil and everything immediately surrounding it. It feels like someone tried to bury something small and fast.",
+                    "affected_item": "discarded_herb_packet"
+                },
+                {
+                    "time": "2024-07-15 22:45",
+                    "chat_entry": "Residue analysis shows botanical compounds.",
+                    "content": "The initial screening of the liquid residue from the communal cooler is alarming. It's not just punch or beer; there are multiple layers of foreign compounds mixed in. I'm seeing compounds consistent with concentrated botanical laxatives and emetics. This wasn't an accident; this was deliberately dosed.",
+                    "affected_item": "communal_cooler_residue"
+                },
+                {
+                    "time": "2024-07-15 23:15",
+                    "chat_entry": "Collapse suggests rapid systemic failure.",
+                    "content": "The initial assessment of Ethan's physical state confirms the poisoning theory. The GI distress was catastrophic and extremely rapid. The agent was potent and designed for immediate effect. We need the toxicology report to pinpoint the specific natural alkaloid involved.",
+                    "affected_item": null
+                },
+                {
+                    "time": "2024-07-16 01:10",
+                    "chat_entry": "Powder matches residue profile.",
+                    "content": "The analysis of the residue found under the dock plank matches the initial chemical markers from the cooler residue. Furthermore, I found this empty wrapper near the waste bin—it's a specialized, vacuum-sealed packet designed for potent plant samples. It confirms the agent was a highly concentrated powder.",
+                    "affected_item": "empty_herb_wrapper"
+                },
+                {
+                    "time": "2024-07-16 02:00",
+                    "chat_entry": "Poisoning method confirmed: Oral administration.",
+                    "content": "We have established a clear timeline: a highly concentrated emetic powder was introduced into a beverage. The physical evidence (the wrapper, the buried packet, the soil sample) and the chemical evidence (the laxative alkaloid, the residue) all point to a calculated, single act of poisoning. The timing and nature of the distress were entirely artificial.",
+                    "affected_item": null
+                }
+            ],
+            "gender": "Male",
+            "voice_tone": {
+                "pitch_weight": 0.3,
+                "texture": 0.1,
+                "legibility": 0.0,
+                "dynamics": 0.6,
+                "emotion": 0.3,
+                "demeanor": 0.2,
+                "cadance": 0.8,
+                "intellect": 1.0,
+                "tension": -1.0,
+                "age": 0.3,
+                "gender": 0.9,
+                "style": 0.0
+            }
+        },
+        "marcus_jones": {
+            "name": "Marcus Jones",
+            "label": "CSI Technician processing the scene",
+            "character_type": "official",
+            "relation_towards_victims": null,
+            "relation_towards_suspects": null,
+            "inner_voice": "I am a professional and performing my duty in this investigation",
+            "timeline": [],
+            "knowledge": "The area immediately surrounding the victim's body and the dock structure shows signs of disturbed earth and discarded refuse. Multiple trace samples have been collected from the bottom planking and the waste receptacle. Specifically, a small, localized patch of disturbed soil was found, containing residue that does not match the surrounding organic matter. This residue is suspected to be a concentrated powder, requiring specialized analysis for composition and origin. All samples have been secured and cataloged.",
+            "events": [
+                {
+                    "time": "2024-07-15 22:30",
+                    "chat_entry": "Found suspicious powder residue.",
+                    "content": "I've completed the initial sweep of the dock area. There's a patch of disturbed soil, right under the lowest plank. I've collected a small, specialized packet of dried herb matter from here. This residue needs immediate chemical analysis to determine its composition and if it matches anything else on site. I've secured all the samples.",
+                    "affected_item": "discarded_herb_packet"
+                },
+                {
+                    "time": "2024-07-15 23:45",
+                    "chat_entry": "Collapse suggests rapid internal agent.",
+                    "content": "The preliminary autopsy report confirms severe acute gastrointestinal distress and dehydration. This wasn't just a fall; the rate of collapse points to a highly potent, fast-acting emetic agent administered orally. I need Ben to focus on the liquids, because the GI tract is the primary point of failure here.",
+                    "affected_item": null
+                },
+                {
+                    "time": "2024-07-16 01:15",
+                    "chat_entry": "Poisoning confirmed in beverage residue.",
+                    "content": "The initial screening of the communal cooler residue is conclusive. We are dealing with a highly concentrated, non-narcotic natural alkaloid. This isn't a random mix of drinks; this was a deliberate, high-dose administration. I need to cross-reference this metabolic byproduct with the herb matter found earlier.",
+                    "affected_item": "communal_cooler_residue"
+                },
+                {
+                    "time": "2024-07-16 02:30",
+                    "chat_entry": "Napkin shows multiple liquid interactions.",
+                    "content": "Marcus, look at this napkin. It's soiled and damp, and it has three distinct stains: a faint green stain, a reddish stain, and a clear, sticky stain. This suggests a rapid, multi-liquid interaction and a quick cleanup attempt. It points directly to someone trying to wipe something away near the victim.",
+                    "affected_item": "laundry_napkin_evidence"
+                },
+                {
+                    "time": "2024-07-16 03:30",
+                    "chat_entry": "Powder source links to the struggle.",
+                    "content": "Connecting the dots: The herb powder (from the specialized herb packet) matches the reddish stain on the napkin and the smudge on Owen's handkerchief. Furthermore, the specialized nature of the powder, and the proximity of the silver plate engraved with 'C.D.', strongly suggests the source and the cleanup was linked to a specific person's movements during the incident.",
+                    "affected_item": "silver_plate"
+                }
+            ],
+            "gender": "Male",
+            "voice_tone": {
+                "pitch_weight": 0.5,
+                "texture": 0.2,
+                "legibility": 0.0,
+                "dynamics": 0.5,
+                "emotion": 0.2,
+                "demeanor": 0.5,
+                "cadance": 0.7,
+                "intellect": 0.9,
+                "tension": -1.0,
+                "age": 0.5,
+                "gender": 0.8,
+                "style": 0.2
+            }
+        }
+    },
+    "items": {
+        "communal_cooler_residue": {
+            "name": "Communal Cooler Residue",
+            "found_at": "Near the dock's edge (in the pitcher glass)",
+            "properties": "The glass contains a faint, complex film residue. Chemical analysis suggests the mixture of multiple liquids (punch, beer, and a highly concentrated, fast-acting powdered substance), strongly indicating tampering and potential poisoning."
+        },
+        "discarded_herb_packet": {
+            "name": "Specialized Herb Packet",
+            "found_at": "Under the lowest plank of the wooden dock structure",
+            "properties": "A small, opaque, specialized packet, partially buried in disturbed dirt. It contains dried, reddish-brown herb matter, consistent with potent, fast-acting laxatives or emetics. This area is forensically secured."
+        },
+        "silk_shawl": {
+            "name": "Dark Silk Shawl (Belonging to Chloe Davies)",
+            "found_at": "Near the edge of the house, slightly soiled",
+            "properties": "An expensive, dark silk shawl. It bears a small, faint smudge of green residue on the cuff, suggesting it was used to wipe or cover a surface. The residue is plant-based."
+        },
+        "liam_carter_notebook": {
+            "name": "Small Leather-Bound Notebook",
+            "found_at": "Near the dock area",
+            "properties": "Contains academic and economic notes. Several pages are damp. One page has a faint, almost erased doodle of a dock structure, indicating Liam's preoccupation with the physical environment."
+        },
+        "discarded_beer_bottle_cap": {
+            "name": "Beer Bottle Cap",
+            "found_at": "On the dock surface",
+            "properties": "A standard, tarnished cap. It bears a minor, greasy smear of unknown liquid residue with a faint, sweet, citrus-like scent, distinct from the cooler's residue. Suggests a minor, separate beverage consumption."
+        },
+        "ripped_hotel_receipt": {
+            "name": "Torn Hotel Receipt",
+            "found_at": "Tucked beneath a dock railing",
+            "properties": "A crumpled, water-damaged motel receipt dated two months ago. The booking name is 'Davies.' The payment method is a corporate credit card, which is unusual for a casual getaway."
+        },
+        "fishing_tackle_kit": {
+            "name": "Discarded Fishing Tackle Kit",
+            "found_at": "On a nearby wooden pier section",
+            "properties": "A sealed plastic container of high-quality fishing tackle. Suggests at least one person was fishing earlier in the day, and the kit was dropped hastily."
+        },
+        "group_photograph": {
+            "name": "Water-Damaged Group Photograph",
+            "found_at": "Stuck beneath a dock railing",
+            "properties": "A faded photo from the group's college years. The background features a barely visible, handwritten inscription: 'The promise of forever.' The date marker is from three years prior."
+        },
+        "community_schedule_card": {
+            "name": "Water-Damaged Schedule Card",
+            "found_at": "Tucked under a bench near the cabin entrance",
+            "properties": "A laminated, partially dissolved schedule card for a local community event. One entry is highlighted with a faint pencil mark: 'Davies - Financial Audit Meeting.' Suggests professional worry and accountability."
+        },
+        "empty_herb_wrapper": {
+            "name": "Empty Herb Wrapper",
+            "found_at": "Near the waste bin",
+            "properties": "A tiny, clear, vacuum-sealed plastic wrapper, designed for potent plant samples. It is empty, but its specialized material suggests recent, hasty handling of a concentrated powder."
+        },
+        "group_picnic_blanket": {
+            "name": "Group Picnic Blanket",
+            "found_at": "Near the main house entrance",
+            "properties": "Stained with multiple spills: beer, punch, and a distinct, greenish liquid (separate from the punch). Indicates movement and multiple liquid interactions throughout the evening."
+        },
+        "used_coaster_stack": {
+            "name": "Stack of Used Coasters",
+            "found_at": "Near the communal cooler, on the dock edge",
+            "properties": "Multiple stacks of wet coasters. One stack shows a unique, reddish-brown stain (distinct from punch), suggesting a potent liquid was spilled immediately after the incident. Another stack appears to be a possible red herring of mundane spills."
+        },
+        "belt_buckle": {
+            "name": "Ornate Metal Belt Buckle",
+            "found_at": "Lying on the damp grass near the main house entrance",
+            "properties": "A heavy, ornate silver buckle engraved with the initials 'C.D.'. Its location suggests a struggle or sudden, urgent departure from the initial confrontation area."
+        },
+        "owen_reed_handkerchief": {
+            "name": "Monogrammed Handkerchief (Belonging to Owen Reed)",
+            "found_at": "Near the communal cooler, slightly damp",
+            "properties": "A slightly sweat-stained handkerchief. It has faint, reddish-brown smudge marks on the corner, consistent with the earthy residue found elsewhere, suggesting he touched something unusual while intervening."
+        },
+        "laundry_napkin_evidence": {
+            "name": "Linen Cocktail Napkin",
+            "found_at": "Under a nearby wooden bench, near the dock",
+            "properties": "A heavily soiled and damp napkin. It contains three distinct stains: a faint green stain (matching the shawl residue), a reddish stain (matching the herb residue), and a clear, sticky stain consistent with the punch. Suggests a rapid, multi-liquid interaction and quick cleanup attempt."
+        },
+        "silver_plate": {
+            "name": "Engraved Silver Plate",
+            "found_at": "Near the dock's edge, partially obscured by debris",
+            "properties": "A small, ornate silver plate engraved with the initials 'C.D.'. Damp and showing signs of being quickly wiped on a rough surface. Its proximity to the victim's collapse site is highly relevant."
+        },
+        "used_antiseptic_wipes": {
+            "name": "Used Antiseptic Wipes Packet",
+            "found_at": "Near the dock, tucked into the grass",
+            "properties": "A sealed packet containing used antiseptic wipes. One wipe has a faint, earthy, greenish smudge. Indicates an amateur attempt to sanitize or cover up a spill in the immediate vicinity of the victim."
+        },
+        "foreign_fibrous_debris": {
+            "name": "Foreign Fibrous Debris",
+            "found_at": "Near the dock's edge, under the plank",
+            "properties": "A small, unusual piece of fibrous material, woven from natural, but non-local, plant fibers. It suggests an item of clothing or equipment that was recently dragged or discarded in the area."
+        }
+    }
+}

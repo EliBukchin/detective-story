@@ -1,37 +1,42 @@
-import pyray as pr
-import logging
-from game.game import Game
+from pathlib import PurePath
+from typing import List
 
-logger = logging.getLogger()
+from textual.app import App
+from textual.driver import Driver
+from UI.base import AppBase
+from UI.loading import LoadingScreen
+from UI.main_menu import MainMenu
 
 
-pr.init_window(1280, 720, "Last 20")
-pr.set_target_fps(60)
+class TheApp(App[int], AppBase):
 
-render_texture = pr.load_render_texture(640, 360)
+    def __init__(
+        self,
+        driver_class: type[Driver] | None = None,
+        css_path: str | PurePath | List[str | PurePath] | None = None,
+        watch_css: bool = False,
+        ansi_color: bool | None = None,
+    ):
+        super().__init__(driver_class, css_path, watch_css, ansi_color)
+        self.title = "Detective Story"
+        AppBase.__init__(self)
 
-game = Game()
-if not game.load_level("case01"):
-    logger.error("Failed to load level")
-    exit(-1)
+    def on_load(self, success: bool):
+        if success:
+            self.push_screen(MainMenu())
+        else:
+            print("Error: Failed to load game resources")
+            self.app.exit(1)  # pyright: ignore[reportUnknownMemberType]
 
-while not pr.window_should_close():
-    game.update(pr.get_frame_time())
-    pr.begin_texture_mode(render_texture)
-    pr.clear_background(pr.BLACK)
-    game.render(pr.get_frame_time())
-    pr.end_texture_mode()
+    def on_mount(self) -> None:
+        self.push_screen(LoadingScreen())
+        self.load(self.on_load)
 
-    pr.begin_drawing()
-    pr.draw_texture_pro(
-        render_texture.texture,
-        [0, 0, 640, -360],
-        [0, 0, 1280, 720],
-        [0, 0],
-        0,
-        pr.WHITE,
-    )
-    pr.end_drawing()
+    def on_unmount(self) -> None:
+        self.mixer.stop()
+        self.mixer.close()
 
-pr.unload_render_texture(render_texture)
-pr.close_window()
+
+if __name__ == "__main__":
+    app = TheApp()
+    app.run()

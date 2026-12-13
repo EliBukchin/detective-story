@@ -1,197 +1,303 @@
-from dataclasses import dataclass
-from typing import Dict, List, Optional
-from game.LPC import AnimatedSprite, CharacterDirection, CharacterLocomotion
-from game.dialogue import Context, DialogueItem
+import asyncio  # type: ignore
+from time import monotonic
+from datetime import datetime, timedelta
+from typing import AsyncGenerator, Callable, Dict, List, Optional
+from pydantic import BaseModel, Field, ValidationError
+from game.level import ScenarioModel
+from game.game_types import (
+    GameEffectType,
+    GameEvent,
+    InteractableType,
+    Interactable,
+)
+from game.character import Character, CharacterDataBlock
+from game.item import Item, ItemDataBlock
 
-import pyray as pr
-import logging
-import yaml
+import ollama
 
-logger = logging.getLogger()
+from game.settings import Settings
+from game.tts import TTS
 
-CHAR_PROMPT = "You are a character in a Detective game, you are to answer the detective questions according to your character."
+GAME_SEC_PER_REAL_SEC = 20
+
+JUDGE_PROMPT = """You are an impartial judge evaluating a detective's final accusation against the canonical case solution.
+- Determine whether the detective has correctly identified: (1) the true perpetrator, (2) their actual motive, and (3) the correct method or lethal mechanism of the crime.
+- Set 'is_correct' to true ONLY if all key elements (perpetrator, motive, and method) are fundamentally accurate; otherwise false.
+- Provide concise, constructive reasoning in 'reasoning'. Detail what parts of the accusation are accurate and what critical elements were missed, mistaken, or unsupported by evidence.
+- Use the true solution and character timelines as reference truth, but do not directly quote secret solution text verbatim if the detective got it wrong."""
 
 
-@dataclass
-class Character:
+class SavedGame(BaseModel):
     name: str
-    description: str
-    pov: str
-    asset: str
-    context: Context
+    file_name: str
 
 
-class Pawn:
-    def __init__(
-        self,
-        sprite_fname: str,
-        size: pr.Vector2 = pr.Vector2(32, 32),
-        pos: pr.Vector2 = pr.Vector2(0, 0),
-    ):
-        self.position: pr.Vector2 = pos
-        self.size: pr.Vector2 = size
-        self.speed: float = 50
-        self.sprite = AnimatedSprite(sprite_fname)
-        self.direction = CharacterDirection.DOWN
-        self.locomotion = CharacterLocomotion.IDLE
-
-    def move(self, input_v: pr.Vector2, dt: float):
-        self.position.x += input_v.x * self.speed * dt
-        self.position.y += input_v.y * self.speed * dt
-        new_dir = self.direction
-        moving = False
-        if input_v.x < 0:
-            new_dir = CharacterDirection.LEFT
-            moving = True
-        elif input_v.x > 0:
-            moving = True
-            new_dir = CharacterDirection.RIGHT
-        elif input_v.y < 0:
-            new_dir = CharacterDirection.UP
-            moving = True
-        elif input_v.y > 0:
-            new_dir = CharacterDirection.DOWN
-            moving = True
-        new_locomotion = CharacterLocomotion.IDLE
-        anim = "idle"
-        if moving:
-            if self.speed > 75:
-                new_locomotion = CharacterLocomotion.RUNNING
-                anim = "run"
-            else:
-                new_locomotion = CharacterLocomotion.WALKNIG
-                anim = "walk"
-
-        if self.locomotion != new_locomotion or self.direction != new_dir:
-            self.locomotion = new_locomotion
-            self.direction = new_dir
-            self.sprite.set_animation(anim, new_dir)
-
-    def set_speed(self, speed: float):
-        self.speed = speed
-
-    def draw(self):
-        self.sprite.draw(self.position)
-
-    def update(self, dt: float):
-        self.sprite.upadte(dt)
+class SavedGamesBlock(BaseModel):
+    slots: list[Optional[SavedGame]]
 
 
-@dataclass
-class GameState:
-    people: Dict[str, Character]
-    player: Optional[Pawn]
-    pawns: Dict[str, Pawn]
+class GameDataBlock(BaseModel):
+    people: dict[str, CharacterDataBlock]
+    items: dict[str, ItemDataBlock]
+    game_time: str
+    name: str
+    level: str
+
+
+class Judgement(BaseModel):
+    reasoning: str = Field(
+        description="Detailed evaluation explaining why the accusation is correct or incorrect based on the true solution and character timelines."
+    )
+    is_correct: bool = Field(
+        description="True if the detective correctly identified the perpetrator, motive, and method; False otherwise."
+    )
 
 
 class Game:
-    def __init__(self):        
-        self.state = GameState({}, None, {})
-        self.dialogs: List[DialogueItem] = []  # make object
-        self.talking_to: Optional[Character]
-        self.general_knowledge = "Amnesia"
-        self.solution = "42"
-        self.fonts = {
-            18: pr.load_font_ex("data/unitblock.ttf", 18, None, 0),
-            14: pr.load_font_ex("data/unitblock.ttf", 14, None, 0),
-        }
-        for f in self.fonts:
-            pr.set_texture_filter(  # type: ignore
-                self.fonts[f].texture, pr.TextureFilter.TEXTURE_FILTER_BILINEAR
-            )
+    def __init__(self, slot: SavedGame, settings: Settings):
+        self.people: Dict[str, Character] = {}
+        self.common_knowledge: str = ""
+        self.solution: str = "42"
+        self.interacting_with: Interactable | None
+        self.items: dict[str, Item] = {}
+        self.last_frame_time = monotonic()
+        self.level_start_time = datetime(1980, 1, 1)
+        self.game_time = self.level_start_time
+        self.event_subscribers: List[Callable[[GameEvent], None]] = []
+        self.level_id = ""
+        self.name = ""
+        self.slot = slot
+        self.settings = settings
+        self.sanitation_dict: Dict[str, str] = {}
+        self.notes: str = ""
 
-    def load_level(self, level_id: str) -> bool:
-        with open(f"data/{level_id}.yaml") as f:
-            level_data = yaml.safe_load(f)
+    def subscribe_to_events(self, handler: Callable[[GameEvent], None]):
+        if handler not in self.event_subscribers:
+            self.event_subscribers.append(handler)
 
+    def unsubscribe_from_events(self, handler: Callable[[GameEvent], None]):
+        if handler in self.event_subscribers:
+            self.event_subscribers.remove(handler)
 
-        self.general_knowledge: str = level_data["general"]["knowledge"]
-        self.solution: str = level_data["solution"]
+    def update(self, paused: bool = False):
+        now = monotonic()
+        if not paused:
+            seconds = int((now - self.last_frame_time) * GAME_SEC_PER_REAL_SEC)
+            self.game_time += timedelta(seconds=seconds)
+            for ch in self.people.values():
+                for e in ch.update(self.game_time):
+                    ch.add_event(e)
+                    if e.affected_item and e.affected_item in self.items:
+                        self.items[e.affected_item].add_event(e)
+                    for sub in self.event_subscribers:
+                        sub(e)
+                    e.fired = True
+            for it in self.items.values():
+                for e in it.update(self.game_time):
+                    it.add_event(e)
+                    for sub in self.event_subscribers:
+                        sub(e)
+                    e.fired = True
 
-        self.state.people = {}
-        for key, ch in level_data["characters"].items():
-            self.state.people[key] = Character(
-                ch["name"], ch["description"], ch["pov"], key, Context(CHAR_PROMPT)
-            )
+            click_s = self.game_time.strftime("%a, %b %d ,%H:%M")
+            inter = Interactable("game", InteractableType.SYSTEM)
+            for sub in self.event_subscribers:
+                sub(
+                    GameEvent(self.game_time, inter, GameEffectType.TIME, click_s, None)
+                )
+        self.last_frame_time = now
 
-        if "player" not in self.state.pawns:
-            self.state.pawns["player"] = Pawn(
-                f"data/images/{self.state.people['player'].asset}.png"
-            )
-
-        self.state.player = self.state.pawns["player"]
-        self.state.player.position.x = level_data["level"]["player_start"][0]
-        self.state.player.position.y = level_data["level"]["player_start"][1]
-
-        for a in level_data["level"]["character_locations"]:
+    def _load_level(self, level_id: str, tts: TTS) -> Optional[str]:
+        with open(f"data/levels/{level_id}.json", encoding="utf-8") as f:
+            data = f.read()
             try:
-                self.state.pawns[a] = Pawn(
-                    sprite_fname=f"data/images/{self.state.people[a].asset}.png",
-                    pos=pr.Vector2(
-                        level_data["level"]["character_locations"][a][0],
-                        level_data["level"]["character_locations"][a][1],
-                    ),
+                level_data = ScenarioModel.model_validate_json(data, by_name=True)
+            except ValidationError as e:
+                raise ValueError(
+                    f"Failed to load case: {e.error_count()} validation errors"
+                )
+
+        self.common_knowledge: str = level_data.general.common_knowledge
+        self.solution: str = level_data.general.solution
+
+        self.level_start_time = datetime.strptime(
+            level_data.general.investigation_start_time, "%Y-%m-%d %H:%M"
+        )
+        self.game_time = self.level_start_time
+
+        for key, ch in level_data.characters.items():
+            self.sanitation_dict[key] = ch.name
+
+        for key, it in level_data.items.items():
+            self.sanitation_dict[key] = it.name
+
+        self.people = {}
+        for key, ch in level_data.characters.items():
+            self.people[key] = Character(
+                key,
+                self.common_knowledge,
+                self.sanitize,
+                self.level_start_time,
+                tts,
+                ch,
+            )
+
+        for key, item in level_data.items.items():
+            try:
+                self.items[key] = Item(
+                    key,
+                    item.name,
+                    item.found_at,
+                    item.properties,
+                    self.common_knowledge + "\n" + self.solution,
+                    self.sanitize,
                 )
             except:
-                logger.exception(f"Failed to Load character: {a}")
+                return f"Failed to Load item: {key}"
 
+        self.talking_to = None
+        self.introduction = level_data.general.introduction
+        self.level_id = level_id
+        self.name = level_data.general.title
+
+        return None
+
+    def format_person(self, key: str) -> str:
+        if key not in self.people:
+            raise Exception("No such person!")
+        return f"{self.people[key].name}, {self.people[key].label}"
+
+    def get_interacting_with(self) -> Interactable | None:
+        return self.interacting_with
+
+    def speak_to(self, target: str) -> None:
+        if target not in self.people:
+            self.interacting_with = None
+            raise Exception("No such speaker!")
+        self.interacting_with = Interactable(target, InteractableType.PERSON)
+
+    def inspect_item(self, target: str) -> None:
+        if target not in self.items:
+            self.interacting_with = None
+            raise Exception("No such item!")
+        self.interacting_with = Interactable(target, InteractableType.ITEM)
+
+    async def interact(self, question: str | bytes) -> AsyncGenerator[str, None]:
+        if self.interacting_with:
+            if self.interacting_with.type == InteractableType.PERSON:
+                async for part in self.people[self.interacting_with.key].speak(
+                    question,
+                    self.settings.preffered_model,
+                ):
+                    yield part
+            elif self.interacting_with.type == InteractableType.ITEM:
+                async for part in self.items[self.interacting_with.key].interact(
+                    question,
+                    self.settings.preffered_model,
+                ):
+                    yield part
+            yield "\n\n"
+
+    async def interaction_summary(self) -> str:
+        if self.interacting_with:
+            if self.interacting_with.type == InteractableType.PERSON:
+                return (
+                    await self.people[self.interacting_with.key].summary(
+                        self.settings.preffered_model
+                    )
+                    or ""
+                )
+            elif self.interacting_with.type == InteractableType.ITEM:
+                return (
+                    await self.items[self.interacting_with.key].summary(
+                        self.settings.preffered_model
+                    )
+                    or ""
+                )
+        return ""
+
+    def new_game(self, level_id: str, tts: TTS) -> Optional[str]:
+        err = self._load_level(level_id, tts)
+        if err:
+            return err
+        self.save_game()
+        return None
+
+    def load_game(self, tts: TTS) -> Optional[str]:
+        with open(self.slot.file_name, encoding="utf-8") as f:
+            raw_data = f.read()
+            try:
+                data = GameDataBlock.model_validate_json(raw_data)
+            except:
+                return "Corrupt savegame file!"
+            if len(data.level) == 0:
+                return "No level is save game"
+
+            err = self._load_level(data.level, tts)
+            if err:
+                return err
+
+            self.game_time = self.game_time.strptime(
+                data.game_time, "%Y-%m-%d %H:%M:%S"
+            )
+
+            if self.people.keys() != data.people.keys():
+                return "Characters mismatch"
+
+            for key in data.people:
+                self.people[key].deserialize(data.people[key])
+
+            if self.items.keys() != data.items.keys():
+                return "Characters mismatch"
+
+            for key in data.items:
+                self.items[key].deserialize(data.items[key])
+
+        return None
+
+    def save_game(self) -> bool:
+        data = GameDataBlock(
+            people=dict([(key, self.people[key].serialize()) for key in self.people]),
+            items=dict([(key, self.items[key].serialize()) for key in self.items]),
+            game_time=self.game_time.strftime("%Y-%m-%d %H:%M:%S"),
+            level=self.level_id,
+            name=self.name,
+        )
+        with open(self.slot.file_name, "w", encoding="utf-8") as f:
+            f.write(data.model_dump_json())
         return True
 
-    def update(self, dt: float):
-        move = pr.Vector2()
-        if pr.is_key_down(pr.KeyboardKey.KEY_W):
-            move.y -= 1
-        elif pr.is_key_down(pr.KeyboardKey.KEY_S):
-            move.y += 1
-        if pr.is_key_down(pr.KeyboardKey.KEY_A):
-            move.x -= 1
-        elif pr.is_key_down(pr.KeyboardKey.KEY_D):
-            move.x += 1
+    def judge_solution(self, solution: str) -> Judgement:
+        timelines = "\n\n".join([f"* {ch.name}\n { '\n'.join([
+                f'  - Event at{e.time.strftime("%H:%M")}: {e.action}'
+                for e in ch.timeline
+            ]) }" for ch in self.people.values()])
+        response = ollama.chat(  # type: ignore
+            model=self.settings.preffered_model,
+            messages=[
+                {"role": "system", "content": JUDGE_PROMPT},
+                {
+                    "role": "assistant",
+                    "content": f"This is the correct solution : {self.solution}",
+                },
+                {
+                    "role": "assistant",
+                    "content": f"This is the timeline of each suspect :\n{timelines}",
+                },
+                {
+                    "role": "user",
+                    "content": solution,
+                },
+            ],
+            think="high",
+            keep_alive="30m",
+            format=Judgement.model_json_schema(),
+            options={"temperature": 0},
+        )
 
-        if self.state.player is not None:
-            self.state.player.set_speed(
-                150 if pr.is_key_down(pr.KeyboardKey.KEY_LEFT_SHIFT) else 50
-            )
-            self.state.player.move(pr.vector2_normalize(move), dt)  # type: ignore
-            self.state.player.update(dt)
-            for a in self.state.pawns.values():
-                a.update(dt)
+        return Judgement.model_validate_json(response["message"]["content"])
 
-            for p in self.state.pawns:
-                if p != "player":
-                    dist_sq = (
-                        (self.state.pawns[p].position.x - self.state.player.position.x)
-                        * (
-                            self.state.pawns[p].position.x
-                            - self.state.player.position.x
-                        )
-                        * (
-                            self.state.pawns[p].position.y
-                            - self.state.player.position.y
-                        )
-                        * (
-                            self.state.pawns[p].position.y
-                            - self.state.player.position.y
-                        )
-                    )
-                    if dist_sq < 100000:
-                        if len(self.dialogs) == 0 and pr.is_key_pressed(
-                            pr.KeyboardKey.KEY_E
-                        ):
-                            self.talking_to = self.state.people[p]
-                            # TODO: ask/ add dialog items
-                        break
-        if len(self.dialogs) > 0:
-            d = self.dialogs[0]
-            done = d.update(dt)
-            if done:
-                if len(self.dialogs) > 1 or pr.is_key_pressed(pr.KeyboardKey.KEY_E):
-                    self.dialogs.pop(0)
-        else:
-            self.talking_to = None
-
-    def render(self, dt: float):
-        for a in sorted(self.state.pawns.values(), key=lambda x: x.position.y):
-            a.draw()
-        if len(self.dialogs) > 0:
-            self.dialogs[0].render()
+    def sanitize(self, text: str) -> str:
+        for s in self.sanitation_dict:
+            text.replace(s, self.sanitation_dict[s])
+        return text
